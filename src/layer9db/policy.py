@@ -24,6 +24,8 @@ PROPOSAL_OPS = frozenset(
         # scientific review (ADR-0001 §2): any identity may review; the status is derived
         "submit_review", "raise_objection", "respond_objection", "check_extraction",
         "record_attempt",
+        # research logistics (ADR-0004 §3): open to every identity; results are ordinary ops
+        "task_create", "task_claim", "task_renew", "task_release", "task_submit",
     }
 )
 GOVERNANCE_OPS = frozenset(
@@ -31,7 +33,7 @@ GOVERNANCE_OPS = frozenset(
         "register_identity", "accept", "reject", "deprecate", "unlink", "resolve_branch",
         # administrative authority (ADR-0001 §2): never a review, never sets a status
         "open_review", "advance_review", "abort_review", "release", "amend_source", "set_ruleset",
-        "dismiss_objection", "record_external_confirmation",
+        "dismiss_objection", "record_external_confirmation", "task_cancel",
     }
 )
 ALL_OPS = PROPOSAL_OPS | GOVERNANCE_OPS

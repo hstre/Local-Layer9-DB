@@ -17,7 +17,7 @@ from importlib import resources
 from pathlib import Path
 from typing import Any
 
-from . import access, mivp, packets, policy, rules, vocab
+from . import access, mivp, packets, policy, rules, tasks, vocab
 from .canonical import (
     GENESIS_HASH,
     IDENTITY_VERSION,
@@ -332,7 +332,10 @@ class Layer9:
                 hit |= {x for x in (row["src"], row["dst"]) if x in basis} if row else set()
             elif h in basis:
                 hit.add(h)
-        if ctx.rec["op"] in ("advance_review", "abort_review", "open_review", "submit_review"):
+        op = ctx.rec["op"]
+        if op == "task_submit" and isinstance(ctx.payload.get("result"), dict):
+            op = ctx.payload["result"].get("op")
+        if op in ("advance_review", "abort_review", "open_review", "submit_review"):
             return
         hit = {h for h in hit if ctx.seq > basis[h]}
         if hit:
@@ -1898,6 +1901,255 @@ class Layer9:
         if result == "failure":
             ctx.notes.append(f"a failed attempt does not refute {target['handle']}; it is "
                              "recorded as a reusable negative result")
+
+
+    # ── tasks (ADR-0004 §3) ──────────────────────────────────────────────────────────────────
+
+    def _agent(self, ctx: _Ctx) -> sqlite3.Row:
+        if ctx.author is None:
+            raise OpError("no_actor", "a task operation needs an author identity")
+        return ctx.author
+
+    def _task(self, ctx: _Ctx, ref: Any) -> sqlite3.Row:
+        """A task by handle or key; a derived task is materialised on first use."""
+        if not isinstance(ref, str) or not ref:
+            raise OpError("missing_field", "field 'task' is required (W-n or a task_key)")
+        row = tasks.find(self.conn, ref)
+        if row is not None:
+            return row
+        d = next((x for x in tasks.derived_tasks(self.conn) if x["task_key"] == ref), None)
+        if d is None:
+            raise OpError("unknown_handle", f"{ref!r} is neither a task nor a derived task key")
+        h = self._insert_task(ctx, d, created_by=None)
+        ctx.notes.append(f"derived task materialised as {h}")
+        return tasks.find(self.conn, h)
+
+    def _insert_task(self, ctx: _Ctx, d: dict[str, Any], *, created_by: str | None) -> str:
+        h = self._next(tasks.TASK_PREFIX)
+        self.conn.execute(
+            "INSERT INTO tasks (handle, task_key, task_type, research_question, target_claim, "
+            "target_version, input_hash, input_json, created_by, created_seq, created_ts, "
+            "eligible_agents_json, eligible_families_json, excluded_json, priority, deadline, "
+            "dependencies_json, visibility, origin) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            (h, d["task_key"], d["task_type"], d["research_question"], d["target_claim"],
+             d["target_version"], d["input_hash"], canonical_json(d["input"]), created_by,
+             ctx.seq, ctx.rec["ts"], canonical_json(d["eligible_agents"]),
+             canonical_json(d["eligible_model_families"]),
+             canonical_json(d["excluded_reviewers"]), d["priority"], d["deadline"],
+             canonical_json(d["dependencies"]), d["visibility"], d["origin"]),
+        )
+        ctx.handles.append(h)
+        return h
+
+    def _task_event(self, ctx: _Ctx, task: str, kind: str, agent: str, **cols: Any) -> None:
+        self.conn.execute(
+            "INSERT INTO task_events (task, kind, agent, seq, ts, lease_until, result_ref, "
+            "result_hash, request_id, reason) VALUES (?,?,?,?,?,?,?,?,?,?)",
+            (task, kind, agent, ctx.seq, ctx.rec["ts"], cols.get("lease_until"),
+             cols.get("result_ref"), cols.get("result_hash"), cols.get("request_id"),
+             cols.get("reason")),
+        )
+
+    def _op_task_create(self, ctx: _Ctx) -> None:
+        """Any identity may propose a task (open research initiative, ADR-0003 §3)."""
+        p = ctx.payload
+        author = self._agent(ctx)["handle"]
+        ttype = _require(p, "task_type")
+        if ttype not in tasks.TASK_TYPES:
+            raise OpError("bad_field", f"task_type must be one of {tasks.TASK_TYPES}")
+        question = _justification(p.get("research_question"), "research_question")
+        target = version = None
+        claim_pack: dict[str, Any] | None = None
+        if p.get("target_claim") is not None:
+            c = self._node(p["target_claim"], "claim")
+            target, version = c["handle"], c["claim_id"]
+            claim_pack = tasks.claim_pack(self.conn, target)
+        elif ttype in tasks.CHECKING_TYPES:
+            raise OpError("missing_field", f"a {ttype} task needs target_claim")
+        families = p.get("eligible_model_families") or []
+        if not isinstance(families, list) or not all(isinstance(f, str) for f in families):
+            raise OpError("bad_field", "eligible_model_families must be a list of strings")
+        excluded = p.get("excluded_reviewers") or []
+        if not isinstance(excluded, list):
+            raise OpError("bad_field", "excluded_reviewers must be a list of identity handles")
+        for h in excluded:
+            if not self.conn.execute("SELECT 1 FROM identities WHERE handle=?",
+                                     (h,)).fetchone():
+                raise OpError("unknown_identity", f"{h!r} is not registered")
+        if ttype in tasks.CHECKING_TYPES:
+            # no self-review: the task's author and the claim's author cannot take it
+            excluded = [*excluded, author, *[a for a in [tasks.claim_author(self.conn, target)]
+                                             if a]]
+        deps = p.get("dependencies") or []
+        if not isinstance(deps, list):
+            raise OpError("bad_field", "dependencies must be a list of task handles")
+        for dep in deps:
+            if tasks.find(self.conn, dep) is None:
+                raise OpError("unknown_handle", f"dependency {dep!r} is not a task")
+        priority = p.get("priority", 1)
+        if not isinstance(priority, int) or not 0 <= priority <= 5:
+            raise OpError("bad_field", "priority must be an integer 0..5 (a proposal)")
+        deadline = p.get("deadline")
+        if deadline is not None:
+            try:
+                tasks.parse_ts(deadline)
+            except (TypeError, ValueError):
+                raise OpError("bad_field", "deadline must look like 2026-12-31T00:00:00.000000Z"
+                              ) from None
+        visibility = p.get("visibility", "public")
+        if visibility != "public":
+            raise OpError("bad_field", "proposed tasks are public; blind and embargoed tasks "
+                          "are derived from review rounds")
+        pack = {"question": tasks.normalise_question(question), "claim": claim_pack,
+                "context": p.get("context")}
+        ih = tasks.input_hash(pack)
+        key = tasks.task_key(ttype, target, version, ih)
+        dup = tasks.find(self.conn, key)
+        if dup is not None:
+            raise OpError("duplicate", f"the same task exists as {dup['handle']}")
+        self._insert_task(ctx, {
+            "task_key": key, "task_type": ttype, "research_question": question,
+            "target_claim": target, "target_version": version, "input_hash": ih, "input": pack,
+            "eligible_agents": [], "eligible_model_families": sorted(set(families)),
+            "excluded_reviewers": sorted(set(excluded)), "priority": priority,
+            "deadline": deadline, "dependencies": list(deps), "visibility": visibility,
+            "origin": "proposed",
+        }, created_by=author)
+
+    def _lease_hours(self, p: dict[str, Any]) -> float:
+        hours = p.get("lease_hours", tasks.LEASE_HOURS)
+        if not isinstance(hours, int | float) or not 0 < hours <= tasks.MAX_LEASE_TOTAL_HOURS:
+            raise OpError("bad_field", f"lease_hours must be in (0, {tasks.MAX_LEASE_TOTAL_HOURS}]")
+        return float(hours)
+
+    def _op_task_claim(self, ctx: _Ctx) -> None:
+        p = ctx.payload
+        agent = self._agent(ctx)
+        t = self._task(ctx, p.get("task"))
+        now = ctx.rec["ts"]
+        st = tasks.task_state(self.conn, t, now)
+        if st["status"] in ("done", "cancelled", "superseded"):
+            raise OpError("bad_state", f"{t['handle']} is {st['status']}")
+        if st["assigned_to"] is not None:
+            raise OpError("already_claimed", f"{t['handle']} is claimed by {st['assigned_to']} "
+                          f"until {st['lease_until']}")
+        who = agent["handle"]
+        eligible = json.loads(t["eligible_agents_json"])
+        if eligible and who not in eligible:
+            raise OpError("not_eligible", f"{t['handle']} is reserved for {', '.join(eligible)}")
+        fams = json.loads(t["eligible_families_json"])
+        if fams and _family(agent) not in fams:
+            raise OpError("not_eligible", f"{t['handle']} needs a model family in {fams}")
+        if who in json.loads(t["excluded_json"]):
+            raise OpError("excluded", f"{who} may not take {t['handle']} (own content or "
+                          "conflict of interest; no self-review)")
+        for dep in json.loads(t["dependencies_json"]):
+            d = tasks.find(self.conn, dep)
+            if tasks.task_state(self.conn, d, now)["status"] != "done":
+                raise OpError("dependency_open", f"{t['handle']} waits for {dep}")
+        if st["status"] == "stalled":
+            ctx.notes.append(f"{t['handle']} already had {st['attempts']} attempts")
+        until = tasks.add_hours(now, self._lease_hours(p))
+        self._task_event(ctx, t["handle"], "claim", who, lease_until=until)
+        if t["handle"] not in ctx.handles:
+            ctx.handles.append(t["handle"])
+        ctx.notes.append(f"{t['handle']} claimed by {who} until {until}")
+
+    def _held(self, ctx: _Ctx, ref: Any) -> tuple[sqlite3.Row, str]:
+        t = self._task(ctx, ref)
+        who = self._agent(ctx)["handle"]
+        agent, _ = tasks.holder(self.conn, t["handle"], ctx.rec["ts"])
+        if agent != who:
+            raise OpError("not_holder", f"{who} holds no valid lease on {t['handle']}"
+                          + (f" ({agent} does)" if agent else " (lease expired or released)"))
+        return t, who
+
+    def _op_task_renew(self, ctx: _Ctx) -> None:
+        p = ctx.payload
+        t, who = self._held(ctx, p.get("task"))
+        start = self.conn.execute(
+            "SELECT ts FROM task_events WHERE task=? AND kind='claim' ORDER BY seq DESC LIMIT 1",
+            (t["handle"],)).fetchone()["ts"]
+        until = tasks.add_hours(ctx.rec["ts"], self._lease_hours(p))
+        if until > tasks.add_hours(start, tasks.MAX_LEASE_TOTAL_HOURS):
+            raise OpError("lease_limit", f"a lease ends at most {tasks.MAX_LEASE_TOTAL_HOURS} h "
+                          "after the claim; release and claim again")
+        self._task_event(ctx, t["handle"], "renew", who, lease_until=until)
+        ctx.handles.append(t["handle"])
+
+    def _op_task_release(self, ctx: _Ctx) -> None:
+        p = ctx.payload
+        t, who = self._held(ctx, p.get("task"))
+        self._task_event(ctx, t["handle"], "release", who,
+                         reason=_justification(p.get("reason"), "release reason"))
+        ctx.handles.append(t["handle"])
+
+    def _op_task_submit(self, ctx: _Ctx) -> None:
+        """Hand in a result: the result operation runs in this same journal record (atomic)."""
+        p = ctx.payload
+        ref = p.get("task")
+        who = self._agent(ctx)["handle"]
+        result = p.get("result")
+        if not isinstance(result, dict) or not isinstance(result.get("payload"), dict):
+            raise OpError("missing_field", "result must be {op, payload}")
+        result_hash = "sha256:" + sha256_hex(canonical_json(result))
+        request_id = p.get("request_id")
+        t = tasks.find(self.conn, ref) if isinstance(ref, str) else None
+        if t is not None:
+            done = self.conn.execute(
+                "SELECT * FROM task_events WHERE task=? AND kind='submit' ORDER BY seq LIMIT 1",
+                (t["handle"],)).fetchone()
+            if done is not None:
+                same = done["agent"] == who and (
+                    done["result_hash"] == result_hash
+                    or (request_id is not None and done["request_id"] == request_id))
+                if same:
+                    ctx.handles.append(done["result_ref"] or t["handle"])
+                    ctx.notes.append(f"duplicate submission for {t['handle']} ignored; the "
+                                     f"result is {done['result_ref']}")
+                    return
+                raise OpError("already_done", f"{t['handle']} is done ({done['result_ref']}); "
+                              "a different result needs a new task or a revision")
+        t, who = self._held(ctx, ref)
+        if p.get("input_hash") != t["input_hash"]:
+            raise OpError("input_mismatch", f"the result must cite input_hash {t['input_hash']}")
+        if t["target_claim"]:
+            cur = self._node(t["target_claim"])
+            if cur["claim_id"] != t["target_version"] or cur["state"] in (
+                    "superseded", "deprecated"):
+                raise OpError("stale_input", f"{t['target_claim']} is {cur['state']} or changed "
+                              "since the task was made; the task is superseded")
+        rop = result.get("op")
+        if rop not in tasks.RESULT_OPS[t["task_type"]] or rop not in policy.PROPOSAL_OPS:
+            raise OpError("bad_result", f"a {t['task_type']} result must be one of "
+                          f"{sorted(tasks.RESULT_OPS[t['task_type']])}")
+        rpayload = dict(result["payload"])
+        pack = json.loads(t["input_json"])
+        if "round" in pack and rpayload.get("round") != pack["round"]:
+            raise OpError("bad_result", f"the result must concern round {pack['round']}")
+        stripped = sorted(vocab.CONTROLLED_FIELDS & rpayload.keys())
+        for k in stripped:
+            del rpayload[k]
+        sub = _Ctx({**ctx.rec, "op": rop, "payload": rpayload}, human_only=ctx.human_only,
+                   chain=ctx.chain)
+        getattr(self, f"_op_{rop}")(sub)
+        ctx.touched |= sub.touched
+        ctx.notes += sub.notes
+        if stripped:
+            ctx.notes.append("controlled fields stripped from the result: " + ", ".join(stripped))
+        result_ref = sub.handles[0] if sub.handles else None
+        self._task_event(ctx, t["handle"], "submit", who, result_ref=result_ref,
+                         result_hash=result_hash, request_id=request_id)
+        ctx.handles += [t["handle"], *sub.handles]
+
+    def _op_task_cancel(self, ctx: _Ctx) -> None:
+        p = ctx.payload
+        t = self._task(ctx, p.get("task"))
+        if t["cancelled_seq"] is not None:
+            raise OpError("bad_state", f"{t['handle']} is already cancelled")
+        self.conn.execute("UPDATE tasks SET cancelled_seq=?, cancel_reason=? WHERE handle=?",
+                          (ctx.seq, _require(p, "reason"), t["handle"]))
+        ctx.handles.append(t["handle"])
 
 
 def _jdata(row: sqlite3.Row) -> dict[str, Any]:

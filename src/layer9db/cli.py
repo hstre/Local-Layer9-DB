@@ -1,4 +1,4 @@
-"""Minimal command line: verify, rebuild, get, search, open, view, metrics.
+"""Minimal command line: verify, rebuild, get, search, open, view, metrics, task, op.
 
 The full working CLI (claim, link, pack, intake, review, gaps, due) is Phase 2.
 The data root is ``$L9_HOME`` or ``./data``.
@@ -12,8 +12,8 @@ import os
 import sys
 from pathlib import Path
 
-from . import metrics, packets, query
-from .engine import Layer9
+from . import metrics, packets, query, tasks
+from .engine import Layer9, OpError
 from .journal import JournalError
 
 
@@ -39,6 +39,17 @@ def main(argv: list[str] | None = None) -> int:
     v.add_argument("handle", nargs="?")
     v.add_argument("--reader", help="identity reading (duty list; own sealed content)")
     sub.add_parser("metrics", help="research metrics; error rates only against a reference")
+    t = sub.add_parser("task", help="tasks (ADR-0004): list | show")
+    t.add_argument("action", choices=["list", "show"])
+    t.add_argument("ref", nargs="?", help="W-n or task_key (show)")
+    t.add_argument("--status", help="filter: open, claimed, done, expired, stalled, …")
+    t.add_argument("--reader", help="identity reading (own embargoed proposals)")
+    o = sub.add_parser("op", help="submit one operation (the only write path): "
+                                  "op NAME JSON --actor I-n [--via I-m …]")
+    o.add_argument("name")
+    o.add_argument("payload", help="JSON object")
+    o.add_argument("--actor", required=True)
+    o.add_argument("--via", action="append", default=[])
     args = ap.parse_args(argv)
 
     try:
@@ -82,6 +93,24 @@ def main(argv: list[str] | None = None) -> int:
             except packets.BlindViolation as exc:
                 print(f"blind: {exc}", file=sys.stderr)
                 return 3
+        elif args.cmd == "task":
+            if args.action == "list":
+                out = tasks.list_tasks(db.conn, reader=args.reader, status=args.status)
+            else:
+                if not args.ref:
+                    print("task show needs W-n or a task_key", file=sys.stderr)
+                    return 1
+                out = tasks.task_pack(db.conn, args.ref)
+            print(json.dumps(out, ensure_ascii=False, indent=2))
+        elif args.cmd == "op":
+            try:
+                res = db.submit(args.name, json.loads(args.payload), actor=args.actor,
+                                via=args.via)
+            except OpError as exc:
+                print(f"refused: {exc}", file=sys.stderr)
+                return 4
+            print(json.dumps({"seq": res.seq, "handles": res.handles, "notes": res.notes},
+                             ensure_ascii=False, indent=2))
         elif args.cmd == "metrics":
             out = {
                 "verdict_changes": metrics.verdict_changes(db.conn),

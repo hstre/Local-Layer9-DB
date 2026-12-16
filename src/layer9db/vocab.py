@@ -280,5 +280,11 @@ CONTROLLED_FIELDS = frozenset(
         "external_expert",
         "independence",
         "body_hash",
+        # task logistics are derived from the journal (ADR-0004 §3)
+        "assigned_to",
+        "created_by",
+        "attempts",
+        "result_reference",
+        "origin",
     }
 )

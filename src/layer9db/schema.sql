@@ -129,6 +129,47 @@ CREATE TABLE branches (
     resolved_seq  INTEGER
 );
 
+-- Tasks (ADR-0004 §3): research logistics. State (open/claimed/done/…) is derived from
+-- task_events and the journal time; nothing here is a status of knowledge.
+CREATE TABLE tasks (
+    handle        TEXT PRIMARY KEY,           -- W-1
+    task_key      TEXT NOT NULL UNIQUE,
+    task_type     TEXT NOT NULL,
+    research_question TEXT NOT NULL,
+    target_claim  TEXT,
+    target_version TEXT,                      -- claim_id when the task was made
+    input_hash    TEXT NOT NULL,
+    input_json    TEXT NOT NULL,              -- the frozen task pack
+    created_by    TEXT,                       -- NULL for derived tasks
+    created_seq   INTEGER NOT NULL,
+    created_ts    TEXT NOT NULL,
+    eligible_agents_json   TEXT NOT NULL,
+    eligible_families_json TEXT NOT NULL,
+    excluded_json TEXT NOT NULL,
+    priority      INTEGER NOT NULL,
+    deadline      TEXT,
+    dependencies_json TEXT NOT NULL,
+    visibility    TEXT NOT NULL,
+    origin        TEXT NOT NULL CHECK (origin IN ('derived', 'proposed')),
+    cancelled_seq INTEGER,
+    cancel_reason TEXT
+);
+
+CREATE TABLE task_events (
+    id          INTEGER PRIMARY KEY,
+    task        TEXT NOT NULL REFERENCES tasks (handle),
+    kind        TEXT NOT NULL CHECK (kind IN ('claim', 'renew', 'release', 'submit')),
+    agent       TEXT NOT NULL,
+    seq         INTEGER NOT NULL,
+    ts          TEXT NOT NULL,
+    lease_until TEXT,
+    result_ref  TEXT,
+    result_hash TEXT,
+    request_id  TEXT,
+    reason      TEXT
+);
+CREATE INDEX ix_task_events_task ON task_events (task);
+
 CREATE TABLE annotations (
     handle   TEXT PRIMARY KEY,                -- X-5
     target   TEXT NOT NULL,
