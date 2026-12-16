@@ -390,3 +390,23 @@ def test_runner_simulate_writes_report(tmp_path):
         assert part in text
     con = sqlite3.connect(tmp_path / "n" / ".cache" / "layer9.sqlite")
     assert con.execute("SELECT count(*) FROM reviews").fetchone()[0] > 0
+
+
+def test_openrouter_does_not_retry_when_output_limit_is_hit():
+    b = Budget(1.0, {"m/a": (1e-6, 1e-6)})
+    resp = {"choices": [{"finish_reason": "length", "message": {"content": ""}}],
+            "usage": {"prompt_tokens": 10, "completion_tokens": 100, "cost": 0.002,
+                      "completion_tokens_details": {"reasoning_tokens": 100}}}
+    c = _Fake(b, [resp, _ok("{}")])
+    with pytest.raises(ModelError, match="output limit"):
+        c.complete("m/a", [{"role": "user", "content": "hi"}], 100, "initial")
+    assert len(c.bodies) == 1 and b.spent_usd == pytest.approx(0.002)
+    assert b.calls[0].finish_reason == "length" and b.calls[0].reasoning_tokens == 100
+
+
+def test_openrouter_passes_reasoning_setting():
+    b = Budget(1.0, {"m/a": (1e-6, 1e-6)})
+    c = _Fake(b, [_ok("{}")])
+    c.reasoning = {"effort": "low"}
+    c.complete("m/a", [{"role": "user", "content": "hi"}], 100, "initial")
+    assert c.bodies[0]["reasoning"] == {"effort": "low"}

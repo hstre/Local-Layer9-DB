@@ -139,7 +139,7 @@ def main(argv: list[str] | None = None) -> int:
             cfg.reviewers, simulate.PLAN_CONTROLLED_V1 if case_set == "controlled-v1" else None))
     else:
         try:
-            client = OpenRouterClient(budget)
+            client = OpenRouterClient(budget, reasoning=conf.get("reasoning"))
         except ModelError as exc:
             print(f"refused: {exc}", file=sys.stderr)
             return 2

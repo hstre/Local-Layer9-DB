@@ -53,6 +53,8 @@ class Call:
     attempts: int
     ok: bool
     error: str | None = None
+    finish_reason: str | None = None    # as reported by the provider ("stop", "length", …)
+    reasoning_tokens: int = 0           # hidden reasoning, billed as output
 
 
 @dataclass
@@ -152,8 +154,9 @@ class OpenRouterClient(Client):
     name = "openrouter"
 
     def __init__(self, budget: Budget, *, key: str | None = None, timeout: float = 180.0,
-                 sleep: Callable[[float], None] = time.sleep):
-        self.budget = budget
+                 sleep: Callable[[float], None] = time.sleep,
+                 reasoning: dict[str, Any] | None = None):
+        self.budget, self.reasoning = budget, reasoning
         self._key = key or os.environ.get(KEY_ENV) or ""
         if not self._key:
             raise ModelError(f"{KEY_ENV} is not set")
@@ -173,6 +176,8 @@ class OpenRouterClient(Client):
         body = {"model": model, "messages": messages, "max_tokens": max_tokens,
                 "temperature": 0.2, "response_format": {"type": "json_object"},
                 "usage": {"include": True}}
+        if self.reasoning:
+            body["reasoning"] = self.reasoning
         last_err, t0 = "", time.monotonic()
         for attempt in range(1, MAX_RETRIES + 2):
             reserved = self.budget.reserve(model, chars, max_tokens)   # every attempt counts
@@ -200,13 +205,26 @@ class OpenRouterClient(Client):
             pt, ct = int(usage.get("prompt_tokens") or 0), int(usage.get("completion_tokens") or 0)
             cost = usage.get("cost")
             cost = float(cost) if cost is not None else pt * pin + ct * pout
-            text = ""
-            with contextlib.suppress(KeyError, IndexError, TypeError):
+            text, finish = "", None
+            with contextlib.suppress(KeyError, IndexError, TypeError, AttributeError):
+                finish = resp["choices"][0].get("finish_reason")
                 text = resp["choices"][0]["message"].get("content") or ""
+            rt = 0
+            with contextlib.suppress(TypeError, ValueError, AttributeError):
+                rt = int((usage.get("completion_tokens_details") or {}).get("reasoning_tokens")
+                         or 0)
+            empty = not text.strip()
+            err = None
+            if empty:
+                err = (f"empty answer, output limit reached ({rt} reasoning tokens)"
+                       if finish == "length" else f"empty answer (finish_reason {finish})")
             call = Call(model, purpose, pt, ct, cost, time.monotonic() - t0, attempt,
-                        bool(text.strip()), None if text.strip() else "empty answer")
+                        not empty, err, finish, rt)
             self.budget.settle(reserved, call)
-            if text.strip():
+            if not empty:
                 return Completion(text, call)
-            last_err = "empty answer"
+            if finish == "length":
+                # an identical retry would hit the same limit and cost the same again
+                raise ModelError(f"{model}: {err}")
+            last_err = err
         raise ModelError(f"{model}: failed after {MAX_RETRIES + 1} attempts ({last_err})")

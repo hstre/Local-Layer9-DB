@@ -2,6 +2,7 @@
   "note": "Research run configuration (ADR-0006). Reviewers: at least three model families. The formulator is only used for bare research questions and must not be a reviewer family.",
   "budget_usd": 1.0,
   "max_budget_usd": 2.0,
+  "reasoning": {"effort": "low"},
   "run": {
     "reviewers": ["openai/gpt-6-luna", "anthropic/claude-haiku-5.5", "deepseek/deepseek-v4.1-flash"],
     "formulator": "qwen/qwen3.8-flash",

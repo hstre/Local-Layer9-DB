@@ -156,6 +156,12 @@ def _costs(budget: Budget) -> list[str]:
         out.append(f"| {_model(m)} | {len(cs)} ({sum(not c.ok for c in cs)} fehlerhaft) | "
                    f"{sum(c.prompt_tokens for c in cs):,}/{sum(c.completion_tokens for c in cs):,}"
                    f" | {sum(c.cost_usd for c in cs):.4f} |")
+    limit = [c for c in budget.calls if c.finish_reason == "length"]
+    if limit:
+        out.append("")
+        out.append(f"Ausgabelimit erreicht: {len(limit)} Aufrufe "
+                   f"({sum(c.reasoning_tokens for c in limit):,} verdeckte Denk-Tokens darin), "
+                   f"Kosten ${sum(c.cost_usd for c in limit):.4f}.")
     secs = sum(c.seconds for c in budget.calls)
     out += ["", f"Summe: ${budget.spent_usd:.4f}; Modellzeit gesamt {secs:.0f} s (Aufrufe "
             "laufen teils parallel).", ""]
@@ -177,7 +183,8 @@ def _evaluation(ev: dict[str, Any]) -> list[str]:
         out.append(f"| {r['label']} | {VERDICT_DE.get(r['reference'])} | {mark} {proc} | "
                    f"{singles} |")
     out += ["", f"- Verfahren: {t['process']} von {t['n']} richtig, "
-            f"{t['process_no_verdict']} ohne Urteil (strittig oder offen)."]
+            f"{t['process_no_verdict']} ohne Urteil "
+            "(strittig, offen oder Runde nicht abgeschlossen)."]
     for m, x in ev["per_model"].items():
         out.append(f"- {_model(m)}: vor Anti-Delphi {x['initial']} von {x['n']}, danach "
                    f"{x['final']} von {x['n']} richtig")
