@@ -1,6 +1,8 @@
 # ADR-0008 — Kontrollierter Wirksamkeitstest des Anti-Delphi-Austauschs
 
-Status: **Versuchsplan, eingefroren; nicht durchgeführt.** Datum: 2026-12-16.
+Status: **Versuchsplan, eingefroren (Fassung 2); nicht durchgeführt.** Datum: 2026-12-16.
+Fassung 2 (vor jedem bezahlten Aufruf): `google/gemini-4-neon` auf Wunsch des Nutzers aus
+Kostengründen durch `meta-llama/llama-3.1-70b-instruct` ersetzt; Budgetgrenze $16 → $6.
 Auftrag: „Korrektur der Bewertungslogik und kontrollierter Wirksamkeitstest“, Abschnitte 4–8.
 Es gelten ADR-0001 bis ADR-0007. Der kostenpflichtige Versuch beginnt erst nach Freigabe durch
 den Nutzer **und** nach dem unabhängigen Gegenreview durch ChatGPT.
@@ -40,6 +42,9 @@ Erläuterungen zu Urteilen und Einwandarten sind gleich.
 
 - **Länge.** Der C-Prompt ist deutlich länger, weil er drei fremde Gutachten enthält (in der
   Simulation etwa 1,9-mal so viele Eingabetokens).
+- **Modelleigenschaften.** Llama 3.1 70B läuft ohne JSON-Modus und ohne Reasoning; das gilt in
+  A, B und C gleich, betrifft also nicht den Vergleich B gegen C, wohl aber den Vergleich
+  zwischen Modellen.
 - **Pflichtfelder.** C verlangt eine Prüfung jedes fremden Erstgutachtens (`examined`) und eine
   Antwort auf jeden offenen fremden Einwand (rebut/concede). C erlaubt auch, eigene Einwände
   zurückzuziehen. B kennt nichts davon. Ein Teil eines C-Effekts kann daher aus der
@@ -77,7 +82,7 @@ Verfahren gebaut haben:
 |---|---|---|
 | `deepseek/deepseek-v4.1-flash` | deepseek | war Gutachter in den Läufen zu K1–K5 (nicht zu den neuen Fällen) |
 | `qwen/qwen4-max` | qwen | „qwen 4.0“ ist mehrdeutig; gewählt ist das größte gelistete Qwen-4-Modell. Alternative: `qwen/qwen4-35b-a3b` (deutlich billiger, kleiner). **Bitte bestätigen.** |
-| `google/gemini-4-neon` | google | teuerstes Modell, bestimmt etwa drei Viertel der Kosten |
+| `meta-llama/llama-3.1-70b-instruct` | meta | älteres Modell (2024), ohne JSON-Modus und ohne Reasoning-Parameter bei OpenRouter: beides wird ignoriert, der Parser liest das JSON aus dem Text; ersetzt `google/gemini-4-neon` (Fassung 1) aus Kostengründen |
 | `ibm-granite/granite-4.2-8b` | ibm | kleines Modell (8 Mrd. Parameter); mit mehr unbrauchbaren Antworten ist zu rechnen |
 
 Die Größenunterschiede sind erheblich. Ergebnisse je Modell werden getrennt berichtet; ein
@@ -207,27 +212,27 @@ Geschätzt zu den aktuellen OpenRouter-Listenpreisen; Ausgabe des Runners im Mod
 |---|---|---|---|
 | deepseek-v4.1-flash | $0,05 / $0,48 | $0,16 | $0,32 |
 | qwen4-max | $1,425 / $4,275 | $1,80 | $3,29 |
-| gemini-4-neon | $3,00 / $15,00 | $5,51 | $10,61 |
+| llama-3.1-70b-instruct | $0,72 / $0,72 | $0,49 | $0,78 |
 | granite-4.2-8b | $0,06 / $0,15 | $0,07 | $0,12 |
-| **zusammen** | | **$7,53** | **$14,34** |
+| **zusammen** | | **$2,51** | **$4,50** |
 
 - **Annahmen:**
   - 420 Aufrufe: 35 Fälle × 4 Modelle × 3 Bedingungen;
   - erwartet 2500 Ausgabetokens je Aufruf (beobachtet in den bisherigen Läufen: 1800–2300)
     und eine Korrektur je zehn Aufrufe;
   - pessimistisch 4500 Tokens und 30 % Zuschlag.
-- **Verbindliche Obergrenze: $16,00.**
+- **Verbindliche Obergrenze: $6,00.**
   - Die Budgetsperre bricht vor jedem Aufruf ab, dessen schlimmster Fall die Grenze
     überschreiten könnte.
-  - Der Lauf startet nicht, wenn die pessimistische Schätzung über $16 liegt.
+  - Der Lauf startet nicht, wenn die pessimistische Schätzung über $6 liegt.
   - Ausgegeben sind bisher etwa $0,29 von etwa $26 Guthaben. Die Grenze lässt also Reserve.
 
 **Optionaler Pilot auf den Dev-Fällen K1–K5** (empfohlen, eigene Freigabe):
 
 - **Kosten.** Dieselben vier Modelle, dieselben Bedingungen. Erwartet etwa $1,08,
   pessimistisch $2,05; Grenze $2,50.
-- **Zweck.** Formattreue (vor allem Granite 8B), Inhaltsfilter und tatsächlicher
-  Tokenverbrauch, bevor $8–16 ausgegeben werden.
+- **Zweck.** Formattreue (vor allem Granite 8B und Llama 3.1 ohne JSON-Modus), Inhaltsfilter und tatsächlicher
+  Tokenverbrauch, bevor bis zu $6 ausgegeben werden.
 - **Bezug zur Auswertung.** Der Pilot ist nicht Teil der Auswertung. Ändert er etwas, etwa
   wegen eines technischen Fehlers, wird das dokumentiert, neu eingefroren und erneut
   vorgelegt.

@@ -52,7 +52,7 @@ def test_frozen_config_uses_the_chosen_models_and_one_pass():
     cfg.check()
     assert cfg.anti_delphi_passes == 1
     fams = [family_of(m) for m in cfg.reviewers]
-    assert fams == ["deepseek", "qwen", "google", "ibm"]
+    assert fams == ["deepseek", "qwen", "meta", "ibm"]
     assert not {"anthropic", "openai"} & set(fams)
     assert _conf()["budget_usd"] <= _conf()["max_budget_usd"]
 
