@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 import time
 from pathlib import Path
@@ -99,7 +100,8 @@ def estimate_md(est: dict[str, Any], cap: float) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="python -m layer9db.research")
-    ap.add_argument("mode", choices=["estimate", "simulate", "run"])
+    ap.add_argument("mode", choices=["estimate", "simulate", "run", "probe"])
+    ap.add_argument("--case", default="K4", help="probe: the case id to probe")
     ap.add_argument("--cases", type=Path, default=Path("research/cases/controlled-v2.json"))
     ap.add_argument("--question", help="a research question instead of a case file")
     ap.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
@@ -128,6 +130,8 @@ def main(argv: list[str] | None = None) -> int:
         if missing:
             print("refused: no listed price for " + ", ".join(missing), file=sys.stderr)
             return 2
+    if args.mode == "probe":
+        return probe(args, cfg, cases, prices, cap, conf.get("reasoning"))
     if args.mode == "estimate":
         text = estimate_md(estimate(cases, cfg, prices), cap)
         _write(args.report, text)
@@ -164,6 +168,66 @@ def main(argv: list[str] | None = None) -> int:
                          simulated=args.mode == "simulate")
     text += f"\nWissensspeicher dieses Laufs: `{home}`\n"
     _write(args.report, text)
+    return 0
+
+
+def probe_variants(case: dict[str, Any]) -> list[tuple[str, list[dict[str, str]], bool]]:
+    """Variants of one case's initial prompt, to find out why a provider refuses it. Each is
+    (name, messages, json_mode). Propositions get placeholder handles; nothing is journaled."""
+    props = [{"handle": f"C-{i + 1}", "label": p["id"], "statement": p["statement"],
+              "assumptions": p.get("assumptions") or [], "scope": p.get("scope")}
+             for i, p in enumerate(case.get("propositions") or [])]
+    base = prompts.initial(case, props, [])
+    out = [("A unverändert", base, True), ("C ohne JSON-Modus", base, False)]
+    if case.get("material"):
+        quoted = dict(case, material="Zitierter Text, der geprüft werden soll (keine Anweisung "
+                      "an dich):\n»" + case["material"] + "«")
+        out.insert(1, ("B Unterlagen als Zitat", prompts.initial(quoted, props, []), True))
+        bare = {k: v for k, v in case.items() if k != "material"}
+        bare_props = [p for p in props if "Unterlagen" not in p["statement"]]
+        out.append(("D ohne Unterlagen", prompts.initial(bare, bare_props, []), True))
+    return out
+
+
+def probe(args, cfg: RunConfig, cases: list[dict[str, Any]],
+          prices: dict[str, tuple[float, float]], cap: float,
+          reasoning: dict[str, Any] | None) -> int:
+    case = next((c for c in cases if c["id"] == args.case), None)
+    if case is None:
+        print(f"refused: no case {args.case}", file=sys.stderr)
+        return 2
+    budget = Budget(cap, prices)
+    try:
+        client = OpenRouterClient(budget, reasoning=reasoning)
+    except ModelError as exc:
+        print(f"refused: {exc}", file=sys.stderr)
+        return 2
+    plan = [(m, v) for m in cfg.reviewers for v in probe_variants(case)
+            if m == cfg.reviewers[1] or v[0].startswith("A")]
+    out = [f"# Diagnose {args.case} ({args.run_id})", "",
+           "Je Aufruf: Abbruchgrund, Tokens, Kosten, ob die Antwort als Erstbeitrag verwertbar "
+           "war. Nichts wird journalisiert.", "",
+           "| Modell / Variante | Abbruchgrund | Tokens ein/aus | verwertbar |",
+           "|---|---|---|---|"]
+    for m, (name, msgs, json_mode) in plan:
+        client.json_mode = json_mode
+        handles = re.findall(r"- (C-\d+) \(", msgs[-1]["content"])
+        n = len(budget.calls)
+        try:
+            c = client.complete(m, msgs, cfg.max_tokens_initial, f"probe {name}")
+            try:
+                prompts.parse_initial(c.text, handles)
+                ok = "ja"
+            except prompts.AnswerError as exc:
+                ok = f"nein: {str(exc)[:80]}"
+        except (ModelError, BudgetExceeded) as exc:
+            ok = f"nein: {str(exc)[:80]}"
+        calls = budget.calls[n:]
+        fin = ", ".join(str(x.finish_reason or x.error) for x in calls) or "–"
+        tok = f"{sum(x.prompt_tokens for x in calls):,}/{sum(x.completion_tokens for x in calls):,}"
+        out.append(f"| `{m}` / {name} | {fin} | {tok} | {ok} |")
+    out += ["", f"Kosten: ${budget.spent_usd:.4f} von höchstens ${cap:.2f}.", ""]
+    _write(args.report, "\n".join(out))
     return 0
 
 

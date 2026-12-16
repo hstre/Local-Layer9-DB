@@ -443,3 +443,29 @@ def test_openrouter_content_filter_is_not_retried():
     with pytest.raises(ModelError, match="content_filter"):
         c.complete("m/a", [{"role": "user", "content": "hi"}], 100, "initial")
     assert len(c.bodies) == 1
+
+
+def test_probe_reports_finish_reasons_without_journal(tmp_path, monkeypatch):
+    good = simulate.responder(REVIEWERS)
+
+    class Probe(OpenRouterClient):
+        def __init__(self, budget, reasoning=None):
+            super().__init__(budget, key="k", sleep=lambda s: None, reasoning=reasoning)
+
+        def _post(self, body):
+            if body["model"] == REVIEWERS[1] and "response_format" in body:
+                return {"choices": [{"finish_reason": "content_filter",
+                                     "message": {"content": ""}}],
+                        "usage": {"prompt_tokens": 5, "completion_tokens": 0, "cost": 0.0}}
+            return _ok(good(body["model"], body["messages"], "probe"))
+
+    monkeypatch.setattr(runner, "OpenRouterClient", Probe)
+    monkeypatch.setattr(runner, "fetch_prices", lambda ms: {m: (1e-7, 5e-7) for m in ms})
+    rep = tmp_path / "p.md"
+    assert runner.main(["probe", "--case", "K4", "--report", str(rep), "--home",
+                        str(tmp_path / "n"), "--config", str(ROOT / "research/config.json"),
+                        "--cases", str(ROOT / "research/cases/controlled-v2.json")]) == 0
+    text = rep.read_text(encoding="utf-8")
+    assert text.count("| content_filter |") == 3      # A, B, D with JSON mode
+    assert "C ohne JSON-Modus | None |" in text
+    assert not (tmp_path / "n").exists()

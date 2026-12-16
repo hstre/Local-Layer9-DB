@@ -157,6 +157,7 @@ class OpenRouterClient(Client):
                  sleep: Callable[[float], None] = time.sleep,
                  reasoning: dict[str, Any] | None = None):
         self.budget, self.reasoning = budget, reasoning
+        self.json_mode = True
         self._key = key or os.environ.get(KEY_ENV) or ""
         if not self._key:
             raise ModelError(f"{KEY_ENV} is not set")
@@ -174,8 +175,9 @@ class OpenRouterClient(Client):
         chars = sum(len(m["content"]) for m in messages)
         pin, pout = self.budget.prices.get(model, (0.0, 0.0))
         body = {"model": model, "messages": messages, "max_tokens": max_tokens,
-                "temperature": 0.2, "response_format": {"type": "json_object"},
-                "usage": {"include": True}}
+                "temperature": 0.2, "usage": {"include": True}}
+        if self.json_mode:
+            body["response_format"] = {"type": "json_object"}
         if self.reasoning:
             body["reasoning"] = self.reasoning
         last_err, t0, limit = "", time.monotonic(), max_tokens

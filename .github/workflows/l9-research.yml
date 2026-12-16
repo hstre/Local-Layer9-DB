@@ -8,6 +8,8 @@
 #   simulate – the complete procedure with simulated answers; no network calls to models
 #   run      – real models via OpenRouter; only if vars.L9_PAID_APIS == 'enabled';
 #              hard budget cap (refused above max_budget_usd in research/config.json)
+#   probe    – diagnosis: prompt variants of one case (input probe_case) sent directly to the
+#              reviewers, nothing journaled; paid, same gate and cap as run
 #
 # Without a question the controlled case set (input case_set, default controlled-v2) is used; its
 # reference solutions are read only after the run has finished (for the comparison table).
@@ -30,6 +32,7 @@ on:
           - estimate
           - simulate
           - run
+          - probe
       case_set:
         description: "Kontrollierter Fallsatz (nur ohne Frage)"
         type: choice
@@ -37,6 +40,10 @@ on:
         options:
           - controlled-v2
           - controlled-v1
+      probe_case:
+        description: "Nur für probe: Fall-Kennung"
+        type: string
+        default: "K4"
       budget_usd:
         description: "Budgetgrenze in USD (höchstens research/config.json max_budget_usd)"
         type: string
@@ -51,7 +58,7 @@ permissions:
 
 jobs:
   research:
-    if: ${{ inputs.mode != 'run' || vars.L9_PAID_APIS == 'enabled' }}
+    if: ${{ inputs.mode == 'estimate' || inputs.mode == 'simulate' || vars.L9_PAID_APIS == 'enabled' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
@@ -70,7 +77,8 @@ jobs:
           BUDGET: ${{ inputs.budget_usd }}
           CASE_SET: ${{ inputs.case_set }}
           RUN_ID: ${{ github.run_id }}
-          OPENROUTER_API_KEY: ${{ inputs.mode == 'run' && secrets.OPENROUTER_API_KEY || '' }}
+          PROBE_CASE: ${{ inputs.probe_case }}
+          OPENROUTER_API_KEY: ${{ (inputs.mode == 'run' || inputs.mode == 'probe') && secrets.OPENROUTER_API_KEY || '' }}
         run: |
           set -euo pipefail
           REPORT="reports/research-$RUN_ID-$MODE.md"
@@ -81,6 +89,7 @@ jobs:
             ARGS+=(--cases "research/cases/$CASE_SET.json"
                    --references "research/references/$CASE_SET.references.json")
           fi
+          if [ "$MODE" = probe ]; then ARGS+=(--case "$PROBE_CASE"); fi
           python -m layer9db.research "$MODE" "${ARGS[@]}"
           cat "$REPORT" >> "$GITHUB_STEP_SUMMARY"
           echo "REPORT=$REPORT" >> "$GITHUB_ENV"
