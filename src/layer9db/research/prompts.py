@@ -65,7 +65,9 @@ def initial(case: dict[str, Any], props: list[dict[str, Any]], prior: list[str])
         "Unsicherheiten und gescheiterte Lösungswege. Gilt eine Aussage nur unter einer "
         "zusätzlichen Bedingung, urteile \"refute\" und formuliere die verfeinerte Aussage in "
         "refined_statement. Offene Forschungsfragen (höchstens zwei) und Kritik am "
-        "Prüfverfahren selbst sind willkommen.", VERDICT_HELP, OBJECTION_HELP, "",
+        "Prüfverfahren selbst sind willkommen. In counterexamples gehören nur Fälle, die die "
+        "Aussage wie formuliert widerlegen; Beispiele, die nur veranschaulichen, gehören in "
+        "derivation_steps.", VERDICT_HELP, OBJECTION_HELP, "",
         _template({
             "assessments": [{
                 "proposition": p["handle"], "verdict": "", "approach": "",
@@ -110,6 +112,12 @@ def revision(case: dict[str, Any], items: list[dict[str, Any]], iteration: int) 
             lines.append("Offene Einwände anderer, die du beantworten musst:")
             lines += [f"- {o['handle']} [{o['kind']}, {o['severity']}]: {o['text']}"
                       for o in it["owed"]]
+        if it.get("own"):
+            lines.append("Deine eigenen offenen Einwände. Ziehe einen zurück (\"withdraw\", mit "
+                         "Grund), wenn er die Aussage nach deinem jetzigen Urteil nicht mehr "
+                         "trifft; sonst \"keep\":")
+            lines += [f"- {o['handle']} [{o['kind']}, {o['severity']}]: {o['text']}"
+                      for o in it["own"]]
         tmpl.append({
             "proposition": it["handle"], "verdict": "", "rationale": "", "change_reason": None,
             "examined": [{"review": h, "finding": "holds|fails|unclear", "note": ""}
@@ -118,6 +126,8 @@ def revision(case: dict[str, Any], items: list[dict[str, Any]], iteration: int) 
             "common_failure_modes": [""], "remaining_objections": [], "verdict_reason": "",
             "responses": [{"objection": o["handle"], "stance": "rebut|concede", "reason": ""}
                           for o in it["owed"]],
+            "own_objections": [{"objection": o["handle"], "stance": "keep|withdraw",
+                                "reason": ""} for o in it.get("own") or []],
             "new_objections": [], "uncertainties": [], "refined_statement": None})
     lines += ["", _template({"revisions": tmpl, "open_questions": [],
                              "protocol_critique": None})]
@@ -302,7 +312,11 @@ def parse_revision(text: str, need: dict[str, dict[str, list[str]]]) -> dict[str
                           "note": _text(e["note"])} for e in examined],
             **lists, "remaining_objections": _strs(a.get("remaining_objections")),
             "responses": [{"objection": r["objection"], "stance": r["stance"],
-                           "reason": _text(r["reason"])} for r in responses],
+                           "reason": _text(r["reason"])} for r in responses] + [
+                {"objection": w["objection"], "stance": "withdraw", "reason": _text(w["reason"])}
+                for w in a.get("own_objections") or [] if isinstance(w, dict)
+                and w.get("objection") in req.get("own", []) and w.get("stance") == "withdraw"
+                and _text(w.get("reason"))],
             "new_objections": _objections(a.get("new_objections")),
             "uncertainties": _strs(a.get("uncertainties")),
             "refined_statement": _text(a.get("refined_statement")) or None,

@@ -303,15 +303,18 @@ class ResearchRun:
             # the model's own reason, filed as its objection (no content is added)
             objections = [{"kind": "other", "severity": "major",
                            "text": a["result"] or a["approach"]}]
-        payload = {
+        payload: dict[str, Any] = {
             "round": it["round"], "stage": "initial", "verdict": a["verdict"],
             "packet_hash": self._packet_hash(it["round"]),
             "rationale": a["result"] or a["approach"],
             "derivation": {"kind": "own", "steps": a["steps"]} if a["steps"]
             else {"kind": "none"},
             "independence_statement": HARNESS_STATEMENT,
+            # a counterexample is filed as a critical objection only if the model itself says
+            # the proposition fails; otherwise it is an illustration and stays in the body
             "counterexamples": [{"text": t, "severity": "critical"}
-                                for t in a["counterexamples"]],
+                                for t in a["counterexamples"]] if a["verdict"] == "refute"
+            else [],
             "objections": objections,
             "approach": a["approach"], "result": a["result"],
             "assumptions_used": a["assumptions_used"], "uncertainties": a["uncertainties"],
@@ -319,7 +322,17 @@ class ResearchRun:
         }
         if a["refined_statement"]:
             payload["refined_statement"] = a["refined_statement"]
+        if a["counterexamples"] and a["verdict"] != "refute":
+            payload["illustrations"] = a["counterexamples"]
         return payload
+
+    def _own_open(self, rnd: str, mh: str) -> list[dict[str, Any]]:
+        """This model's own objections in the round that are still open (it may withdraw them)."""
+        return [{"handle": o["handle"], "kind": o["kind"], "severity": o["severity"],
+                 "text": o["text"]}
+                for o in access.visible_objections(self.conn, "round=? AND raised_by=?",
+                                                   (rnd, mh), reader=mh)
+                if rules.objection_state(self.conn, o["handle"]) == "open"]
 
     # ── phase C ──────────────────────────────────────────────────────────────────────────────
 
@@ -413,9 +426,10 @@ class ResearchRun:
                     items.append({"handle": it["handle"], "label": it["label"],
                                   "statement": it["statement"], "mine": mine[-1],
                                   "others": others, "examine": [r["handle"] for r in initial],
-                                  "owed": owed})
+                                  "owed": owed, "own": self._own_open(it["round"], mh)})
                     need[it["handle"]] = {"examine": [r["handle"] for r in initial],
-                                          "answer": [o["handle"] for o in owed]}
+                                          "answer": [o["handle"] for o in owed],
+                                          "own": [o["handle"] for o in items[-1]["own"]]}
                 if not items:
                     continue
                 jobs.append((m, prompts.revision(case, items, n), self.cfg.max_tokens_revision,

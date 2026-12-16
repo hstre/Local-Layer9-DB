@@ -470,3 +470,49 @@ def test_probe_reports_finish_reasons_without_journal(tmp_path, monkeypatch):
     assert text.count("| content_filter |") == 3      # A, B, D with JSON mode
     assert "C ohne JSON-Modus | None |" in text
     assert not (tmp_path / "n").exists()
+
+
+def _k5_only():
+    return [c for c in json.loads((ROOT / "research/cases/controlled-v2.json")
+                                  .read_text(encoding="utf-8"))["cases"] if c["id"] == "K5"]
+
+
+def test_counterexamples_of_a_non_refuting_review_are_not_objections(tmp_path):
+    base = simulate.responder(REVIEWERS, {"K5-a": [("insufficient_evidence",) * 2] * 3})
+
+    def responder(model, messages, purpose):
+        out = json.loads(base(model, messages, purpose))
+        for a in out.get("assessments") or []:
+            a["verdict"] = "insufficient_evidence"
+            a["counterexamples"] = ["eine Urne mit 1 roten und 1 blauen Kugel: 0"]
+        return json.dumps(out)
+
+    db, _, result, _, _ = _run(tmp_path, responder, cases=_k5_only())
+    (claim,) = result.claims
+    assert claim["objections"] == []
+    assert claim["status"] == "open_insufficient_evidence"
+    db.close()
+
+
+def test_a_model_can_withdraw_its_own_objection_after_changing_its_verdict(tmp_path):
+    plan = {"K5-a": [("refute", "insufficient_evidence"),
+                     ("insufficient_evidence", "insufficient_evidence"),
+                     ("insufficient_evidence", "insufficient_evidence")]}
+    base = simulate.responder(REVIEWERS, plan)
+
+    def responder(model, messages, purpose):
+        out = json.loads(base(model, messages, purpose))
+        tmpl = prompts.template_of(messages[-1]["content"]) or {}
+        for r, t in zip(out.get("revisions") or [], tmpl.get("revisions") or [], strict=False):
+            r["own_objections"] = [{"objection": o["objection"], "stance": "withdraw",
+                                    "reason": "trägt mein jetziges Urteil nicht mehr"}
+                                   for o in t.get("own_objections") or []]
+            for x in r["responses"]:
+                x["stance"] = "rebut"
+        return json.dumps(out)
+
+    db, _, result, _, _ = _run(tmp_path, responder, cases=_k5_only())
+    (claim,) = result.claims
+    assert claim["objections"] and all(o["state"] == "withdrawn" for o in claim["objections"])
+    assert claim["status"] == "open_insufficient_evidence"
+    db.close()
