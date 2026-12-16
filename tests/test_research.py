@@ -446,14 +446,15 @@ def test_openrouter_content_filter_is_not_retried():
 
 
 def test_probe_reports_finish_reasons_without_journal(tmp_path, monkeypatch):
-    good = simulate.responder(REVIEWERS)
+    probed = runner.load_config(ROOT / "research/config.json")["run"]["reviewers"]
+    good = simulate.responder(probed)
 
     class Probe(OpenRouterClient):
         def __init__(self, budget, reasoning=None):
             super().__init__(budget, key="k", sleep=lambda s: None, reasoning=reasoning)
 
         def _post(self, body):
-            if body["model"] == REVIEWERS[1] and "response_format" in body:
+            if body["model"] == probed[1] and "response_format" in body:
                 return {"choices": [{"finish_reason": "content_filter",
                                      "message": {"content": ""}}],
                         "usage": {"prompt_tokens": 5, "completion_tokens": 0, "cost": 0.0}}
