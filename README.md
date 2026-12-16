@@ -7,6 +7,28 @@ zwischen Chats und Modellen, und die Literaturarbeit läuft parallel statt am Sc
 Grundlagen: *Layer 9 — The Missing Top Layer of the Internet* (SSRN 6694758),
 Alexandria Protocol v2.2, MIVP 2.1. Der Entwurf steht in [`ARCHITECTURE.md`](ARCHITECTURE.md).
 
+## Entscheidung vom 16. Dezember 2026 – Vertrauensmodus für den Pilotversuch
+
+**Verbessert die gegenseitige Kritik die Ergebnisse gegenüber den unabhängigen Ersturteilen der einzelnen Modelle?**
+
+Wir gehen für diesen Versuch von kooperativen, fehlbaren Teilnehmern aus. Jedes Modell
+erhält dasselbe Prüfungspaket in einem eigenen Kontext. Erst wenn alle Erstgutachten
+vorliegen, werden die Begründungen offengelegt. Danach prüfen die Beteiligten die Argumente
+der anderen im Anti-Delphi-Verfahren und begründen ihr abschließendes Urteil.
+
+Wir vergleichen Erst- und Endurteile mit vorab festgelegten Referenzlösungen.
+Auch neu entstandene Fehler, ungelöste Einwände und ausbleibende Verbesserungen zählen
+zum Ergebnis. Einigkeit allein belegt keine Richtigkeit.
+
+**Grenzen des Versuchs.** Modellidentitäten und Unabhängigkeit gelten als deklariert
+(`declared`). Die Verblindung erfolgt organisatorisch. Die Zahl der angeforderten
+Modellfamilien belegt nicht, welche Modelle tatsächlich geantwortet haben (F-9).
+Automatisch im Namen von `operator` protokollierte Schritte gelten nicht als persönliche
+Entscheidung oder fachliche Prüfung durch einen Menschen (F-10).
+
+Die vollständige MIVP-Prüfung und die kryptografische Absicherung stellen wir bis
+zur Auswertung des Piloten zurück. Commit-Reveal bleibt optional.
+
 ## Stand
 
 **Phase 1 (Kern) ist fertig**: Journal, Identität, Prüfregeln, EPC-Grenze, Lese-Abfragen, Tests.
