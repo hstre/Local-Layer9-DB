@@ -1,7 +1,10 @@
 # Local Layer-9 DB — Architekturentwurf (v0.2, Entwurf zur Abstimmung)
 
 > Status: **Phase 1 und ADR-0001 (Begutachtung) umgesetzt** (siehe README), Phasen 2–6 offen.
-> Wo dieses Dokument und [ADR-0001](docs/ADR-0001-review-governance.md) abweichen, gilt das ADR. v0.2 arbeitet das Working Paper *„Layer 9 — The Missing
+> Wo dieses Dokument und [ADR-0001](docs/ADR-0001-review-governance.md) /
+> [ADR-0002](docs/ADR-0002-review-corrections.md) abweichen, gelten die ADRs (ADR-0002 zuletzt).
+> Insbesondere ist `claim_id` seit ADR-0002 die Aussage **unter ihren Voraussetzungen**
+> (Annahmen, Scope, Definitionen, Bedingungen); `proposition_id` ist der reine Aussageinhalt. v0.2 arbeitet das Working Paper *„Layer 9 — The Missing
 > Top Layer of the Internet“* (SSRN 6694758) ein. Offene Punkte sind mit **[OFFEN]** markiert und
 > in §12 gesammelt.
 

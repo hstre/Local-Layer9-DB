@@ -6,6 +6,8 @@ external expert judgement (``record_external_confirmation``). The procedure's ow
 (``refuted``, ``validated``) is *not* a reference: measuring reviewers against a status their own
 reviews produced would be circular. Without a reference the functions return ``value: None`` with
 the reason, never a number that looks objective.
+
+Sealed review rounds are excluded throughout (``access``): statistics must not leak them.
 """
 
 from __future__ import annotations
@@ -16,6 +18,7 @@ import sqlite3
 from collections import Counter, defaultdict
 from typing import Any
 
+from . import access
 from .rules import final_reviews, objection_state
 
 
@@ -25,7 +28,7 @@ def verdict_changes(conn: sqlite3.Connection) -> list[dict[str, Any]]:
         "SELECT r.*, p.verdict AS prev_verdict FROM reviews r JOIN reviews p "
         "ON p.handle=r.revises WHERE r.stage='revision' ORDER BY r.seq"
     ):
-        if r["verdict"] != r["prev_verdict"]:
+        if r["verdict"] != r["prev_verdict"] and access.is_disclosed(conn, r["round"]):
             out.append({
                 "review": r["handle"], "round": r["round"], "reviewer": r["reviewer"],
                 "family": r["family"], "from": r["prev_verdict"], "to": r["verdict"],
@@ -37,17 +40,19 @@ def verdict_changes(conn: sqlite3.Connection) -> list[dict[str, Any]]:
 def objection_outcomes(conn: sqlite3.Connection) -> dict[str, dict[str, int]]:
     """Objections by phase in which they were raised, and their current state."""
     out: dict[str, Counter] = defaultdict(Counter)
-    for o in conn.execute("SELECT handle, stage FROM objections"):
+    for o in access.visible_objections(conn, "1", ()):
         out[o["stage"] or "free"][objection_state(conn, o["handle"])] += 1
     return {k: dict(v) for k, v in sorted(out.items())}
 
 
 def contributions(conn: sqlite3.Connection) -> dict[str, Any]:
-    by_kind = Counter(r[0] for r in conn.execute("SELECT reviewer_kind FROM reviews"))
-    by_family = Counter(r[0] for r in conn.execute("SELECT family FROM reviews"))
+    reviews = access.visible_reviews(conn, "1", ())
+    by_kind = Counter(r["reviewer_kind"] for r in reviews)
+    by_family = Counter(r["family"] for r in reviews)
+    by_level = Counter(r["derivation_level"] for r in reviews if r["derivation_kind"] == "own")
     reproductions = sum(
-        1 for r in conn.execute("SELECT body_json FROM reviews")
-        if (json.loads(r[0]).get("computation") or {}).get("matches") is True
+        1 for r in reviews
+        if (json.loads(r["body_json"]).get("computation") or {}).get("matches") is True
     )
     external = Counter(r[0] for r in conn.execute(
         "SELECT verdict FROM assurance_events WHERE kind='external_confirmation'"))
@@ -57,6 +62,7 @@ def contributions(conn: sqlite3.Connection) -> dict[str, Any]:
     return {
         "reviews_by_kind": dict(by_kind),
         "reviews_by_family": dict(by_family),
+        "own_derivations_by_level": dict(by_level),
         "computations_reproduced": reproductions,
         "external_judgements": dict(external),
         "repeated_failed_attempts": repeated,
@@ -70,9 +76,12 @@ def _reference(conn: sqlite3.Connection) -> dict[str, bool]:
     judgements make a claim unusable as reference."""
     seen: dict[str, set[str]] = defaultdict(set)
     for a in conn.execute(
-        "SELECT claim, verdict FROM assurance_events WHERE kind='external_confirmation'"
+        "SELECT claim, verdict, data_json FROM assurance_events "
+        "WHERE kind='external_confirmation'"
     ):
-        seen[a["claim"]].add(a["verdict"])
+        # only documented judgements (checkable reference) can serve as reference (ADR-0002 §5)
+        if json.loads(a["data_json"]).get("documented"):
+            seen[a["claim"]].add(a["verdict"])
     return {c: v == {"confirm"} for c, v in seen.items() if len(v) == 1}
 
 
@@ -86,8 +95,8 @@ def _decisive_finals(conn: sqlite3.Connection, claim: str) -> list[sqlite3.Row]:
     return [r for r in final_reviews(conn, rnd[0]) if r["verdict"] in ("support", "refute")]
 
 
-_NO_REF = ("no independent reference: no claim has an unambiguous external expert judgement. "
-           "The procedure's own outcomes are not a reference.")
+_NO_REF = ("no independent reference: no claim has an unambiguous, documented external expert "
+           "judgement. The procedure's own outcomes are not a reference.")
 
 
 def error_rate(conn: sqlite3.Connection, family: str | None = None) -> dict[str, Any]:

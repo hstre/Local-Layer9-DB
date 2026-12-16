@@ -30,7 +30,7 @@ GOVERNANCE_OPS = frozenset(
     {
         "register_identity", "accept", "reject", "deprecate", "unlink", "resolve_branch",
         # administrative authority (ADR-0001 §2): never a review, never sets a status
-        "open_review", "advance_review", "release", "amend_source", "set_ruleset",
+        "open_review", "advance_review", "abort_review", "release", "amend_source", "set_ruleset",
         "dismiss_objection", "record_external_confirmation",
     }
 )

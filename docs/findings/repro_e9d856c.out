@@ -1,0 +1,16 @@
+== F-1: validation without substantive justification ==
+[initial review I-2] -> V-1
+[initial review I-3] -> V-2
+[revision I-2] -> V-3
+[revision I-3] -> V-4
+status: validated flags: ['LLM_REVIEWED', 'MULTI_FAMILY_REVIEWED', 'BLIND_REVIEW_COMPLETED', 'ANTI_DELPHI_COMPLETED', 'INDEPENDENT_DERIVATION']
+
+== F-2: blind phase leaks through query.get; disclosure after one review ==
+phase: blind
+visible via query.get: [{"handle": "O-1", "kind": "counterexample", "severity": "critical", "raised_by": "I-2", "round": "R-2", "stage": "initial", "text": "SECRET counterexample", "state": "open"}]
+status visible via query.get: contested
+[disclose after a single initial review] -> 17
+
+== F-3: same statement, different assumptions -> same claim ==
+A: C-3 B: C-3 notes B: ['co-assertion: identical proposition already exists as C-3']
+assumptions of C-3 : ['A-1']

@@ -82,3 +82,29 @@ def canonical_form(
 
 def claim_id(form: str) -> str:
     return "sha256:" + sha256_hex(form)
+
+
+# ── two-level identity (ADR-0002 §3) ────────────────────────────────────────────────────────
+
+IDENTITY_VERSION = "l9-claim-1"
+
+
+def proposition_form(statement: str, *, subject: str | None = None,
+                     predicate: str | None = None, obj: str | None = None) -> str:
+    """The bare proposition, without scope or premises (SPL ``hash_claim`` with empty scope)."""
+    return canonical_form(statement, subject=subject, predicate=predicate, obj=obj, scope=None)
+
+
+def claim_identity(proposition_id: str, *, scope: Any, assumptions: Any, definitions: Any,
+                   conditions: Any) -> str:
+    """The claim *under its premises*: proposition + scope + assumptions + definitions +
+    model/approximation conditions. Order of assumptions and definitions is irrelevant and
+    duplicates collapse (sorted sets of canonical texts)."""
+    return canonical_json({
+        "v": IDENTITY_VERSION,
+        "proposition": proposition_id,
+        "scope": canonicalize_text(_scope_text(scope)),
+        "assumptions": sorted(set(assumptions)),
+        "definitions": sorted(set(definitions)),
+        "conditions": conditions or {},
+    })

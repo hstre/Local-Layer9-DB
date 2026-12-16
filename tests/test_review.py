@@ -83,16 +83,16 @@ def test_shared_source_blocks_validation(w):
 
 def test_adopted_derivation_is_not_an_independent_line(w):
     c = _claim(w)
-    rnd = w.op("open_review", {"target": c}).handle
+    rnd = w.open(c, [w.claude], min_reviews=1).handle
     v1 = w.review(rnd, w.claude).handle
-    w.op("advance_review", {"round": rnd, "to": "anti_delphi"})
-    # gpt arrived without a review and cannot add an initial one after disclosure
-    with pytest.raises(OpError, match="blind phase"):
+    # gpt is not a planned reviewer of this round
+    with pytest.raises(OpError, match="not_planned"):
         w.review(rnd, w.gpt, derivation={"kind": "adopted", "from": v1})
+    w.op("advance_review", {"round": rnd, "to": "anti_delphi"})
     w.revise(rnd, w.claude)
     w.op("advance_review", {"round": rnd, "to": "closed"})
 
-    rnd2 = w.op("open_review", {"target": c}).handle
+    rnd2 = w.open(c, [w.claude, w.gpt]).handle
     w.review(rnd2, w.claude)
     w.review(rnd2, w.gpt, derivation={"kind": "adopted", "from": v1})
     w.op("advance_review", {"round": rnd2, "to": "anti_delphi"})
@@ -109,7 +109,7 @@ def test_adopted_derivation_is_not_an_independent_line(w):
 
 def _counterexample_round(w):
     c = _claim(w)
-    rnd = w.op("open_review", {"target": c}).handle
+    rnd = w.open(c, [w.claude, w.gemini, w.gpt]).handle
     w.review(rnd, w.claude)
     w.review(rnd, w.gemini)
     w.review(rnd, w.gpt, "refute",
@@ -121,7 +121,7 @@ def _counterexample_round(w):
 
 def test_counterexample_conceded_refutes(w):
     c, rnd, o = _counterexample_round(w)
-    assert w.status(c) == "contested"  # open critical objection outranks in_review
+    assert w.status(c) == "contested"  # after disclosure: open critical objection
     for r in (w.claude, w.gemini):
         w.revise(rnd, r, "refute", change_reason="g0 is a valid counterexample",
                  rationale="the counterexample holds",
@@ -152,7 +152,7 @@ def test_counterexample_rebutted_stays_contested(w):
 
 def test_refute_without_reason_is_inadmissible(w):
     c = _claim(w)
-    rnd = w.op("open_review", {"target": c}).handle
+    rnd = w.open(c, [w.gpt]).handle
     with pytest.raises(OpError, match="unreasoned_dissent"):
         w.review(rnd, w.gpt, "refute")
 
@@ -167,8 +167,11 @@ def test_revision_must_answer_every_open_objection(w):
 
 def test_blind_phase_read_and_write_guards(w):
     c = _claim(w)
-    rnd = w.op("open_review", {"target": c}).handle
+    rnd = w.open(c, [w.claude, w.gpt, w.gemini]).handle
     v1 = w.review(rnd, w.claude).handle
+    # regular disclosure only when every planned initial review is in
+    with pytest.raises(OpError, match="reviews_outstanding"):
+        w.op("advance_review", {"round": rnd, "to": "anti_delphi"})
     # write guard: an initial review may not refer to another review of the round
     with pytest.raises(OpError, match="blind_violation"):
         w.review(rnd, w.gpt, rationale=f"I agree with {v1}")
@@ -205,16 +208,16 @@ def test_blind_phase_read_and_write_guards(w):
 
 def test_revision_requires_change_reason_and_keeps_history(w):
     c = _claim(w)
-    rnd = w.op("open_review", {"target": c}).handle
+    rnd = w.open(c, [w.claude, w.gpt]).handle
     v1 = w.review(rnd, w.claude).handle
     w.review(rnd, w.gpt)
     w.op("advance_review", {"round": rnd, "to": "anti_delphi"})
-    with pytest.raises(OpError, match="change_reason_required"):
+    with pytest.raises(OpError, match="change_reason"):
         w.revise(rnd, w.claude, "undecided")
-    with pytest.raises(OpError, match="change_reason_required"):
+    with pytest.raises(OpError, match="change_reason"):
         w.revise(rnd, w.claude, rationale="a different argument")
     with pytest.raises(OpError, match="revises must name"):
-        w.review(rnd, w.claude, stage="revision", revises="V-99")
+        w.review(rnd, w.claude, stage="revision", revises="V-99", rationale="a reason given")
     first = w.db.conn.execute("SELECT * FROM reviews WHERE handle=?", (v1,)).fetchone()
     v3 = w.revise(rnd, w.claude, "undecided", rationale="a different argument",
                   change_reason="gpt's framing shows a gap in step 2").handle
@@ -262,7 +265,7 @@ def test_human_review_is_a_review_with_a_human_author(w):
 
 def test_llm_cannot_declare_human_or_external_review(w):
     c = _claim(w)
-    rnd = w.op("open_review", {"target": c}).handle
+    rnd = w.open(c, [w.claude]).handle
     r = w.review(rnd, w.claude, reviewer_kind="human", human_reviewed=True,
                  external_expert="Prof. Synthetic", reviewer=w.expert, independence="enforced")
     assert set(r.stripped) == {"reviewer_kind", "human_reviewed", "external_expert", "reviewer",
@@ -282,18 +285,20 @@ def test_llm_cannot_declare_human_or_external_review(w):
                     auth={"level": "verified"})
 
 
-def test_harness_tool_enforces_independence(w):
+def test_harness_registration_does_not_fake_enforcement(w):
+    # ADR-0002 §2 (supersedes the ADR-0001 test "harness enforces independence"): registering
+    # a tool as harness is an organisational declaration, not attested access separation.
     harness = w.op("register_identity", {"kind": "tool", "label": "blind-harness",
                                          "harness": True}).handle
     c = _claim(w)
-    rnd = w.op("open_review", {"target": c}).handle
+    rnd = w.open(c, [w.gemini]).handle
     v = w.db.submit("submit_review", {
         "round": rnd, "verdict": "support", "packet_hash": w.packet_hash(rnd),
         "derivation": {"kind": "own"}, "rationale": "isolated context"},
         actor=harness, via=[w.gemini]).handle
     row = w.db.conn.execute("SELECT * FROM reviews WHERE handle=?", (v,)).fetchone()
     assert (row["reviewer"], row["family"], row["independence"]) == (
-        w.gemini, "google", "enforced")
+        w.gemini, "google", "declared")
 
 
 # ── 11: a premise is lost ───────────────────────────────────────────────────────────────────
@@ -340,20 +345,20 @@ def test_dismissal_is_administrative(w):
 
 def test_rule_set_is_versioned_and_bound_per_round(w):
     c = _claim(w)
-    w.op("set_ruleset", {"version": "rs-2", "params": {"min_families": 3}})
+    w.op("set_ruleset", {"version": "rs-3", "params": {"min_families": 3}})
     with pytest.raises(OpError, match="duplicate"):
-        w.op("set_ruleset", {"version": "rs-2", "params": {}})
+        w.op("set_ruleset", {"version": "rs-3", "params": {}})
     with pytest.raises(OpError, match="unknown rule parameters"):
-        w.op("set_ruleset", {"version": "rs-3", "params": {"majority_wins": True}})
+        w.op("set_ruleset", {"version": "rs-4", "params": {"majority_wins": True}})
     rnd = run_round(w, c, {w.claude: {}, w.gpt: {}})
     assert w.db.conn.execute("SELECT ruleset FROM rounds WHERE handle=?",
-                             (rnd,)).fetchone()[0] == "rs-2"
+                             (rnd,)).fetchone()[0] == "rs-3"
     assert w.status(c) == "cross_model_checked"
 
 
 def test_views_render(w):
     c = _claim(w)
-    rnd = w.op("open_review", {"target": c}).handle
+    rnd = w.open(c, [w.claude, w.gpt]).handle
     assert w.packet_hash(rnd) in packets.blind_packet_md(w.db.conn, rnd)
     w.review(rnd, w.claude)
     w.review(rnd, w.gpt, "refute", objections=[{"kind": "logical_gap", "severity": "major",

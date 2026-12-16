@@ -25,6 +25,16 @@ MIVP 2.1.
   review.
 - **Blindness and dissent:** initial reviews are immutable and blind; the anti-Delphi phase is
   never skipped; refutes need a reason; no majority rule; dissent stays stored.
+- **One access rule (ADR-0002 §2).** Every read path for review content (queries, views,
+  packets, metrics, CLI, future API/MCP) goes through `layer9db/access.py`; sealed rounds are
+  invisible except to their author, and `rules.derive` ignores them. Never read `reviews` /
+  `objections` directly in a new read path.
+- **Claimed < documented < verified < reproduced (ADR-0002 §5).** A self-declaration never sets
+  a flag bit; never derive a higher evidence level from a payload field alone. Justifications
+  must not be empty or a bare verdict — but do not add length thresholds as fake quality checks.
+- **Identity (ADR-0002 §3):** `claim_id` covers proposition, scope, assumptions, definitions,
+  conditions; premises are immutable (new version instead). Version any change of the identity
+  function.
 - **Rules, not estimates.** lit_status, support counts, contest/branch effects are rule-derived.
   No LLM call belongs in the engine.
 - **Honest MIVP.** Hosted chat models get at most `declared` identity; never label it attested.

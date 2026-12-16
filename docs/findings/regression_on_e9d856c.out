@@ -1,0 +1,37 @@
+# New regression tests (tests/test_review_corrections.py) run against the OLD engine e9d856c
+# (src of e9d856c + current tests/conftest.py + tests/test_review_corrections.py)
+# 26 fail as expected. The 4 that pass are positive controls or cases e9d856c already got right:
+#  - short_but_real_reason: control (a terse real reason must pass, no length rule)
+#  - adopting_the_same_argument: adoption from the same origin was already merged in e9d856c
+#  - identical statement+premises co-assertion / order of premises: trivially true in e9d856c,
+#    because it ignored premises entirely (the defect is shown by the f3_* tests that fail)
+PASSED test_f1_short_but_real_reason_is_not_rejected_by_length
+PASSED test_f1_two_families_adopting_the_same_argument_are_one_line
+PASSED test_f3_identical_statement_and_premises_is_a_co_assertion
+PASSED test_f3_order_and_duplicates_of_premises_do_not_matter
+FAILED test_f1_original_reproduction_is_refused
+FAILED test_f1_rationale_must_be_a_justification[-missing_justification]
+FAILED test_f1_rationale_must_be_a_justification[   \n\t -missing_justification]
+FAILED test_f1_rationale_must_be_a_justification[stimmt-bare_justification]
+FAILED test_f1_rationale_must_be_a_justification[Stimmt.-bare_justification]
+FAILED test_f1_rationale_must_be_a_justification[LGTM!-bare_justification]
+FAILED test_f1_rationale_must_be_a_justification[support-bare_justification]
+FAILED test_f1_claimed_own_derivation_does_not_validate
+FAILED test_f1_derivation_steps_must_not_be_bare
+FAILED test_f1_two_families_with_identical_documented_argument_are_one_line
+FAILED test_unchanged_agreement_without_cross_examination_is_refused
+FAILED test_cross_examination_must_cover_every_other_review_and_every_field
+FAILED test_anti_delphi_level_needs_every_reviewer
+FAILED test_derivation_levels_documented_verified_reproduced
+FAILED test_computation_levels - layer9db.e...
+FAILED test_human_review_and_external_confirmation_levels
+FAILED test_f2_original_reproduction_nothing_leaks
+FAILED test_f2_disclosure_after_single_review_is_refused
+FAILED test_f2_premature_disclosure_is_documented_and_not_a_complete_blind_review
+FAILED test_f2_round_configuration_is_binding
+FAILED test_f2_independence_levels - Assert...
+FAILED test_f3_original_reproduction_different_premises_are_different_claims
+FAILED test_f3_contradictory_premises_stay_separate
+FAILED test_f3_additional_restriction_is_a_separate_claim
+FAILED test_f3_different_approximations_and_definitions
+FAILED test_f3_changing_a_premise_needs_a_new_version

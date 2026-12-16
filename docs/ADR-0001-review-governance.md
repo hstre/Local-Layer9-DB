@@ -1,6 +1,9 @@
 # ADR-0001 — Epistemische Governance: Begutachtung, Anti-Delphi, Prüfmerkmale
 
 Status: **angenommen, umgesetzt** (siehe §9 Testmatrix). Datum: 2026-12-16.
+**Korrigiert durch [ADR-0002](ADR-0002-review-corrections.md)** (Befunde F-1 bis F-3 aus
+unabhängigem Review): Begründungspflicht, Nachweisstufen, zentrale Zugriffsregel für die
+Blindphase, Rundenkonfiguration, zweistufige Claim-Identität. Wo beide abweichen, gilt ADR-0002.
 Auftrag: „Erweiterung der epistemischen Governance von Local-Layer9-DB“ (Punkte 1–12).
 
 Markierungen: **[ORIG]** = aus einem vorhandenen Originaldokument übernommen,

@@ -29,6 +29,7 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("rebuild", help="rebuild the SQLite cache from the journal")
     g = sub.add_parser("get", help="show one object with all derived fields")
     g.add_argument("handle")
+    g.add_argument("--reader", help="identity reading (sealed review content: own only)")
     s = sub.add_parser("search", help="full-text search")
     s.add_argument("query")
     sub.add_parser("open", help="open items: proposals, conflicts, rounds, objections, gaps")
@@ -36,7 +37,7 @@ def main(argv: list[str] | None = None) -> int:
                                     "objections | deps | report")
     v.add_argument("kind", choices=["blind", "antidelphi", "objections", "deps", "report"])
     v.add_argument("handle", nargs="?")
-    v.add_argument("--reader", help="identity reading the anti-Delphi packet (duty list)")
+    v.add_argument("--reader", help="identity reading (duty list; own sealed content)")
     sub.add_parser("metrics", help="research metrics; error rates only against a reference")
     args = ap.parse_args(argv)
 
@@ -53,7 +54,7 @@ def main(argv: list[str] | None = None) -> int:
             db.rebuild()
             print("rebuilt")
         elif args.cmd == "get":
-            node = query.get(db.conn, args.handle)
+            node = query.get(db.conn, args.handle, reader=args.reader)
             if node is None:
                 print(f"{args.handle}: not found", file=sys.stderr)
                 return 1
@@ -71,7 +72,8 @@ def main(argv: list[str] | None = None) -> int:
                 "blind": lambda: packets.blind_packet_md(db.conn, args.handle),
                 "antidelphi": lambda: packets.anti_delphi_md(db.conn, args.handle,
                                                              reader=args.reader),
-                "objections": lambda: packets.objections_md(db.conn, args.handle),
+                "objections": lambda: packets.objections_md(db.conn, args.handle,
+                                                            reader=args.reader),
                 "deps": lambda: packets.dependencies_md(db.conn, args.handle),
                 "report": lambda: packets.validation_report_md(db.conn, args.handle),
             }[args.kind]

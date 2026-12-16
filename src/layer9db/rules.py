@@ -1,11 +1,16 @@
-"""Rule set: derive epistemic status and assurance flags from recorded review events.
+"""Rule set: derive epistemic status, assurance flags and evidence levels from recorded events.
 
-ADR-0001 §4–§5. Pure read functions over the materialised tables: no LLM, no clock, no
-randomness. The engine calls :func:`derive` inside ``_apply`` for every affected claim, so the
-stored status is a deterministic function of the journal.
+ADR-0001 §4–§5, corrected by ADR-0002. Pure read functions over the materialised tables: no
+LLM, no clock, no randomness. The engine calls :func:`derive` inside ``_apply`` for every
+affected claim, so the stored status is a deterministic function of the journal.
 
-Nothing here can be *set*. A status or a flag exists only because the events it is derived from
-exist; :func:`derive` returns the evidence handles for every flag and the reasons for the status.
+Nothing here can be *set*. Two principles from ADR-0002:
+
+* **Sealed content does not exist for the derivation.** Reviews and objections of a round that has
+  not been disclosed are ignored (``access``), so neither status, flags, reasons nor history can
+  leak them.
+* **Evidence levels** ``claimed < documented < verified < reproduced``. A self-declaration is at
+  most ``claimed`` and never sets a flag bit (``vocab.FLAG_MIN_LEVEL``).
 """
 
 from __future__ import annotations
@@ -16,23 +21,25 @@ from collections import defaultdict
 from dataclasses import dataclass
 from typing import Any
 
-from . import vocab
+from . import access, vocab
 from .canonical import canonical_json, sha256_hex
 
 # ── rule sets ───────────────────────────────────────────────────────────────────────────────
 
-DEFAULT_RULESET_VERSION = "rs-1"
+DEFAULT_RULESET_VERSION = "rs-2"
 DEFAULT_PARAMS: dict[str, Any] = {
     "min_blind_reviews": 2,
     "min_families": 2,
-    "min_independent_lines": 2,
+    "min_independent_lines": 2,          # lines that contain a documented own derivation
     "block_on_shared_source": True,
     "max_open_objection_severity": "minor",  # anything above blocks validation
     "require_verified_human_auth": False,    # ADR-0001 W8 (Variante A), off until the Action
     "empirical_needs": ["literature", "experimental"],  # any of
     "non_empirical_needs": ["independent_derivation"],
+    "min_derivation_level": "reproduced",    # for independent_derivation (ADR-0002 §1)
 }
 _SEVERITY_RANK = {"minor": 1, "major": 2, "critical": 3}
+_RANK = vocab.LEVEL_RANK
 
 
 def ruleset_hash(params: dict[str, Any]) -> str:
@@ -49,6 +56,8 @@ def validate_params(params: dict[str, Any]) -> dict[str, Any]:
             raise ValueError(f"{key} must be a positive integer")
     if merged["max_open_objection_severity"] not in _SEVERITY_RANK:
         raise ValueError("max_open_objection_severity must be minor | major | critical")
+    if merged["min_derivation_level"] not in ("documented", "reproduced"):
+        raise ValueError("min_derivation_level must be documented | reproduced")
     return merged
 
 
@@ -88,10 +97,8 @@ def objection_state(conn: sqlite3.Connection, handle: str) -> str:
 
 
 def _objections(conn: sqlite3.Connection, claim: str) -> list[dict[str, Any]]:
-    out = []
-    for o in conn.execute("SELECT * FROM objections WHERE claim=? ORDER BY seq", (claim,)):
-        out.append({**dict(o), "state": objection_state(conn, o["handle"])})
-    return out
+    return [{**dict(o), "state": objection_state(conn, o["handle"])}
+            for o in access.visible_objections(conn, "claim=?", (claim,))]
 
 
 # ── review analysis ─────────────────────────────────────────────────────────────────────────
@@ -116,19 +123,41 @@ def _initial_of(conn: sqlite3.Connection, rnd: str, reviewer: str) -> sqlite3.Ro
     ).fetchone()
 
 
+def _body(r: sqlite3.Row) -> dict[str, Any]:
+    return json.loads(r["body_json"])
+
+
+def _documented_own(r: sqlite3.Row) -> bool:
+    return (r["derivation_kind"] == "own" and r["derivation_level"] == "documented"
+            and r["independence"] != "contaminated")
+
+
+def examinations(conn: sqlite3.Connection, rnd: str) -> list[tuple[str, str, str]]:
+    """(examiner, examined review, finding) from the cross-examinations of a round."""
+    out = []
+    for r in conn.execute(
+        "SELECT reviewer, body_json FROM reviews WHERE round=? AND stage='revision' ORDER BY seq",
+        (rnd,),
+    ):
+        for e in (json.loads(r["body_json"]).get("cross_examination") or {}).get("examined", []):
+            out.append((r["reviewer"], e["review"], e["finding"]))
+    return out
+
+
 @dataclass
 class Lines:
-    count: int
+    count: int                      # all derivation lines among the supporters
+    independent: int                # lines containing a documented own derivation
     groups: list[list[str]]
     families: set[str]
     shared_source: frozenset[str]   # sources/evidence present in the basis of ALL supporters
-    merged_by_dependency: bool      # some union was caused by adoption / identical basis
+    merged_by_dependency: bool      # some union was caused by adoption / basis / identical work
 
 
 def derivation_lines(conn: sqlite3.Connection, supporters: list[sqlite3.Row]) -> Lines:
-    """Union-find over supporting reviews (ADR-0001 §4). Derivation kind and origin are taken
-    from each reviewer's *initial* review: a derivation adopted during the discussion is not an
-    independent line, whatever the revision says."""
+    """Union-find over supporting reviews (ADR-0001 §4, ADR-0002 §1). Kind, origin and work
+    product come from each reviewer's *initial* review: a derivation adopted during the
+    discussion is not an independent line, whatever the revision says."""
     parent = {r["handle"]: r["handle"] for r in supporters}
 
     def find(x: str) -> str:
@@ -154,6 +183,8 @@ def derivation_lines(conn: sqlite3.Connection, supporters: list[sqlite3.Row]) ->
             "family": r["family"],
             "kind": init["derivation_kind"],
             "from": init["derivation_from"],
+            "work": init["work_hash"],
+            "documented_own": _documented_own(init),
             "basis": _basis(conn, r["handle"]) | _basis(conn, init["handle"]),
             "reviewer": r["reviewer"],
             "initial": init["handle"],
@@ -171,6 +202,9 @@ def derivation_lines(conn: sqlite3.Connection, supporters: list[sqlite3.Row]) ->
             if (ia["kind"] != "own" and ib["kind"] != "own" and ia["basis"]
                     and ia["basis"] == ib["basis"]):
                 union(a, b, dependency=True)
+            if ia["work"] and ia["work"] == ib["work"]:
+                # the same documented argument submitted twice is one derivation
+                union(a, b, dependency=True)
     for h in handles:
         src = info[h]["from"]
         if info[h]["kind"] != "adopted" or not src:
@@ -178,8 +212,6 @@ def derivation_lines(conn: sqlite3.Connection, supporters: list[sqlite3.Row]) ->
         if src in by_initial:
             union(h, by_initial[src], dependency=True)
             continue
-        # adopted from a review outside this set (e.g. an earlier round): the derivation
-        # belongs to that review's author and family
         origin = conn.execute(
             "SELECT reviewer, family FROM reviews WHERE handle=?", (src,)
         ).fetchone()
@@ -193,16 +225,49 @@ def derivation_lines(conn: sqlite3.Connection, supporters: list[sqlite3.Row]) ->
     groups: dict[str, list[str]] = defaultdict(list)
     for h in handles:
         groups[find(h)].append(h)
+    independent = sum(1 for g in groups.values() if any(info[h]["documented_own"] for h in g))
     bases = [info[h]["basis"] for h in handles if info[h]["basis"]]
     shared = frozenset.intersection(*bases) if len(bases) >= 2 and len(bases) == len(
         handles) else frozenset()
     return Lines(
         count=len(groups),
+        independent=independent,
         groups=sorted(groups.values()),
         families={info[h]["family"] for h in handles},
         shared_source=shared,
         merged_by_dependency=merged_dep,
     )
+
+
+# ── round-level evidence levels ─────────────────────────────────────────────────────────────
+
+def blind_level(conn: sqlite3.Connection, rnd: sqlite3.Row, params: dict[str, Any]) -> str:
+    """claimed: disclosed; documented: regular disclosure with every planned review in and at
+    least ``min_blind_reviews`` declared, uncontaminated reviews; verified: those are all
+    technically enforced (not reachable today)."""
+    if rnd["blind_closed_seq"] is None:
+        return "none"
+    if not rnd["blind_complete"]:
+        return "claimed"
+    initial = conn.execute(
+        "SELECT independence FROM reviews WHERE round=? AND stage='initial'", (rnd["handle"],)
+    ).fetchall()
+    clean = [r[0] for r in initial if r[0] in ("declared", "enforced")]
+    if len(clean) < params["min_blind_reviews"]:
+        return "claimed"
+    return "verified" if all(x == "enforced" for x in clean) else "documented"
+
+
+def anti_delphi_level(conn: sqlite3.Connection, rnd: sqlite3.Row) -> str:
+    """claimed: the phase was held and closed; documented: every initial reviewer filed a
+    revision (each revision carries a full cross-examination, enforced by the engine)."""
+    if rnd["phase"] != "closed" or not rnd["anti_delphi_held"]:
+        return "none"
+    initial = {r[0] for r in conn.execute(
+        "SELECT reviewer FROM reviews WHERE round=? AND stage='initial'", (rnd["handle"],))}
+    revised = {r[0] for r in conn.execute(
+        "SELECT reviewer FROM reviews WHERE round=? AND stage='revision'", (rnd["handle"],))}
+    return "documented" if initial and initial <= revised else "claimed"
 
 
 # ── the derivation ──────────────────────────────────────────────────────────────────────────
@@ -212,10 +277,12 @@ class Derived:
     status: str
     flags: int
     flag_evidence: dict[str, list[str]]
+    levels: dict[str, str]
     reasons: list[str]
 
     def as_json(self) -> str:
-        return canonical_json({"flags": self.flag_evidence, "reasons": self.reasons})
+        return canonical_json({"flags": self.flag_evidence, "levels": self.levels,
+                               "reasons": self.reasons})
 
 
 def _active_links(conn: sqlite3.Connection, claim: str) -> list[sqlite3.Row]:
@@ -237,62 +304,101 @@ def _source_of(conn: sqlite3.Connection, handle: str) -> sqlite3.Row | None:
     return n if n["type"] == "source" else None
 
 
+class _Levels:
+    def __init__(self) -> None:
+        self.level: dict[str, str] = {}
+        self.evidence: dict[str, list[str]] = defaultdict(list)
+
+    def raise_to(self, feature: str, level: str, *evidence: str) -> None:
+        if _RANK[level] > _RANK[self.level.get(feature, "none")]:
+            self.level[feature] = level
+            self.evidence[feature] = list(evidence)
+        elif level == self.level.get(feature):
+            self.evidence[feature] += list(evidence)
+
+
+def _review_documented(r: sqlite3.Row) -> bool:
+    body = json.loads(r["body_json"])
+    comp = body.get("computation") or {}
+    return (r["derivation_level"] == "documented" or bool(comp.get("work"))
+            or bool(body.get("cross_examination")))
+
+
 def derive(conn: sqlite3.Connection, claim: str) -> Derived:
     from .query import lit_status  # local import: query imports nothing from here
 
     node = conn.execute("SELECT * FROM nodes WHERE handle=?", (claim,)).fetchone()
     ev: dict[str, list[str]] = defaultdict(list)
     reasons: list[str] = []
+    lv = _Levels()
 
     rounds = conn.execute(
         "SELECT * FROM rounds WHERE claim=? ORDER BY created_seq", (claim,)
     ).fetchall()
-    reviews = conn.execute(
-        "SELECT * FROM reviews WHERE claim=? ORDER BY seq", (claim,)
-    ).fetchall()
+    # sealed content does not exist for the derivation (ADR-0002 §2)
+    reviews = access.visible_reviews(conn, "claim=?", (claim,))
     objections = _objections(conn, claim)
     links = _active_links(conn, claim)
+    by_handle = {r["handle"]: r for r in reviews}
 
-    # ── flags ────────────────────────────────────────────────────────────────────────────
+    # ── flags without levels ────────────────────────────────────────────────────────────
     llm_families: set[str] = set()
     for r in reviews:
         if r["reviewer_kind"] == "llm":
             ev["LLM_REVIEWED"].append(r["handle"])
             llm_families.add(r["family"])
-        if r["reviewer_kind"] == "human":
-            ev["HUMAN_REVIEWED"].append(r["handle"])
-        if r["derivation_kind"] == "own" and r["independence"] != "contaminated":
-            ev["INDEPENDENT_DERIVATION"].append(r["handle"])
-        comp = json.loads(r["body_json"]).get("computation") or {}
-        if comp.get("reproduces") and comp.get("matches") is True:
-            orig = conn.execute(
-                "SELECT reviewer FROM reviews WHERE handle=?", (comp["reproduces"],)
-            ).fetchone()
-            if orig is not None and orig["reviewer"] != r["reviewer"]:
-                ev["COMPUTATION_REPRODUCED"].append(r["handle"])
     if len(llm_families) >= 2:
         ev["MULTI_FAMILY_REVIEWED"] = [
             r["handle"] for r in reviews if r["reviewer_kind"] == "llm"
         ]
 
+    # ── leveled features ────────────────────────────────────────────────────────────────
+    held: dict[str, list[tuple[str, str]]] = defaultdict(list)  # review -> (examiner, finding)
+    for rnd in rounds:
+        if rnd["blind_closed_seq"] is not None:
+            for examiner, examined, finding in examinations(conn, rnd["handle"]):
+                held[examined].append((examiner, finding))
+
+    for r in reviews:
+        body = _body(r)
+        if r["derivation_kind"] == "own":
+            lv.raise_to("INDEPENDENT_DERIVATION", "claimed", r["handle"])
+            if _documented_own(r):
+                lv.raise_to("INDEPENDENT_DERIVATION", "documented", r["handle"])
+                checks = [f for who, f in held.get(r["handle"], []) if who != r["reviewer"]]
+                if "holds" in checks and "fails" not in checks:
+                    lv.raise_to("INDEPENDENT_DERIVATION", "verified", r["handle"])
+        comp = body.get("computation") or {}
+        orig = by_handle.get(comp.get("reproduces") or "")
+        if comp.get("matches") is True and orig is not None and orig["reviewer"] != r["reviewer"]:
+            lv.raise_to("COMPUTATION_REPRODUCED", "claimed", r["handle"])
+            if comp.get("work"):
+                lv.raise_to("COMPUTATION_REPRODUCED", "documented", r["handle"])
+                if ((_body(orig).get("computation") or {}).get("work")
+                        and orig["family"] != r["family"]):
+                    lv.raise_to("COMPUTATION_REPRODUCED", "reproduced", r["handle"])
+        if r["reviewer_kind"] == "human":
+            lv.raise_to("HUMAN_REVIEWED", "claimed", r["handle"])
+            if _review_documented(r):
+                lv.raise_to("HUMAN_REVIEWED", "documented", r["handle"])
+
     params_by_round = {r["handle"]: load_params(conn, r["ruleset"]) for r in rounds}
+    round_lines: dict[str, Lines | None] = {}
     for rnd in rounds:
         p = params_by_round[rnd["handle"]]
-        if rnd["blind_closed_seq"] is not None:
-            blind = [
-                r["handle"] for r in reviews
-                if r["round"] == rnd["handle"] and r["stage"] == "initial"
-                and r["independence"] != "contaminated"
-            ]
-            if len(blind) >= p["min_blind_reviews"]:
-                ev["BLIND_REVIEW_COMPLETED"] += [rnd["handle"], *blind]
-        if rnd["phase"] == "closed" and rnd["anti_delphi_held"]:
-            initial = {r["reviewer"] for r in reviews
-                       if r["round"] == rnd["handle"] and r["stage"] == "initial"}
-            revised = {r["reviewer"] for r in reviews
-                       if r["round"] == rnd["handle"] and r["stage"] == "revision"}
-            if initial and initial <= revised:
-                ev["ANTI_DELPHI_COMPLETED"].append(rnd["handle"])
+        b = blind_level(conn, rnd, p)
+        if b != "none":
+            lv.raise_to("BLIND_REVIEW_COMPLETED", b, rnd["handle"])
+        a = anti_delphi_level(conn, rnd)
+        if a != "none":
+            lv.raise_to("ANTI_DELPHI_COMPLETED", a, rnd["handle"])
+        if rnd["phase"] == "closed":
+            supporters = [r for r in final_reviews(conn, rnd["handle"])
+                          if r["verdict"] == "support"]
+            lines = derivation_lines(conn, supporters) if supporters else None
+            round_lines[rnd["handle"]] = lines
+            if lines is not None and lines.independent >= 2:
+                lv.raise_to("INDEPENDENT_DERIVATION", "reproduced", rnd["handle"])
 
     for lk in links:
         if lk["rel"] not in vocab.EVIDENTIAL_RELATIONS:
@@ -309,8 +415,11 @@ def derive(conn: sqlite3.Connection, claim: str) -> Derived:
     for a in conn.execute(
         "SELECT * FROM assurance_events WHERE claim=? ORDER BY seq", (claim,)
     ):
+        data = json.loads(a["data_json"])
         if a["kind"] == "external_confirmation" and a["verdict"] == "confirm":
-            ev["EXTERNAL_EXPERT_CONFIRMED"].append(f"{a['subject']}@{a['seq']}")
+            ref = f"{a['subject']}@{a['seq']}"
+            lv.raise_to("EXTERNAL_EXPERT_CONFIRMED",
+                        "documented" if data.get("documented") else "claimed", ref)
         if a["kind"] == "extraction_check" and a["verdict"] == "faithful":
             ev["EXTRACTION_VERIFIED"].append(a["subject"])
 
@@ -318,29 +427,30 @@ def derive(conn: sqlite3.Connection, claim: str) -> Derived:
     if open_obj:
         ev["OPEN_OBJECTION"] = [o["handle"] for o in open_obj]
 
-    # ── the latest closed round: final verdicts, lines, shared dependency ───────────────────
     closed = [r for r in rounds if r["phase"] == "closed"]
     last = closed[-1] if closed else None
     finals: list[sqlite3.Row] = []
     lines = None
     if last is not None:
         finals = final_reviews(conn, last["handle"])
-        supporters = [r for r in finals if r["verdict"] == "support"]
-        if supporters:
-            lines = derivation_lines(conn, supporters)
-            if lines.shared_source or lines.merged_by_dependency:
-                ev["SHARED_DEPENDENCY"] = sorted(lines.shared_source) or [
-                    h for g in lines.groups if len(g) > 1 for h in g
-                ]
+        lines = round_lines.get(last["handle"])
+        if lines is not None and (lines.shared_source or lines.merged_by_dependency):
+            ev["SHARED_DEPENDENCY"] = sorted(lines.shared_source) or [
+                h for g in lines.groups if len(g) > 1 for h in g
+            ]
 
+    for feature, min_level in vocab.FLAG_MIN_LEVEL.items():
+        if _RANK[lv.level.get(feature, "none")] >= _RANK[min_level]:
+            ev[feature] = lv.evidence[feature]
     flags = 0
     for name in vocab.FLAGS:
         if ev.get(name):
             flags |= vocab.FLAG_BIT[name]
     flag_evidence = {k: sorted(set(v)) for k, v in sorted(ev.items()) if v}
+    levels = {k: lv.level.get(k, "none") for k in sorted(vocab.FLAG_MIN_LEVEL)}
 
     def done(status: str) -> Derived:
-        return Derived(status, flags, flag_evidence, reasons)
+        return Derived(status, flags, flag_evidence, levels, reasons)
 
     # ── status, in order of precedence (ADR-0001 §5.2) ─────────────────────────────────────
     if node["state"] == "superseded":
@@ -375,8 +485,9 @@ def derive(conn: sqlite3.Connection, claim: str) -> Derived:
             reasons.append("active contradiction link(s): " + ", ".join(sorted(conflicts)))
         return done("contested")
 
-    if rounds and rounds[-1]["phase"] != "closed":
-        reasons.append(f"review round {rounds[-1]['handle']} in phase {rounds[-1]['phase']}")
+    running = [r for r in rounds if r["phase"] in ("blind", "anti_delphi")]
+    if running:
+        reasons.append(f"review round {running[-1]['handle']} in phase {running[-1]['phase']}")
         return done("in_review")
 
     lit = lit_status(conn, claim)
@@ -384,7 +495,6 @@ def derive(conn: sqlite3.Connection, claim: str) -> Derived:
         p = params_by_round[last["handle"]]
         verdicts = [r["verdict"] for r in finals]
         if "refute" in verdicts:
-            # a refute without a sustained critical objection is reasoned dissent
             reasons.append("final verdicts include refute: reasoned dissent remains")
             return done("contested")
         missing = _validation_gaps(conn, node, last, finals, lines, ev, lit, p, open_obj)
@@ -458,18 +568,20 @@ def _validation_gaps(conn, node, rnd, finals, lines, ev, lit, p, open_obj) -> li
     ).fetchone()[0]
     if not has_assumption:
         gaps.append("no active assumption (Alexandria X.4)")
-    if rnd["handle"] not in ev.get("BLIND_REVIEW_COMPLETED", []):
-        gaps.append(f"blind phase not completed with >= {p['min_blind_reviews']} "
-                    "uncontaminated initial reviews")
-    if rnd["handle"] not in ev.get("ANTI_DELPHI_COMPLETED", []):
-        gaps.append("anti-Delphi phase not completed by every initial reviewer")
+    if _RANK[blind_level(conn, rnd, p)] < _RANK["documented"]:
+        gaps.append("blind phase not documented as complete: every planned initial review, "
+                    f"regular disclosure, >= {p['min_blind_reviews']} declared and "
+                    "uncontaminated reviews")
+    if _RANK[anti_delphi_level(conn, rnd)] < _RANK["documented"]:
+        gaps.append("anti-Delphi cross-examination not documented by every initial reviewer")
     verdicts = [r["verdict"] for r in finals]
     if not verdicts or any(v != "support" for v in verdicts):
         gaps.append("not every final verdict is support (majority does not validate)")
     if lines is None or len(lines.families) < p["min_families"]:
         gaps.append(f"fewer than {p['min_families']} model families support it")
-    if lines is None or lines.count < p["min_independent_lines"]:
-        gaps.append(f"fewer than {p['min_independent_lines']} independent derivation lines")
+    if lines is None or lines.independent < p["min_independent_lines"]:
+        gaps.append(f"fewer than {p['min_independent_lines']} independent derivation lines with "
+                    "a documented own derivation (a claimed derivation does not count)")
     if lines is not None and lines.shared_source and p["block_on_shared_source"]:
         gaps.append("every supporting review rests on "
                     + ", ".join(sorted(lines.shared_source))
@@ -483,10 +595,12 @@ def _validation_gaps(conn, node, rnd, finals, lines, ev, lit, p, open_obj) -> li
                   and ev.get("EXPERIMENTALLY_SUPPORTED")))
         if not ok:
             gaps.append("EMPIRICAL claim without literature or experimental support")
-    elif "independent_derivation" in p["non_empirical_needs"] and not ev.get(
-        "INDEPENDENT_DERIVATION"
-    ):
-        gaps.append("no independent derivation documented")
+    elif "independent_derivation" in p["non_empirical_needs"]:
+        n = lines.independent if lines is not None else 0
+        reached = "reproduced" if n >= 2 else ("documented" if n == 1 else "claimed")
+        if _RANK[reached] < _RANK[p["min_derivation_level"]]:
+            gaps.append(f"independent derivation in {rnd['handle']} only {reached}, "
+                        f"{p['min_derivation_level']} required")
     if p["require_verified_human_auth"]:
         row = conn.execute(
             "SELECT 1 FROM rounds WHERE handle=? AND auth='verified'", (rnd["handle"],)

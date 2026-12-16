@@ -20,12 +20,11 @@ import json
 import sqlite3
 from typing import Any
 
-from . import vocab
+from . import access, vocab
+from .access import BlindViolation
 from .canonical import canonical_json, sha256_hex
 
-
-class BlindViolation(Exception):
-    """A review body was requested during the blind phase by someone other than its author."""
+__all__ = ["BlindViolation"]
 
 
 # ── the blind packet ────────────────────────────────────────────────────────────────────────
@@ -124,27 +123,23 @@ def read_review(conn: sqlite3.Connection, review: str, *, reader: str | None) ->
     r = conn.execute("SELECT * FROM reviews WHERE handle=?", (review,)).fetchone()
     if r is None:
         raise KeyError(review)
-    phase = conn.execute("SELECT phase FROM rounds WHERE handle=?", (r["round"],)).fetchone()[0]
-    if phase == "blind" and reader != r["reviewer"]:
-        raise BlindViolation(
-            f"{review} belongs to round {r['round']}, which is still blind; only its author "
-            f"({r['reviewer']}) may read it"
-        )
+    access.require_review(conn, r, reader)
     out = dict(r)
     out["body"] = json.loads(out.pop("body_json"))
     return out
 
 
 def round_overview(conn: sqlite3.Connection, rnd: str) -> dict[str, Any]:
-    """What may be shown about a round at any time: who has submitted, not what."""
+    """What may be shown about a round at any time: its configuration and who has submitted
+    (needed to know whether disclosure is possible), never what."""
     r = conn.execute("SELECT * FROM rounds WHERE handle=?", (rnd,)).fetchone()
     subs = conn.execute(
-        "SELECT handle, reviewer, family, stage, seq FROM reviews WHERE round=? ORDER BY seq",
-        (rnd,),
+        "SELECT reviewer, stage FROM reviews WHERE round=? ORDER BY seq", (rnd,)
     ).fetchall()
     return {
         "round": rnd, "claim": r["claim"], "phase": r["phase"], "ruleset": r["ruleset"],
         "packet_hash": r["packet_hash"], "auth": r["auth"],
+        "config": json.loads(r["config_json"]),
         "submitted": [dict(s) for s in subs],
     }
 
@@ -154,8 +149,8 @@ def anti_delphi_packet(conn: sqlite3.Connection, rnd: str, *, reader: str | None
     from .rules import objection_state
 
     r = conn.execute("SELECT * FROM rounds WHERE handle=?", (rnd,)).fetchone()
-    if r["phase"] == "blind":
-        raise BlindViolation(f"{rnd} is still blind; the anti-Delphi packet exists only after "
+    if not access.is_disclosed(conn, rnd):
+        raise BlindViolation(f"{rnd} is still sealed; the anti-Delphi packet exists only after "
                              "disclosure")
     reviews = [read_review(conn, v[0], reader=reader) for v in conn.execute(
         "SELECT handle FROM reviews WHERE round=? AND stage='initial' ORDER BY seq", (rnd,))]
@@ -179,9 +174,14 @@ def anti_delphi_packet(conn: sqlite3.Connection, rnd: str, *, reader: str | None
         "objections": objections,
         "must_respond_to": duty,
         "rules": "Jeder Gutachter muss jeden offenen Einwand der anderen widerlegen (rebut) oder "
-                 "anerkennen (concede), jeweils mit Grund. Urteils- oder Begründungsänderungen "
-                 "brauchen change_reason. Dissens ist zulässig und bleibt gespeichert. Diese "
-                 "Phase findet auch bei Einstimmigkeit statt.",
+                 "anerkennen (concede), jeweils mit Grund, und eine Gegenprüfung dokumentieren "
+                 "(cross_examination: examined, weaknesses_sought, "
+                 "counterarguments_considered, common_failure_modes, remaining_objections, "
+                 "verdict_reason). Keinen Fehler zu finden ist zulässig, die Prüfung muss aber "
+                 "nachvollziehbar sein. Urteils- oder Begründungsänderungen brauchen "
+                 "change_reason. Dissens bleibt gespeichert. Diese Phase findet auch bei "
+                 "Einstimmigkeit statt.",
+        "premature_disclosure": r["premature_reason"],
     }
 
 
@@ -213,7 +213,9 @@ def blind_packet_md(conn: sqlite3.Connection, rnd: str) -> str:
             "op": "submit_review", "round": rnd, "stage": "initial",
             "packet_hash": r["packet_hash"], "verdict": "support|refute|undecided|"
             "insufficient_evidence", "rationale": "…", "method": "…",
-            "derivation": {"kind": "own|adopted|none", "from": None},
+            "derivation": {"kind": "own|adopted|none", "from": None,
+                           "steps": ["Rechenweg / Argument, Schritt für Schritt"]},
+            "independence_statement": "frischer Chat, nur dieses Paket gesehen",
             "weaknesses": [], "counterexamples": [], "objections": [], "uncertainties": [],
             "basis": [], "model_version": "…", "prior_exposure": False,
         }),
@@ -242,11 +244,12 @@ def anti_delphi_md(conn: sqlite3.Connection, rnd: str, *, reader: str | None = N
     return "\n".join(out) + "\n"
 
 
-def objections_md(conn: sqlite3.Connection, claim: str | None = None) -> str:
+def objections_md(conn: sqlite3.Connection, claim: str | None = None, *,
+                  reader: str | None = None) -> str:
     from .rules import objection_state
 
-    q = "SELECT * FROM objections" + (" WHERE claim=?" if claim else "") + " ORDER BY seq"
-    rows = conn.execute(q, (claim,) if claim else ()).fetchall()
+    rows = access.visible_objections(conn, "claim=?" if claim else "1",
+                                     (claim,) if claim else (), reader=reader)
     out = ["# Einwände" + (f" zu {claim}" if claim else ""), "",
            "| Einwand | Claim | Art | Schwere | von | Phase | Zustand |",
            "|---|---|---|---|---|---|---|"]
@@ -292,6 +295,9 @@ def validation_report_md(conn: sqlite3.Connection, claim: str) -> str:
         f"(Alexandria: {vocab.ALEXANDRIA_STATUS.get(n['epistemic_status'], 'UNVALIDATED')})",
         f"- Lebenszyklus: {n['state']} · Freigabe: {n['release_state']}",
         f"- Prüfmerkmale: {', '.join(flag_names(n['flags'] or 0)) or '—'} (Maske {n['flags']})",
+        "",
+        "## Nachweisgrade (behauptet < dokumentiert < verifiziert < reproduziert)",
+        *[f"- {k}: {v}" for k, v in st.get("levels", {}).items()],
         "",
         "## Begründung",
         *[f"- {r}" for r in st.get("reasons", [])],

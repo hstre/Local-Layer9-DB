@@ -23,7 +23,8 @@ def test_procedure_outcome_is_not_a_reference(w):
     c = _claim(w, "synthetic c2")
     o = w.op("raise_objection", {"target": c, "kind": "counterexample", "severity": "critical",
                                  "text": "synthetic"}).handle
-    w.db.submit("respond_objection", {"objection": o, "stance": "concede", "reason": "ok"},
+    w.db.submit("respond_objection", {"objection": o, "stance": "concede",
+                                      "reason": "synthetic counterexample re-checked"},
                 actor=w.human, via=[w.gpt])
     assert w.status(c) == "refuted"
     assert metrics.error_rate(w.db.conn)["value"] is None
@@ -34,8 +35,9 @@ def test_error_rate_against_external_reference(w):
     run_round(w, c1, {w.claude: {}, w.gpt: {}})
     run_round(w, c2, {w.claude: {}, w.gpt: {}})
     for c, v in ((c1, "confirm"), (c2, "reject")):
-        w.op("record_external_confirmation", {"target": c, "verdict": v,
-                                              "expert": "synthetic expert", "evidence": "ref"})
+        w.op("record_external_confirmation", {
+            "target": c, "verdict": v, "expert": "synthetic expert",
+            "evidence": {"ref": "synthetic/letter.pdf", "sha256": "ab" * 32}})
     r = metrics.error_rate(w.db.conn, "anthropic")
     assert (r["value"], r["n"]) == (0.5, 2)
     assert metrics.error_correlation(w.db.conn, "anthropic", "openai")["value"] == 1.0

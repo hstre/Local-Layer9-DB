@@ -42,7 +42,8 @@ def test_handles_are_short_and_deterministic(w):
     view = query.get(w.db.conn, c)
     assert view["claim_id"].startswith("sha256:")
     assert view["canonicalization_lineage"] == [
-        {"spl_version": "spl-gw-1", "claim_id": view["claim_id"]}
+        # ADR-0002 §3: claim_id = proposition (spl-gw-1) under its premises (l9-claim-1)
+        {"spl_version": "spl-gw-1+l9-claim-1", "claim_id": view["claim_id"]}
     ]
 
 

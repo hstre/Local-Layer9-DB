@@ -40,7 +40,9 @@ CREATE TABLE nodes (
     status_json     TEXT,                     -- reasons + per-flag evidence
     release_state   TEXT,                     -- administrative (claims only)
     text            TEXT NOT NULL,            -- statement / title / label
-    claim_id        TEXT UNIQUE,
+    claim_id        TEXT UNIQUE,              -- proposition under its premises (ADR-0002 §3)
+    proposition_id  TEXT,                     -- bare proposition (text / s|p|o)
+    identity_json   TEXT,                     -- the canonical identity components
     canonical_form  TEXT,
     spl_version     TEXT,
     dedupe_key      TEXT UNIQUE,              -- e.g. doi for sources, canonical text for assumptions
@@ -62,6 +64,7 @@ CREATE TABLE nodes (
     updated_seq     INTEGER NOT NULL
 );
 CREATE INDEX ix_nodes_type_state ON nodes (type, state, epistemic_status);
+CREATE INDEX ix_nodes_proposition ON nodes (proposition_id);
 
 CREATE TABLE links (
     handle       TEXT PRIMARY KEY,            -- L-7
@@ -157,11 +160,15 @@ CREATE TABLE rulesets (
 CREATE TABLE rounds (
     handle        TEXT PRIMARY KEY,           -- R-1
     claim         TEXT NOT NULL REFERENCES nodes (handle),
-    phase         TEXT NOT NULL CHECK (phase IN ('blind', 'anti_delphi', 'closed')),
+    phase         TEXT NOT NULL CHECK (phase IN ('blind', 'anti_delphi', 'closed', 'aborted')),
     ruleset       TEXT NOT NULL REFERENCES rulesets (version),
     packet_json   TEXT NOT NULL,
     packet_hash   TEXT NOT NULL,
+    config_json   TEXT NOT NULL,              -- binding round configuration (ADR-0002 §2)
     blind_closed_seq INTEGER,                 -- seq at which the reviews were disclosed
+    blind_complete INTEGER NOT NULL DEFAULT 0, -- regular disclosure: every planned review in
+    premature_reason TEXT,                    -- documented premature disclosure
+    aborted_reason TEXT,
     anti_delphi_held INTEGER NOT NULL DEFAULT 0,
     auth          TEXT NOT NULL DEFAULT 'declared',   -- auth level of the opening op
     created_seq   INTEGER NOT NULL,
@@ -182,6 +189,8 @@ CREATE TABLE reviews (
     verdict       TEXT NOT NULL,
     derivation_kind TEXT NOT NULL,
     derivation_from TEXT,
+    derivation_level TEXT NOT NULL,           -- claimed | documented (intrinsic to the review)
+    work_hash     TEXT,                       -- hash of the documented work product
     independence  TEXT NOT NULL,
     body_json     TEXT NOT NULL,
     body_hash     TEXT NOT NULL,

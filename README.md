@@ -14,6 +14,11 @@ Alexandria Protocol v2.2, MIVP 2.1. Der Entwurf steht in [`ARCHITECTURE.md`](ARC
 Modellfamilien und Herleitungslinien, Prüfmerkmale als Bitmaske, abgeleiteter Status,
 Quellen/Extraktion/Errata, Lösungsversuche, Kennzahlen. Getestet mit synthetischen Daten
 ([`docs/ADR-0001-review-governance.md`](docs/ADR-0001-review-governance.md)).
+**ADR-0002 (Korrekturen nach unabhängigem Review von `e9d856c`)**: Begründungspflicht und
+Nachweisstufen (behauptet < dokumentiert < verifiziert < reproduziert), zentrale Zugriffsregel
+für die Blindphase mit verbindlicher Rundenkonfiguration, zweistufige Claim-Identität
+([`docs/ADR-0002-review-corrections.md`](docs/ADR-0002-review-corrections.md),
+Befunde in [`docs/findings/`](docs/findings/README.md)).
 Es fehlen noch: Arbeits-CLI mit Kontextpaket und Intake (Phase 2), die signierte GitHub Action
 für Variante A, MCP-Server (Phase 3).
 
@@ -46,7 +51,7 @@ query.get(db.conn, c)          # ClaimNode mit lit_status, Support-Zählung, Pro
 query.open_items(db.conn)      # Vorschläge, Konflikte, Runden, Einwände, Literaturlücken
 
 # Begutachtung (ADR-0001): Runde öffnen, Blindgutachten, Offenlegung, Revision, Abschluss
-r = db.submit("open_review", {"target": c}, actor=me).handle
+r = db.submit("open_review", {"target": c, "reviewers": ["I-2", "I-3"]}, actor=me).handle
 # … submit_review je Gutachter (LLM über via=[I-n]), advance_review → anti_delphi → closed
 ```
 

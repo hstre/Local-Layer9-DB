@@ -10,7 +10,7 @@ import json
 import sqlite3
 from typing import Any
 
-from . import vocab
+from . import access, vocab
 
 
 def _row(conn: sqlite3.Connection, handle: str) -> sqlite3.Row | None:
@@ -94,8 +94,12 @@ def provenance(conn: sqlite3.Connection, handle: str) -> list[dict[str, Any]]:
     ]
 
 
-def get(conn: sqlite3.Connection, handle: str) -> dict[str, Any] | None:
-    """A node with all derived fields; for claims the full ClaimNode view (paper §12)."""
+def get(conn: sqlite3.Connection, handle: str, *, reader: str | None = None
+        ) -> dict[str, Any] | None:
+    """A node with all derived fields; for claims the full ClaimNode view (paper §12).
+
+    Content of sealed review rounds is visible only to its author (``reader``); see
+    :mod:`layer9db.access`."""
     row = _row(conn, handle)
     if row is None:
         return None
@@ -118,6 +122,13 @@ def get(conn: sqlite3.Connection, handle: str) -> dict[str, Any] | None:
         out.update(
             {
                 "claim_id": row["claim_id"],
+                "proposition_id": row["proposition_id"],
+                "identity": json.loads(row["identity_json"]) if row["identity_json"] else None,
+                "same_proposition": [
+                    r[0] for r in conn.execute(
+                        "SELECT handle FROM nodes WHERE proposition_id=? AND handle!=? "
+                        "ORDER BY created_seq", (row["proposition_id"], handle))
+                ],
                 "canonical_form": row["canonical_form"],
                 "spl_version": row["spl_version"],
                 "canonicalization_lineage": lineage,
@@ -139,6 +150,7 @@ def get(conn: sqlite3.Connection, handle: str) -> dict[str, Any] | None:
                 "flags": _flag_names(row["flags"] or 0),
                 "flags_mask": row["flags"] or 0,
                 **_status_detail(row),
+                "evidence_levels": json.loads(row["status_json"] or "{}").get("levels", {}),
                 "release_state": row["release_state"],
                 "releases": [
                     dict(r) for r in conn.execute(
@@ -146,11 +158,14 @@ def get(conn: sqlite3.Connection, handle: str) -> dict[str, Any] | None:
                         "FROM releases WHERE claim=? ORDER BY seq", (handle,))
                 ],
                 "review_rounds": [
-                    {"round": r["handle"], "phase": r["phase"], "ruleset": r["ruleset"]}
+                    {"round": r["handle"], "phase": r["phase"], "ruleset": r["ruleset"],
+                     "blind_complete": bool(r["blind_complete"]),
+                     "premature_reason": r["premature_reason"],
+                     "aborted_reason": r["aborted_reason"]}
                     for r in conn.execute(
                         "SELECT * FROM rounds WHERE claim=? ORDER BY created_seq", (handle,))
                 ],
-                "objections": objections(conn, handle),
+                "objections": objections(conn, handle, reader=reader),
                 "branch_parent": row["branch_parent"],
                 "branch_depth": row["branch_depth"],
                 "assumptions": [
@@ -186,14 +201,15 @@ def _status_detail(row: sqlite3.Row) -> dict[str, Any]:
     return {"flag_evidence": st.get("flags", {}), "status_reasons": st.get("reasons", [])}
 
 
-def objections(conn: sqlite3.Connection, claim: str) -> list[dict[str, Any]]:
+def objections(conn: sqlite3.Connection, claim: str, *, reader: str | None = None
+               ) -> list[dict[str, Any]]:
     from .rules import objection_state
 
     return [
         {"handle": o["handle"], "kind": o["kind"], "severity": o["severity"],
          "raised_by": o["raised_by"], "round": o["round"], "stage": o["stage"],
          "text": o["text"], "state": objection_state(conn, o["handle"])}
-        for o in conn.execute("SELECT * FROM objections WHERE claim=? ORDER BY seq", (claim,))
+        for o in access.visible_objections(conn, "claim=?", (claim,), reader=reader)
     ]
 
 
@@ -266,8 +282,8 @@ def open_items(conn: sqlite3.Connection) -> dict[str, list[str]]:
             "SELECT handle FROM rounds WHERE phase!='closed' ORDER BY created_seq"
         ),
         "open_objections": [
-            o for o in handles("SELECT handle FROM objections ORDER BY seq")
-            if _objection_state(conn, o) == "open"
+            o["handle"] for o in access.visible_objections(conn, "1", ())
+            if _objection_state(conn, o["handle"]) == "open"
         ],
         "shared_dependency": handles(
             "SELECT handle FROM nodes WHERE type='claim' AND (flags & ?) != 0 "

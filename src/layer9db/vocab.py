@@ -83,11 +83,39 @@ LINK_STATES = ("proposed", "active", "retired")
 
 # ── Review procedure (ADR-0001 §3–§5) ────────────────────────────────────────────────────────
 
-ROUND_PHASES = ("blind", "anti_delphi", "closed")
+ROUND_PHASES = ("blind", "anti_delphi", "closed", "aborted")
 REVIEW_STAGES = ("initial", "revision")
 VERDICTS = ("support", "refute", "undecided", "insufficient_evidence")
 DERIVATION_KINDS = ("own", "adopted", "none")
-INDEPENDENCE = ("enforced", "declared", "contaminated")
+# ADR-0002 §2: enforced needs technical, attested access separation (not reachable today);
+# declared = organisational assurance stated with the review; contaminated = prior information
+# shown; unknown = nothing stated.
+INDEPENDENCE = ("enforced", "declared", "contaminated", "unknown")
+DROPOUT_RULES = ("abort", "premature_disclosure")
+
+# Evidence levels (ADR-0002 §5): what the database may conclude about a check.
+EVIDENCE_LEVELS = ("none", "claimed", "documented", "verified", "reproduced")
+LEVEL_RANK = {lv: i for i, lv in enumerate(EVIDENCE_LEVELS)}
+# Leveled assurance flags and the minimum level at which the bit is set. A self-declaration
+# ("claimed") never sets a bit.
+FLAG_MIN_LEVEL = {
+    "INDEPENDENT_DERIVATION": "documented",
+    "COMPUTATION_REPRODUCED": "reproduced",
+    "BLIND_REVIEW_COMPLETED": "documented",
+    "ANTI_DELPHI_COMPLETED": "documented",
+    "HUMAN_REVIEWED": "documented",
+    "EXTERNAL_EXPERT_CONFIRMED": "documented",
+}
+# Texts that are only a verdict, not a justification (ADR-0002 §1). This is a filter for bare
+# assent tokens, NOT a quality check: a justification is judged by its documented work product
+# and by the cross-examination of the other reviewers.
+BARE_ASSENT = frozenset({
+    "stimmt", "stimmt so", "ok", "okay", "korrekt", "richtig", "ja", "passt", "zustimmung",
+    "einverstanden", "bestätigt", "gültig", "wie oben", "siehe oben", "s o", "dito",
+    "keine einwände", "agree", "agreed", "correct", "true", "yes", "lgtm", "valid",
+    "confirmed", "same", "ditto", "no objections", "fine", "support", "refute", "undecided",
+    "insufficient evidence", "n a", "na", "none", "nichts", "x",
+})
 OBJECTION_KINDS = (
     "counterexample",
     "logical_gap",
@@ -119,6 +147,15 @@ FLAGS = (
     "EXTRACTION_VERIFIED",
 )
 FLAG_BIT = {name: 1 << i for i, name in enumerate(FLAGS)}
+CROSS_EXAMINATION_FIELDS = (
+    "examined",                     # [{review: V-n, finding: holds|fails|unclear, note}]
+    "weaknesses_sought",            # [text]
+    "counterarguments_considered",  # [text]
+    "common_failure_modes",         # [text]  shared sources of error considered
+    "remaining_objections",         # [O-n | text]  may be empty
+    "verdict_reason",               # text: why kept or changed
+)
+EXAMINATION_FINDINGS = ("holds", "fails", "unclear")
 # "procedure completed" vs "result" (ADR-0001 §5.1): procedure flags say nothing about the verdict.
 PROCEDURE_FLAGS = frozenset(
     {
