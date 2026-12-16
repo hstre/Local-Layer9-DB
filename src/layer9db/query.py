@@ -316,4 +316,9 @@ def open_items(conn: sqlite3.Connection) -> dict[str, list[str]]:
             "AND epistemic_status='unchecked' ORDER BY created_seq"
         ),
         "literature_gaps": gaps,
+        # sealed rounds whose reveal failed: a human decides (premature disclosure or abort)
+        "rounds_needing_a_human": handles(
+            "SELECT DISTINCT p.round FROM round_problems p JOIN rounds r ON r.handle=p.round "
+            "WHERE r.phase='blind' ORDER BY p.seq"
+        ),
     }

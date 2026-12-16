@@ -1,0 +1,27 @@
+216 passed in 4.88s
+== agree: C-1 → validated (round closed, regular disclosure: True, rebuild identical: True, plaintext before disclosure: False)
+    C-1 proposed by I-3, accepted; sealed round R-1 opened
+    3 sealed reviews committed via tasks; plaintext in journal before disclosure: False
+    automation: disclose_round R-1 → disclosed
+    automation: auto_advance R-1 → done
+== dissent: C-1 → contested (round closed, regular disclosure: True, rebuild identical: True, plaintext before disclosure: False)
+    C-1 proposed by I-3, accepted; sealed round R-1 opened
+    3 sealed reviews committed via tasks; plaintext in journal before disclosure: False
+    automation: disclose_round R-1 → disclosed
+    automation: auto_advance R-1 → done
+== corrupt: C-1 → cross_model_checked (round closed, regular disclosure: False, rebuild identical: True, plaintext before disclosure: False)
+    C-1 proposed by I-3, accepted; sealed round R-1 opened
+    3 sealed reviews committed via tasks; plaintext in journal before disclosure: False
+    automation: disclose_round R-1 → failures recorded
+    attention: H-2 of I-5: decryption failed (wrong key, wrong context or altered ciphertext)
+    human: premature disclosure authorised
+    automation: disclose_round R-1 → disclosed
+    automation: auto_advance R-1 → done
+== wrong_key: C-1 → cross_model_checked (round closed, regular disclosure: False, rebuild identical: True, plaintext before disclosure: False)
+    C-1 proposed by I-3, accepted; sealed round R-1 opened
+    3 sealed reviews committed via tasks; plaintext in journal before disclosure: False
+    automation: disclose_round R-1 → failures recorded
+    attention: H-2 of I-5: decryption failed (wrong key, wrong context or altered ciphertext)
+    human: premature disclosure authorised
+    automation: disclose_round R-1 → disclosed
+    automation: auto_advance R-1 → done

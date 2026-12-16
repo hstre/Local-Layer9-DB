@@ -26,8 +26,14 @@ PROPOSAL_OPS = frozenset(
         "record_attempt",
         # research logistics (ADR-0004 §3): open to every identity; results are ordinary ops
         "task_create", "task_claim", "task_renew", "task_release", "task_submit",
+        # commit-reveal (ADR-0005 §3): a sealed initial review
+        "commit_review",
     }
 )
+# Regular procedure steps that may run without a human (ADR-0005 §4): a human-only chain, or a
+# tool identity a human registered with ``automation: true`` acting alone. They only carry out
+# transitions whose conditions the engine checks itself; exceptions stay governance.
+AUTOMATION_OPS = frozenset({"auto_advance", "disclose_round"})
 GOVERNANCE_OPS = frozenset(
     {
         "register_identity", "accept", "reject", "deprecate", "unlink", "resolve_branch",
@@ -36,7 +42,7 @@ GOVERNANCE_OPS = frozenset(
         "dismiss_objection", "record_external_confirmation", "task_cancel",
     }
 )
-ALL_OPS = PROPOSAL_OPS | GOVERNANCE_OPS
+ALL_OPS = PROPOSAL_OPS | GOVERNANCE_OPS | AUTOMATION_OPS
 
 BRANCH_MERGE_POLICIES = (
     "NEVER",

@@ -56,6 +56,16 @@ MIVP 2.1.
   `tasks.RESULT_OPS`, never a governance op). Checking tasks exclude the authors of the task and
   of the claim. Paid model APIs run only via manually started workflows gated on
   `vars.L9_PAID_APIS == 'enabled'` with a cost cap; never call a model from the engine.
+- **No self-review, anywhere (ADR-0005 §1).** Claim authors (`conflicts.claim_authors`) are
+  refused as reviewers in `open_review`, `submit_review`, `commit_review` and checking tasks;
+  reviewers involved before a round opened are recorded `contaminated`. Enforce rules in the
+  engine or one shared function, never in a single read or task path (F-6/F-8 lesson).
+- **Commit-reveal (ADR-0005 §3).** Sealed rounds journal only commitment + ciphertext until
+  `disclose_round`; the engine re-computes commitments and never holds a key. Never log, print,
+  cache or put into an error message a decrypted review or key material. A missing or damaged
+  artifact is a failure, never a review. Only automation identities (tool, `automation: true`,
+  registered by a human) or humans run `auto_advance` / `disclose_round`; exceptions
+  (premature disclosure, closing with missing revisions, abort) stay human.
 - **Rules, not estimates.** lit_status, support counts, contest/branch effects are rule-derived.
   No LLM call belongs in the engine.
 - **Honest MIVP.** Hosted chat models get at most `declared` identity; never label it attested.

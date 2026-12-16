@@ -39,11 +39,16 @@ def main(argv: list[str] | None = None) -> int:
     v.add_argument("handle", nargs="?")
     v.add_argument("--reader", help="identity reading (duty list; own sealed content)")
     sub.add_parser("metrics", help="research metrics; error rates only against a reference")
-    t = sub.add_parser("task", help="tasks (ADR-0004): list | show")
-    t.add_argument("action", choices=["list", "show"])
+    t = sub.add_parser("task", help="tasks (ADR-0004): list | show | overdue")
+    t.add_argument("action", choices=["list", "show", "overdue"])
     t.add_argument("ref", nargs="?", help="W-n or task_key (show)")
     t.add_argument("--status", help="filter: open, claimed, done, expired, stalled, …")
     t.add_argument("--reader", help="identity reading (own embargoed proposals)")
+    t.add_argument("--now", help="report time (overdue; default: journal time)")
+    a = sub.add_parser("auto", help="automatic regular operation (ADR-0005 §4): status | step")
+    a.add_argument("action", choices=["status", "step"])
+    a.add_argument("--actor", help="automation identity (step)")
+    a.add_argument("--now", help="report time for overdue checks (status; default: journal time)")
     o = sub.add_parser("op", help="submit one operation (the only write path): "
                                   "op NAME JSON --actor I-n [--via I-m …]")
     o.add_argument("name")
@@ -93,6 +98,28 @@ def main(argv: list[str] | None = None) -> int:
             except packets.BlindViolation as exc:
                 print(f"blind: {exc}", file=sys.stderr)
                 return 3
+        elif args.cmd == "auto":
+            from . import automation, sealing
+            if args.action == "status":
+                out = {"ready": automation.ready(db.conn),
+                       "attention": automation.attention(db.conn, args.now)}
+            else:
+                if not args.actor:
+                    print("auto step needs --actor (the automation identity)", file=sys.stderr)
+                    return 1
+                try:
+                    priv = sealing.load_private_key_from_env()
+                except sealing.SealError as exc:
+                    print(f"reveal key unusable: {exc}", file=sys.stderr)
+                    return 1
+                out = automation.step(db, args.actor, priv)
+                priv = None
+            print(json.dumps(out, ensure_ascii=False, indent=2))
+        elif args.cmd == "task" and args.action == "overdue":
+            from . import automation
+            out = [{"task_id": t["task_id"], "kind": k, "detail": d, "action": act}
+                   for t, k, d, act in automation.overdue(db.conn, args.now)]
+            print(json.dumps(out, ensure_ascii=False, indent=2))
         elif args.cmd == "task":
             if args.action == "list":
                 out = tasks.list_tasks(db.conn, reader=args.reader, status=args.status)

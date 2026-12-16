@@ -1,0 +1,100 @@
+name: l9-automation
+
+# Regular procedure steps and the overdue watch (ADR-0005 §4).
+# Off until the repository variable L9_AUTOMATION is set to 'enabled'.
+# - step: carries out regular transitions as the automation identity (vars.L9_AUTOMATION_ACTOR);
+#   sealed rounds are decrypted in memory with the environment secret L9_REVEAL_PRIVATE_KEY
+#   (environment "l9-reveal"); only handles and results are logged.
+# - watch: reports failed reveals, overdue rounds and tasks in the job summary and in one issue.
+# No model API is called here, and nothing here spends money.
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 */6 * * *"
+
+concurrency:
+  group: l9-journal
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  step:
+    if: vars.L9_AUTOMATION == 'enabled'
+    runs-on: ubuntu-latest
+    environment: l9-reveal
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install
+        run: python -m pip install -e ".[seal]"
+      - name: Verify journal
+        run: python -m layer9db verify
+      - name: Check the reveal key pair (prints match or mismatch only)
+        env:
+          L9_REVEAL_PRIVATE_KEY: ${{ secrets.L9_REVEAL_PRIVATE_KEY }}
+        run: python tools/reveal_keycheck.py
+      - name: Regular transitions
+        env:
+          L9_REVEAL_PRIVATE_KEY: ${{ secrets.L9_REVEAL_PRIVATE_KEY }}
+          L9_ACTOR: ${{ vars.L9_AUTOMATION_ACTOR }}
+        run: |
+          if [ -z "$L9_ACTOR" ]; then echo "vars.L9_AUTOMATION_ACTOR is not set"; exit 1; fi
+          python -m layer9db auto step --actor "$L9_ACTOR" > "$RUNNER_TEMP/step.json"
+          python tools/l9_report.py step "$RUNNER_TEMP/step.json" >> "$GITHUB_STEP_SUMMARY"
+      - name: Verify and commit the journal
+        run: |
+          python -m layer9db verify
+          if [ -n "$(git status --porcelain -- data/journal)" ]; then
+            git config user.name "l9-automation"
+            git config user.email "l9-automation@users.noreply.github.com"
+            git add data/journal
+            git commit -m "l9-automation: regular procedure steps"
+            git push
+          fi
+
+  watch:
+    needs: step
+    if: always() && vars.L9_AUTOMATION == 'enabled'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install
+        run: python -m pip install -e .
+      - name: Report
+        run: |
+          now="$(date -u +%Y-%m-%dT%H:%M:%S.000000Z)"
+          python -m layer9db auto status --now "$now" > "$RUNNER_TEMP/status.json"
+          python tools/l9_report.py status "$RUNNER_TEMP/status.json" > "$RUNNER_TEMP/report.md"
+          cat "$RUNNER_TEMP/report.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: Open, update or close the watch issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          n=$(python -c "import json,sys; print(len(json.load(open(sys.argv[1]))['attention']))" "$RUNNER_TEMP/status.json")
+          issue=$(gh api -X GET "repos/$REPO/issues" -f labels=l9-watch -f state=open --jq '.[0].number // empty')
+          if [ "$n" -gt 0 ]; then
+            if [ -z "$issue" ]; then
+              gh api "repos/$REPO/issues" -f title="Layer-9: needs attention" -F body=@"$RUNNER_TEMP/report.md" -f "labels[]=l9-watch" > /dev/null
+            else
+              gh api "repos/$REPO/issues/$issue/comments" -F body=@"$RUNNER_TEMP/report.md" > /dev/null
+            fi
+          elif [ -n "$issue" ]; then
+            gh api "repos/$REPO/issues/$issue/comments" -f body="Nothing needs a human any more." > /dev/null
+            gh api -X PATCH "repos/$REPO/issues/$issue" -f state=closed > /dev/null
+          fi

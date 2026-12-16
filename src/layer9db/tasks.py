@@ -27,7 +27,7 @@ import sqlite3
 from datetime import datetime, timedelta
 from typing import Any
 
-from . import access
+from . import access, sealing
 from .canonical import canonical_json, identity_text, sha256_hex
 
 TASK_PREFIX = "W"
@@ -48,7 +48,7 @@ RESULT_OPS: dict[str, frozenset[str]] = {
     "DERIVATION": frozenset({"record_attempt"}),
     "NUMERICAL_TEST": frozenset({"record_attempt"}),
     "REPRODUCTION": frozenset({"submit_review"}),
-    "BLIND_REVIEW": frozenset({"submit_review"}),
+    "BLIND_REVIEW": frozenset({"submit_review", "commit_review"}),
     "ANTI_DELPHI": frozenset({"submit_review", "respond_objection"}),
     "COUNTEREXAMPLE_SEARCH": frozenset({"raise_objection", "record_attempt", "challenge"}),
     "CONFLICT_RESOLUTION": frozenset({"annotate", "challenge", "claim", "raise_objection"}),
@@ -164,6 +164,18 @@ def _derived(task_type: str, target: str | None, version: str | None, question: 
     }
 
 
+def seal_context(cfg: dict[str, Any], rnd: sqlite3.Row, reviewer: str) -> dict[str, str]:
+    """What a sealed review is bound to (ADR-0005 §3)."""
+    return sealing.context(cfg["claim_version"], rnd["handle"], reviewer, rnd["packet_hash"])
+
+
+def result_ops(ttype: str, pack: dict[str, Any]) -> list[str]:
+    """The operations that may carry the result: in a sealed round only a commitment."""
+    if ttype == "BLIND_REVIEW":
+        return ["commit_review"] if pack.get("sealed") else ["submit_review"]
+    return sorted(RESULT_OPS[ttype])
+
+
 def derived_tasks(conn: sqlite3.Connection) -> list[dict[str, Any]]:
     """Tasks implied by the current state, in deterministic order."""
     from .query import lit_status
@@ -176,12 +188,19 @@ def derived_tasks(conn: sqlite3.Connection) -> list[dict[str, Any]]:
         initial = {x[0] for x in conn.execute(
             "SELECT reviewer FROM reviews WHERE round=? AND stage='initial'", (r["handle"],))}
         if r["phase"] == "blind":
+            if cfg.get("sealed"):
+                # a sealed review is done when committed (ADR-0005 §3)
+                initial |= {x[0] for x in conn.execute(
+                    "SELECT reviewer FROM review_commitments WHERE round=?", (r["handle"],))}
             for who in cfg["reviewers"]:
                 if who not in initial:
+                    pack = {"round": r["handle"], "packet_hash": r["packet_hash"]}
+                    if cfg.get("sealed"):
+                        pack["sealed"] = True
+                        pack["seal_context"] = seal_context(cfg, r, who)
                     out.append(_derived(
                         "BLIND_REVIEW", r["claim"], version,
-                        f"Blind review of {r['claim']} in {r['handle']}",
-                        {"round": r["handle"], "packet_hash": r["packet_hash"]},
+                        f"Blind review of {r['claim']} in {r['handle']}", pack,
                         eligible_agents=[who], priority=3, visibility="blind",
                         ihash=r["packet_hash"]))
         else:
@@ -364,7 +383,7 @@ def task_pack(conn: sqlite3.Connection, ref: str, *, reader: str | None = None) 
         ih, question = d["input_hash"], d["research_question"]
     return {
         "task_id": handle, "task_key": key, "task_type": ttype, "research_question": question,
-        "input_hash": ih, "input": pack, "result_ops": sorted(RESULT_OPS[ttype]),
+        "input_hash": ih, "input": pack, "result_ops": result_ops(ttype, pack),
         "answer_format": {"op": "task_submit", "task": handle or key, "input_hash": ih,
                           "request_id": "<unique per attempt>",
                           "result": {"op": "<one of result_ops>", "payload": {}}},

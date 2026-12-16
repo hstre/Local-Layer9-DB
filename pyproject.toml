@@ -14,7 +14,9 @@ keywords = ["Layer-9", "Alexandria", "MIVP", "claims", "epistemic-infrastructure
 dependencies = []
 
 [project.optional-dependencies]
-dev = ["pytest>=8.0", "ruff>=0.5"]
+# commit-reveal (sealing, reveal process); the engine and journal replay do not need it
+seal = ["cryptography>=50"]
+dev = ["pytest>=8.0", "ruff>=0.5", "cryptography>=50"]
 
 [project.scripts]
 l9 = "layer9db.cli:main"

@@ -29,6 +29,13 @@ journalbasierte Aufgabenverwaltung (`l9 task list|show`, `l9 op …`) und ein ma
 startender OpenRouter-Rauchtest. Agentenschnittstellen und weitere GitHub Actions sind noch
 Entwurf
 ([`docs/ADR-0004-autonomous-research-operation.md`](docs/ADR-0004-autonomous-research-operation.md)).
+**ADR-0005 (Review von `b23604d`, Variante A)**: keine Selbstbegutachtung auf irgendeinem Weg
+(F-6), Ergebnisse an das Aufgabenziel gebunden (F-7), gesperrte Aufgaben auch einzeln unsichtbar
+(F-8), versiegelte Runden mit Commit-Reveal (HPKE, `commit_review` / `disclose_round`),
+automatische reguläre Phasenübergänge (`l9 auto status|step`, Workflow `l9-automation.yml`,
+standardmäßig aus) und ein synthetischer Gesamtlauf ohne API-Kosten
+(`python tools/synthetic_run.py`;
+[`docs/ADR-0005-commit-reveal-automation.md`](docs/ADR-0005-commit-reveal-automation.md)).
 Es fehlen noch: Arbeits-CLI mit Kontextpaket und Intake (Phase 2), die signierte GitHub Action
 für Variante A, MCP-Server (Phase 3).
 
@@ -75,4 +82,5 @@ CLI (vorläufig): `l9 verify | rebuild | get C-1 | search "…" | open | metrics
 make install   # pip install -e ".[dev]"
 make test      # pytest
 make lint      # ruff
+python tools/synthetic_run.py   # synthetischer Gesamtlauf, ohne API
 ```

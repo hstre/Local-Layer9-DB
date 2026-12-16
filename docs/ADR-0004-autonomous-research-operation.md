@@ -8,6 +8,8 @@ Umsetzungsstand:
 - Die CLI aus §4.2 Punkt 3 ist umgesetzt: `l9 task list|show`, `l9 op NAME JSON --actor … --via …`.
 - Ein OpenRouter-Rauchtest (§9) ist eingerichtet. Er wird nur manuell gestartet, prüft eine
   Kostengrenze und schreibt nichts ins Journal.
+- Automatische reguläre Phasenübergänge, Commit-Reveal für Blindgutachten und die Meldung
+  überfälliger Aufgaben regelt [ADR-0005](ADR-0005-commit-reveal-automation.md).
 - Alles Übrige ist Entwurf.
 Auftrag: Phase B der „Zweiten Korrekturrunde“. Dieses Dokument ist eine prüfbare Architektur.
 Die produktive Anbindung externer Agenten erfolgt erst nach gesonderter Entscheidung (§11).

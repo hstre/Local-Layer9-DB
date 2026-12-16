@@ -216,6 +216,7 @@ CREATE TABLE rounds (
     frozen_json   TEXT,                       -- derived state frozen at opening (ADR-0003 §2)
     auth          TEXT NOT NULL DEFAULT 'declared',   -- auth level of the opening op
     created_seq   INTEGER NOT NULL,
+    opened_ts     TEXT,                       -- journal time of opening (overdue reports)
     closed_seq    INTEGER
 );
 CREATE INDEX ix_rounds_claim ON rounds (claim);
@@ -249,6 +250,35 @@ CREATE TABLE review_basis (
     handle  TEXT NOT NULL
 );
 CREATE INDEX ix_review_basis_handle ON review_basis (handle);
+
+-- Sealed initial reviews (commit-reveal, ADR-0005 §3): only commitment + ciphertext until the
+-- disclosure; the plaintext review enters `reviews` in the disclosing operation.
+CREATE TABLE review_commitments (
+    handle        TEXT PRIMARY KEY,           -- H-1
+    round         TEXT NOT NULL REFERENCES rounds (handle),
+    reviewer      TEXT NOT NULL REFERENCES identities (handle),
+    commitment    TEXT NOT NULL,
+    ciphertext    TEXT NOT NULL,
+    actor         TEXT NOT NULL,              -- chain of the committing operation (replayed
+    via_json      TEXT NOT NULL,              -- as the chain of the disclosed review)
+    seq           INTEGER NOT NULL,
+    status        TEXT NOT NULL CHECK (status IN ('sealed', 'revealed', 'failed')),
+    failure       TEXT,                       -- why the reveal failed (never plaintext)
+    review        TEXT,                       -- V-n once revealed
+    status_seq    INTEGER
+);
+CREATE UNIQUE INDEX ix_commitments_round ON review_commitments (round, reviewer);
+
+-- Problems that need a human (failed reveals, reported irregularities), ADR-0005 §4.
+CREATE TABLE round_problems (
+    handle      TEXT PRIMARY KEY,             -- P-1
+    round       TEXT NOT NULL REFERENCES rounds (handle),
+    kind        TEXT NOT NULL,
+    text        TEXT NOT NULL,
+    reported_by TEXT NOT NULL,
+    seq         INTEGER NOT NULL
+);
+CREATE INDEX ix_problems_round ON round_problems (round);
 
 CREATE TABLE objections (
     handle      TEXT PRIMARY KEY,             -- O-1

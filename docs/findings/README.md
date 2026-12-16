@@ -31,6 +31,8 @@ Dateien:
   dort abgewiesen.
 - `regression_on_b23604d.out`: die neuen Regressionstests gegen `b23604d`. 14 schlagen fehl.
   3 Kontrollen bestehen.
+- `test_results_adr0005.txt`: vollständige Testergebnisse nach ADR-0005 (216 Tests) und die
+  Ausgabe des synthetischen Gesamtlaufs (vier Szenarien, ohne API).
 
 Beobachtung für die Protokollforschung: Alle drei Fehler lagen in Bereichen, die die eigene
 Testsuite mit „positiven“ Beispielen abdeckte. Die eigenen Tests prüften, dass Korrektes

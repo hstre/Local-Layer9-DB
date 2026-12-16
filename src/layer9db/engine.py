@@ -17,7 +17,7 @@ from importlib import resources
 from pathlib import Path
 from typing import Any
 
-from . import access, conflicts, mivp, packets, policy, rules, tasks, vocab
+from . import access, conflicts, mivp, packets, policy, rules, sealing, tasks, vocab
 from .canonical import (
     GENESIS_HASH,
     IDENTITY_VERSION,
@@ -72,6 +72,7 @@ class _Ctx:
     handles: list[str] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
     touched: set[str] = field(default_factory=set)
+    reveal: bool = False        # a sealed review being disclosed by disclose_round
 
     @property
     def author(self) -> sqlite3.Row | None:
@@ -315,6 +316,14 @@ class Layer9:
                 f"{op!r} is a governance operation; it needs a human-only identity chain "
                 "(LLMs and tools may only propose)",
             )
+        if op in policy.AUTOMATION_OPS and not human_only and not (
+                len(chain) == 1 and chain[0]["kind"] == "tool"
+                and json.loads(chain[0]["data_json"] or "{}").get("automation")):
+            raise OpError(
+                "forbidden",
+                f"{op!r} is a regular procedure step; it needs a human-only chain or a tool "
+                "identity registered by a human with automation: true, acting alone",
+            )
         return _Ctx(rec, human_only=human_only, chain=chain)
 
     # ── frozen information state (ADR-0003 §2) ───────────────────────────────────────────────
@@ -335,7 +344,8 @@ class Layer9:
         op = ctx.rec["op"]
         if op == "task_submit" and isinstance(ctx.payload.get("result"), dict):
             op = ctx.payload["result"].get("op")
-        if op in ("advance_review", "abort_review", "open_review", "submit_review"):
+        if op in ("advance_review", "abort_review", "open_review", "submit_review",
+                  "commit_review", "disclose_round", "auto_advance"):
             return
         hit = {h for h in hit if ctx.seq > basis[h]}
         if hit:
@@ -1057,6 +1067,10 @@ class Layer9:
             if kind != "tool":
                 raise OpError("bad_field", "only a tool can be a review harness")
             extra["harness"] = True
+        if p.get("automation"):
+            if kind != "tool":
+                raise OpError("bad_field", "only a tool can be an automation identity")
+            extra["automation"] = True
         hashes = {k: p.get(k) for k in ("mh", "ph", "rh")}
         verification = p.get("verification")
         if kind == "llm" and p.get("declared_model") and not hashes["mh"]:
@@ -1308,6 +1322,9 @@ class Layer9:
         if not isinstance(min_reviews, int) or not 1 <= min_reviews <= len(planned):
             raise OpError("bad_config", "min_reviews must be between 1 and the number of "
                           "planned reviewers")
+        sealed = bool(p.get("sealed"))
+        if sealed and ctx.gen < 4:
+            raise OpError("unsupported", "sealed rounds need engine generation 4")
         dropout = p.get("dropout_rule", "abort")
         if dropout not in vocab.DROPOUT_RULES:
             raise OpError("bad_config", f"dropout_rule must be one of {vocab.DROPOUT_RULES}")
@@ -1327,12 +1344,16 @@ class Layer9:
             "packet_hash": phash,
             "dropout_rule": dropout,
         }
+        if sealed:
+            config["sealed"] = True
+            config["claim_version"] = claim["claim_id"]
         h = self._next("R")
         self.conn.execute(
             "INSERT INTO rounds (handle, claim, phase, ruleset, packet_json, packet_hash, "
-            "config_json, auth, created_seq) VALUES (?,?, 'blind', ?,?,?,?,?,?)",
+            "config_json, auth, created_seq, opened_ts) VALUES (?,?, 'blind', ?,?,?,?,?,?,?)",
             (h, claim["handle"], rs["version"], canonical_json(packet), phash,
-             canonical_json(config), ctx.rec.get("auth", {}).get("level", "declared"), ctx.seq),
+             canonical_json(config), ctx.rec.get("auth", {}).get("level", "declared"), ctx.seq,
+             ctx.rec["ts"]),
         )
         # freeze the derived state as of opening (ADR-0003 §2)
         d = rules.derive(self.conn, claim["handle"])
@@ -1349,6 +1370,22 @@ class Layer9:
         r = self._round(_require(p, "round"))
         to = _require(p, "to")
         cfg = json.loads(r["config_json"])
+        if (r["phase"], to) == ("blind", "anti_delphi") and cfg.get("sealed"):
+            # the reviews are still ciphertext: only the reveal process can disclose them
+            if not p.get("premature"):
+                raise OpError("sealed_round", f"{r['handle']} is sealed; disclosure happens by "
+                              "disclose_round (automatic when every commitment verifies)")
+            reason = _require(p, "reason")
+            if cfg["dropout_rule"] != "premature_disclosure":
+                raise OpError("bad_transition", f"{r['handle']} was configured with dropout "
+                              "rule 'abort': abort the round instead")
+            self.conn.execute("UPDATE rounds SET premature_reason=? WHERE handle=?",
+                              (reason, r["handle"]))
+            ctx.touched.add(r["handle"])
+            ctx.notes.append("premature disclosure authorised; the reveal process discloses the "
+                             "verifiable reviews, and the round does not count as a completed "
+                             "blind review")
+            return
         if (r["phase"], to) == ("blind", "anti_delphi"):
             submitted = {x[0] for x in self.conn.execute(
                 "SELECT reviewer FROM reviews WHERE round=? AND stage='initial'", (r["handle"],))}
@@ -1410,6 +1447,207 @@ class Layer9:
             self._end_of_freeze(ctx)
             ctx.notes.append("aborted before disclosure: its reviews stay sealed and count "
                              "for nothing")
+
+    # ── commit-reveal (ADR-0005 §3) ───────────────────────────────────────────────────────────
+
+    _COMMIT_KEYS = frozenset({"round", "commitment", "ciphertext", "packet_hash"})
+
+    def _sealed_round(self, ref: str) -> tuple[sqlite3.Row, dict[str, Any]]:
+        r = self._round(ref)
+        cfg = json.loads(r["config_json"])
+        if not cfg.get("sealed"):
+            raise OpError("bad_state", f"{r['handle']} is not a sealed round")
+        return r, cfg
+
+    def _op_commit_review(self, ctx: _Ctx) -> None:
+        """A sealed initial review: commitment + ciphertext, never plaintext."""
+        p = ctx.payload
+        extra = sorted(set(p) - self._COMMIT_KEYS)
+        if extra:
+            raise OpError("bad_field", "a commitment carries only round, commitment, ciphertext "
+                          "and packet_hash, never review text; refused fields: "
+                          + ", ".join(extra))
+        r, cfg = self._sealed_round(_require(p, "round"))
+        if r["phase"] != "blind":
+            raise OpError("bad_state", f"{r['handle']} is in phase {r['phase']}; commitments are "
+                          "only accepted in the blind phase")
+        author, _ = self._review_author(ctx)
+        me = author["handle"]
+        if me in conflicts.claim_authors(self.conn, r["claim"]):
+            raise OpError("self_review", f"{me} asserted {r['claim']} and cannot review it")
+        if me not in cfg["reviewers"]:
+            raise OpError("not_planned", f"{me} is not a planned reviewer of {r['handle']} "
+                          f"({', '.join(cfg['reviewers'])})")
+        prev = self.conn.execute("SELECT handle FROM review_commitments WHERE round=? AND "
+                                 "reviewer=?", (r["handle"], me)).fetchone()
+        if prev is not None:
+            raise OpError("duplicate", f"{me} already committed in {r['handle']} "
+                          f"({prev['handle']}); a commitment is immutable")
+        if p.get("packet_hash") is not None and p["packet_hash"] != r["packet_hash"]:
+            raise OpError("packet_mismatch", f"the round's packet_hash is {r['packet_hash']}")
+        com = _require(p, "commitment")
+        if not sealing.COMMITMENT_RE.match(com):
+            raise OpError("bad_field", "commitment must be sha256:<64 hex digits>")
+        if not sealing.ciphertext_shape_ok(p.get("ciphertext")):
+            raise OpError("bad_field", "ciphertext must be base64 HPKE output of a padded "
+                          f"plaintext ({sealing.PAD}-byte buckets, at most "
+                          f"{sealing.MAX_CIPHERTEXT} bytes)")
+        h = self._next("H")
+        self.conn.execute(
+            "INSERT INTO review_commitments (handle, round, reviewer, commitment, ciphertext, "
+            "actor, via_json, seq, status) VALUES (?,?,?,?,?,?,?,?, 'sealed')",
+            (h, r["handle"], me, com, p["ciphertext"], ctx.rec.get("actor") or "-",
+             json.dumps(ctx.rec.get("via") or []), ctx.seq))
+        n = self.conn.execute("SELECT COUNT(*) FROM review_commitments WHERE round=?",
+                              (r["handle"],)).fetchone()[0]
+        ctx.handles.append(h)
+        ctx.touched.add(r["handle"])
+        ctx.notes.append(f"sealed review committed ({n} of {len(cfg['reviewers'])} planned)")
+
+    def _op_disclose_round(self, ctx: _Ctx) -> None:
+        """Disclose a sealed round: every reveal is checked against its commitment by the engine.
+
+        ``reveals`` = [{reviewer, review, nonce}], ``failures`` = [{reviewer, reason}]. Regular
+        disclosure needs a verified review from every planned reviewer. Otherwise only failures
+        may be recorded (no plaintext is journaled) until a human authorises a premature
+        disclosure or aborts the round. A failure can never count as a review."""
+        p = ctx.payload
+        r, cfg = self._sealed_round(_require(p, "round"))
+        if r["phase"] != "blind":
+            raise OpError("bad_state", f"{r['handle']} is in phase {r['phase']}")
+        reveals, failures = p.get("reveals") or [], p.get("failures") or []
+        if not isinstance(reveals, list) or not isinstance(failures, list):
+            raise OpError("bad_field", "reveals and failures must be lists")
+        commits = {c["reviewer"]: c for c in self.conn.execute(
+            "SELECT * FROM review_commitments WHERE round=? ORDER BY seq", (r["handle"],))}
+        named: set[str] = set()
+
+        def target(item: Any, what: str) -> sqlite3.Row:
+            who = item.get("reviewer") if isinstance(item, dict) else None
+            if who not in commits:
+                raise OpError("unknown_handle", f"{what}: {who!r} has no commitment in "
+                              f"{r['handle']}")
+            if who in named:
+                raise OpError("duplicate", f"{who} is named twice")
+            if commits[who]["status"] == "revealed":
+                raise OpError("bad_state", f"{commits[who]['handle']} is already revealed")
+            named.add(who)
+            return commits[who]
+
+        verified: dict[str, dict[str, Any]] = {}
+        for rv in reveals:
+            c = target(rv, "reveal")
+            review = rv.get("review")
+            if not isinstance(review, dict):
+                raise OpError("bad_field", "a reveal needs the review object")
+            ctx_ = sealing.context(cfg["claim_version"], r["handle"], c["reviewer"],
+                                   r["packet_hash"])
+            try:
+                ok = sealing.commitment(ctx_, review, rv.get("nonce")) == c["commitment"]
+            except sealing.SealError:
+                ok = False
+            if not ok:
+                raise OpError("commitment_mismatch", f"the reveal for {c['reviewer']} does not "
+                              f"match {c['handle']}; record it as a failure instead")
+            verified[c["reviewer"]] = review
+        reporter = ctx.author["handle"] if ctx.author is not None else "-"
+        for f in failures:
+            c = target(f, "failure")
+            reason = _nonempty(f.get("reason"), "failure reason")
+            self.conn.execute("UPDATE review_commitments SET status='failed', failure=?, "
+                              "status_seq=? WHERE handle=?", (reason, ctx.seq, c["handle"]))
+            ph = self._next("P")
+            self.conn.execute(
+                "INSERT INTO round_problems (handle, round, kind, text, reported_by, seq) "
+                "VALUES (?,?,?,?,?,?)", (ph, r["handle"], "reveal_failed",
+                                         f"{c['handle']} of {c['reviewer']}: {reason}",
+                                         reporter, ctx.seq))
+            ctx.handles.append(ph)
+        missing = [h for h in cfg["reviewers"] if h not in commits]
+        unverified = [h for h in cfg["reviewers"] if h in commits and h not in verified]
+        regular = not missing and not unverified
+        ctx.touched.add(r["handle"])
+        if not verified:
+            if not failures:
+                raise OpError("missing_field", "nothing to disclose or to report")
+            ctx.notes.append("failures recorded; the round stays sealed. A human decides: "
+                             "authorise a premature disclosure (advance_review premature) or "
+                             "abort the round")
+            return
+        if not regular and r["premature_reason"] is None:
+            raise OpError("disclosure_not_allowed", "regular disclosure needs a verified review "
+                          "from every planned reviewer (missing: "
+                          + (", ".join(missing + unverified)) + "); record failures without "
+                          "reveals and let a human decide")
+        if not regular and len(verified) < cfg["min_reviews"]:
+            raise OpError("bad_transition", f"only {len(verified)} of the required "
+                          f"{cfg['min_reviews']} reviews verify")
+        for who in cfg["reviewers"]:
+            if who not in verified:
+                continue
+            c = commits[who]
+            review = {k: v for k, v in verified[who].items()
+                      if k not in vocab.CONTROLLED_FIELDS}
+            if review.get("stage", "initial") != "initial":
+                raise OpError("review_invalid", f"the sealed review of {who} is not initial")
+            review.update(round=r["handle"], stage="initial")
+            via = json.loads(c["via_json"])
+            chain = [self.conn.execute("SELECT * FROM identities WHERE handle=?",
+                                       (h,)).fetchone() for h in [c["actor"], *via]]
+            sub = _Ctx({**ctx.rec, "op": "submit_review", "payload": review,
+                        "actor": c["actor"], "via": via},
+                       human_only=all(i["kind"] == "human" for i in chain), chain=chain,
+                       reveal=True)
+            try:
+                self._op_submit_review(sub)
+            except OpError as exc:
+                # only the code: the message may quote the review, which must not leak
+                raise OpError("review_invalid", f"the sealed review of {who} ({c['handle']}) "
+                              f"is not a valid review [{exc.code}]; record it as a failure "
+                              "instead") from None
+            v = next(h for h in sub.handles if h.startswith("V-"))
+            self.conn.execute("UPDATE review_commitments SET status='revealed', review=?, "
+                              "status_seq=? WHERE handle=?", (v, ctx.seq, c["handle"]))
+            ctx.handles += sub.handles
+            ctx.touched |= sub.touched
+        self.conn.execute(
+            "UPDATE rounds SET phase='anti_delphi', blind_closed_seq=?, blind_complete=? "
+            "WHERE handle=?", (ctx.seq, int(regular), r["handle"]))
+        self._phase_history(ctx, r, "anti_delphi",
+                            "disclosure: every commitment verified" if regular else
+                            f"premature disclosure: {r['premature_reason']}")
+        self._end_of_freeze(ctx)
+        ctx.notes.append(
+            f"{len(verified)} sealed review(s) verified and disclosed"
+            + ("" if regular else "; premature: the round does not count as a completed blind "
+               "review (not verified: " + ", ".join(missing + unverified) + ")"))
+
+    def _op_auto_advance(self, ctx: _Ctx) -> None:
+        """A regular transition whose conditions all hold (ADR-0005 §4). Every exception —
+        premature disclosure, closing with missing revisions, aborting — stays a human act."""
+        p = ctx.payload
+        r = self._round(_require(p, "round"))
+        to = _require(p, "to")
+        cfg = json.loads(r["config_json"])
+        if (r["phase"], to) == ("blind", "anti_delphi"):
+            if cfg.get("sealed"):
+                raise OpError("sealed_round", f"{r['handle']} is sealed: use disclose_round")
+        elif (r["phase"], to) == ("anti_delphi", "closed"):
+            missing = self._revision_missing(r["handle"])
+            if missing:
+                raise OpError("needs_human", "not every initial reviewer revised ("
+                              + ", ".join(missing) + "); closing anyway is a human decision")
+        else:
+            raise OpError("bad_transition", f"{r['handle']}: {r['phase']} → {to} is not a "
+                          "regular automatic transition")
+        sub = _Ctx({**ctx.rec, "payload": {
+            "round": r["handle"], "to": to,
+            "reason": "automatic: every condition of the regular transition holds"}},
+            human_only=ctx.human_only, chain=ctx.chain)
+        self._op_advance_review(sub)
+        ctx.handles += [r["handle"], *sub.handles]
+        ctx.touched |= sub.touched
+        ctx.notes += sub.notes
 
     def _phase_history(self, ctx: _Ctx, r: sqlite3.Row, to: str, reason: Any) -> None:
         self.conn.execute(
@@ -1490,6 +1728,9 @@ class Layer9:
         inherited: str | None = None
 
         if stage == "initial":
+            if cfg.get("sealed") and not ctx.reveal:
+                raise OpError("sealed_round", f"{rnd['handle']} is sealed: submit commit_review "
+                              "(commitment + ciphertext); the review is journaled at disclosure")
             if rnd["phase"] != "blind":
                 raise OpError("bad_state", f"{rnd['handle']} is in phase {rnd['phase']}; initial "
                               "reviews are only accepted in the blind phase")
@@ -2144,11 +2385,12 @@ class Layer9:
                 raise OpError("stale_input", f"{t['target_claim']} is {cur['state']} or changed "
                               "since the task was made; the task is superseded")
         rop = result.get("op")
-        if rop not in tasks.RESULT_OPS[t["task_type"]] or rop not in policy.PROPOSAL_OPS:
-            raise OpError("bad_result", f"a {t['task_type']} result must be one of "
-                          f"{sorted(tasks.RESULT_OPS[t['task_type']])}")
-        rpayload = dict(result["payload"])
         pack = json.loads(t["input_json"])
+        allowed = (tasks.result_ops(t["task_type"], pack) if ctx.gen >= 4
+                   else sorted(tasks.RESULT_OPS[t["task_type"]]))
+        if rop not in allowed or rop not in policy.PROPOSAL_OPS:
+            raise OpError("bad_result", f"a {t['task_type']} result must be one of {allowed}")
+        rpayload = dict(result["payload"])
         if "round" in pack and rpayload.get("round") != pack["round"]:
             raise OpError("bad_result", f"the result must concern round {pack['round']}")
         stripped = sorted(vocab.CONTROLLED_FIELDS & rpayload.keys())
@@ -2195,6 +2437,7 @@ class Layer9:
         keys = {"support": ("target",), "annotate": ("target",), "raise_objection": ("target",),
                 "record_attempt": ("target",), "challenge": ("target", "against"),
                 "link": ("src", "dst"), "submit_review": ("round",),
+                "commit_review": ("round",),
                 "respond_objection": ("objection",)}.get(rop)
         if keys is None:
             return None
