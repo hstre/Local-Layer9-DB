@@ -1,3 +1,10 @@
+Commit: 40edc376b85dd604538b3d12571af6c7b233b67c (clean worktree checkout)
+Python: Python 3.13.18
+
+$ ruff check .
+All checks passed!
+
+$ python -m pytest -v
 tests/test_alexandria_rules.py::test_normative_causes_is_a_formal_error PASSED [  0%]
 tests/test_alexandria_rules.py::test_uncertainty_required_by_h24 PASSED  [  1%]
 tests/test_alexandria_rules.py::test_model_causes_needs_no_uncertainty PASSED [  2%]
@@ -111,4 +118,7 @@ tests/test_sources.py::test_unfaithful_extraction_becomes_an_objection PASSED [ 
 tests/test_sources.py::test_correction_triggers_rereview PASSED          [ 98%]
 tests/test_sources.py::test_retraction_removes_experimental_support PASSED [ 99%]
 tests/test_sources.py::test_same_statement_different_scope PASSED        [100%]
-============================= 113 passed in 2.07s ==============================
+============================= 113 passed in 2.38s ==============================
+
+$ python -m layer9db verify
+ok: 0 operations, head 0000000000000000…
