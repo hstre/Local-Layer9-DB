@@ -36,6 +36,12 @@ automatische reguläre Phasenübergänge (`l9 auto status|step`, Workflow `l9-au
 standardmäßig aus) und ein synthetischer Gesamtlauf ohne API-Kosten
 (`python tools/synthetic_run.py`;
 [`docs/ADR-0005-commit-reveal-automation.md`](docs/ADR-0005-commit-reveal-automation.md)).
+**ADR-0006 (erster autonomer Forschungsdurchlauf)**: unverschlüsselter Betriebsmodus
+(Commit-Reveal optional, Blindheit organisatorisch, Unabhängigkeit `declared`), Phasen A–E mit
+drei Modellfamilien über OpenRouter, harter Budgetwächter, fünf kontrollierte Fälle mit
+getrennten Referenzen, Workflow `l9-research.yml` (`estimate` / `simulate` / `run`). Simuliert
+getestet; der erste bezahlte Lauf wartet auf Freigabe
+([`docs/ADR-0006-autonomous-research-run.md`](docs/ADR-0006-autonomous-research-run.md)).
 Es fehlen noch: Arbeits-CLI mit Kontextpaket und Intake (Phase 2), die signierte GitHub Action
 für Variante A, MCP-Server (Phase 3).
 

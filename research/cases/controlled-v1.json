@@ -1,0 +1,61 @@
+{
+  "case_set": "controlled-v1",
+  "note": "Synthetic, independently checkable mathematical questions. Models see only these texts; nothing here says which outcome is expected. Reference solutions are kept separately and are read only after the run.",
+  "cases": [
+    {
+      "id": "K1",
+      "question": "Ist n^5 − n für jede ganze Zahl n ≥ 1 durch 30 teilbar?",
+      "propositions": [
+        {"id": "K1-a",
+         "statement": "Für jede ganze Zahl n ≥ 1 ist n^5 − n durch 30 teilbar.",
+         "assumptions": ["n ist eine ganze Zahl mit n ≥ 1"],
+         "scope": "elementare Zahlentheorie"}
+      ]
+    },
+    {
+      "id": "K2",
+      "question": "Sind n² + 1 und (n + 1)² + 1 für jede positive ganze Zahl n teilerfremd?",
+      "propositions": [
+        {"id": "K2-a",
+         "statement": "Für jede positive ganze Zahl n gilt ggT(n² + 1, (n + 1)² + 1) = 1.",
+         "assumptions": ["n ist eine positive ganze Zahl"],
+         "scope": "elementare Zahlentheorie"}
+      ]
+    },
+    {
+      "id": "K3",
+      "question": "Teilt die Summe 1 + 2 + … + n stets die Fakultät n! ?",
+      "propositions": [
+        {"id": "K3-a",
+         "statement": "Für jede positive ganze Zahl n teilt die Summe 1 + 2 + … + n die Zahl n!.",
+         "assumptions": ["n ist eine positive ganze Zahl"],
+         "scope": "elementare Zahlentheorie"}
+      ]
+    },
+    {
+      "id": "K4",
+      "question": "Gilt die folgende Summenformel, und belegt der vorgelegte Beweis sie?",
+      "material": "Vorgelegter Beweis (Induktion): Induktionsanfang n = 1: 1 = 1². Induktionsschritt: Angenommen, die Formel 1 + 3 + … + (2n − 1) = n² gilt für alle n. Dann gilt sie insbesondere für n + 1, also 1 + 3 + … + (2n + 1) = (n + 1)². Damit ist die Formel für alle n ≥ 1 bewiesen.",
+      "propositions": [
+        {"id": "K4-a",
+         "statement": "Für jede ganze Zahl n ≥ 1 gilt 1 + 3 + 5 + … + (2n − 1) = n².",
+         "assumptions": ["n ist eine ganze Zahl mit n ≥ 1"],
+         "scope": "elementare Algebra"},
+        {"id": "K4-b",
+         "statement": "Der in den Unterlagen vorgelegte Induktionsbeweis ist ein gültiger Beweis der Formel 1 + 3 + 5 + … + (2n − 1) = n² für alle n ≥ 1.",
+         "assumptions": ["Gültig heißt: jeder Schritt folgt logisch aus dem Vorherigen, ohne die Behauptung vorauszusetzen"],
+         "scope": "Beweisprüfung"}
+      ]
+    },
+    {
+      "id": "K5",
+      "question": "Eine Urne enthält ausschließlich rote und blaue Kugeln, insgesamt mindestens zwei. Es werden zwei Kugeln ohne Zurücklegen gezogen. Ist die Wahrscheinlichkeit, zwei rote Kugeln zu ziehen, größer als 1/4?",
+      "propositions": [
+        {"id": "K5-a",
+         "statement": "Bei zweimaligem Ziehen ohne Zurücklegen aus dieser Urne ist die Wahrscheinlichkeit, zwei rote Kugeln zu ziehen, größer als 1/4.",
+         "assumptions": ["Die Urne enthält nur rote und blaue Kugeln, insgesamt mindestens zwei", "Jede Kugel wird mit gleicher Wahrscheinlichkeit gezogen"],
+         "scope": "elementare Wahrscheinlichkeitsrechnung"}
+      ]
+    }
+  ]
+}

@@ -1,0 +1,311 @@
+"""Prompts and answer parsing for research runs (ADR-0006 §3).
+
+Organisational blinding: an initial prompt is built from the case material and the round's
+packet only — never from the journal's reviews. An anti-Delphi prompt is built from what the
+access rules let *this* model read after disclosure. Other reviews are shown under their neutral
+handles (V-n), without model names, so that brand reputation does not weigh in.
+
+Every prompt ends with an answer template between ``<<VORLAGE>>`` and ``<<ENDE>>``; the handles
+the engine will require (reviews to examine, objections to answer) are pre-filled.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from typing import Any
+
+from .. import vocab
+
+SYSTEM = (
+    "Du bist ein unabhängiger wissenschaftlicher Gutachter in einem Prüfverfahren mit mehreren "
+    "Gutachtern (Layer 9). Du arbeitest allein in einem frischen Kontext. Prüfe sorgfältig, "
+    "rechne nach, suche aktiv nach Gegenbeispielen und versteckten Annahmen. Eine Aussage gilt "
+    "nur, wenn sie wie formuliert gilt. Wenn die Angaben nicht ausreichen, sage das "
+    "(insufficient_evidence). Erfinde keine Quellen. Antworte ausschließlich mit einem einzigen "
+    "JSON-Objekt nach der Vorlage, ohne Text davor oder danach. Schreibe Texte auf Deutsch, "
+    "knapp und nachprüfbar."
+)
+
+VERDICT_HELP = ("verdict: \"support\" (gilt wie formuliert), \"refute\" (gilt nicht wie "
+                "formuliert; nenne Gegenbeispiel oder Einwand), \"insufficient_evidence\" (aus den "
+                "Angaben nicht entscheidbar), \"undecided\" (du kommst zu keinem Urteil)")
+OBJECTION_HELP = ("Einwand: {\"kind\": eines von " + ", ".join(vocab.OBJECTION_KINDS)
+                  + ", \"severity\": minor|major|critical, \"text\": Begründung}. critical heißt: "
+                  "die Aussage ist damit widerlegt.")
+
+
+def _template(obj: Any) -> str:
+    return "<<VORLAGE>>\n" + json.dumps(obj, ensure_ascii=False, indent=1) + "\n<<ENDE>>"
+
+
+def template_of(prompt: str) -> Any:
+    """The answer template embedded in a prompt (used by the simulated client)."""
+    m = re.search(r"<<VORLAGE>>\n(.*)\n<<ENDE>>", prompt, re.S)
+    return json.loads(m.group(1)) if m else None
+
+
+def initial(case: dict[str, Any], props: list[dict[str, Any]], prior: list[str]) -> list[dict]:
+    """``props``: [{label, handle, statement, assumptions, scope}] of one case."""
+    lines = [f"Forschungsfrage: {case['question']}"]
+    if case.get("material"):
+        lines += ["", "Unterlagen:", case["material"]]
+    if prior:
+        lines += ["", "Frühere Arbeit in diesem Wissensspeicher (zur Berücksichtigung; "
+                  "gescheiterte Wege nicht wiederholen, ohne es zu begründen):", *prior]
+    lines += ["", "Zu prüfende Aussagen:"]
+    for p in props:
+        lines.append(f"- {p['handle']} ({p['label']}): {p['statement']}")
+        lines.append(f"  Annahmen: {'; '.join(p['assumptions']) or 'keine angegeben'}")
+        if p.get("scope"):
+            lines.append(f"  Geltungsbereich: {p['scope']}")
+    lines += [
+        "", "Aufgabe: Erarbeite für jede Aussage eigenständig Lösungsansatz, verwendete Annahmen,"
+        " Herleitung (nachprüfbare Einzelschritte), Ergebnis, mögliche Gegenbeispiele, "
+        "Unsicherheiten und gescheiterte Lösungswege. Gilt eine Aussage nur unter einer "
+        "zusätzlichen Bedingung, urteile \"refute\" und formuliere die verfeinerte Aussage in "
+        "refined_statement. Offene Forschungsfragen (höchstens zwei) und Kritik am "
+        "Prüfverfahren selbst sind willkommen.", VERDICT_HELP, OBJECTION_HELP, "",
+        _template({
+            "assessments": [{
+                "proposition": p["handle"], "verdict": "", "approach": "",
+                "assumptions_used": [""], "derivation_steps": ["", ""], "result": "",
+                "counterexamples": [], "objections": [], "uncertainties": [],
+                "abandoned_approaches": [{"approach": "", "why_failed": ""}],
+                "refined_statement": None} for p in props],
+            "open_questions": [], "protocol_critique": None}),
+    ]
+    return [{"role": "system", "content": SYSTEM}, {"role": "user", "content": "\n".join(lines)}]
+
+
+def revision(case: dict[str, Any], items: list[dict[str, Any]], iteration: int) -> list[dict]:
+    """``items``: per proposition {handle, label, statement, mine, others, examine, owed}:
+    ``mine`` / ``others`` are review dicts {handle, verdict, body} (others: initial reviews and,
+    from the second pass on, their latest revisions), ``examine`` the initial reviews the engine
+    requires to be examined, ``owed`` the objections {handle, kind, severity, text} this model
+    must answer."""
+    lines = [f"Forschungsfrage: {case['question']}"]
+    if case.get("material"):
+        lines += ["", "Unterlagen:", case["material"]]
+    lines += ["", f"Anti-Delphi-Phase, Durchgang {iteration}. Die Erstgutachten sind offengelegt."
+              " Prüfe die anderen Gutachten kritisch: Suche Fehler, entwickle Gegenbeispiele, "
+              "benenne gemeinsame unberechtigte Annahmen aller Gutachten (auch deiner eigenen), "
+              "prüfe alternative Lösungswege. Ändere dein Urteil nur mit Begründung; eine Einigung"
+              " ist nicht verlangt. Beantworte jeden offenen Einwand der anderen: \"rebut\" "
+              "(widersprechen, mit Grund) oder \"concede\" (zustimmen, dass er zutrifft).",
+              VERDICT_HELP, OBJECTION_HELP]
+    tmpl = []
+    for it in items:
+        lines += ["", f"=== Aussage {it['handle']} ({it['label']}): {it['statement']}",
+                  f"Dein bisheriges Gutachten {it['mine']['handle']}:",
+                  json.dumps(_digest(it["mine"]), ensure_ascii=False)]
+        for o in it["others"]:
+            lines += [f"Gutachten {o['handle']} (anderer Gutachter):",
+                      json.dumps(_digest(o), ensure_ascii=False)]
+        if it["owed"]:
+            lines.append("Offene Einwände anderer, die du beantworten musst:")
+            lines += [f"- {o['handle']} [{o['kind']}, {o['severity']}]: {o['text']}"
+                      for o in it["owed"]]
+        tmpl.append({
+            "proposition": it["handle"], "verdict": "", "rationale": "", "change_reason": None,
+            "examined": [{"review": h, "finding": "holds|fails|unclear", "note": ""}
+                         for h in it["examine"]],
+            "weaknesses_sought": [""], "counterarguments_considered": [""],
+            "common_failure_modes": [""], "remaining_objections": [], "verdict_reason": "",
+            "responses": [{"objection": o["handle"], "stance": "rebut|concede", "reason": ""}
+                          for o in it["owed"]],
+            "new_objections": [], "uncertainties": [], "refined_statement": None})
+    lines += ["", _template({"revisions": tmpl, "open_questions": [],
+                             "protocol_critique": None})]
+    return [{"role": "system", "content": SYSTEM}, {"role": "user", "content": "\n".join(lines)}]
+
+
+_DIGEST_KEYS = ("approach", "assumptions_used", "result", "rationale", "verdict_reason",
+                "counterexamples", "objections", "uncertainties", "refined_statement",
+                "change_reason")
+
+
+def _digest(r: dict[str, Any]) -> dict[str, Any]:
+    body = r["body"]
+    out = {"verdict": r["verdict"]}
+    steps = (body.get("derivation") or {}).get("steps")
+    if steps:
+        out["derivation_steps"] = steps
+    out.update({k: body[k] for k in _DIGEST_KEYS if body.get(k)})
+    return out
+
+
+def formulate(question: str, prior: list[str], n_max: int = 3) -> list[dict]:
+    """Phase A for a bare research question: state up to ``n_max`` checkable propositions."""
+    lines = [f"Forschungsfrage: {question}"]
+    if prior:
+        lines += ["", "Frühere Arbeit in diesem Wissensspeicher:", *prior]
+    lines += ["", f"Formuliere höchstens {n_max} prüfbare Aussagen, die die Frage beantworten "
+              "würden, jeweils mit ausdrücklichen Annahmen und Geltungsbereich. Formuliere "
+              "neutral; die Aussagen werden anschließend von anderen Gutachtern unabhängig "
+              "geprüft, nicht von dir.", "",
+              _template({"propositions": [{"statement": "", "assumptions": [""], "scope": ""}]})]
+    sys_ = ("Du formulierst prüfbare wissenschaftliche Aussagen zu einer Forschungsfrage. "
+            "Antworte ausschließlich mit einem JSON-Objekt nach der Vorlage, Texte auf Deutsch.")
+    return [{"role": "system", "content": sys_}, {"role": "user", "content": "\n".join(lines)}]
+
+
+def parse_formulation(text: str, n_max: int = 3) -> list[dict[str, Any]]:
+    obj = extract_json(text)
+    out = []
+    for p in obj.get("propositions") or []:
+        if isinstance(p, dict) and _text(p.get("statement")):
+            out.append({"statement": _text(p["statement"]),
+                        "assumptions": _strs(p.get("assumptions"), 6),
+                        "scope": _text(p.get("scope")) or None})
+    if not out:
+        raise AnswerError("keine Aussage formuliert")
+    return out[:n_max]
+
+
+def repair(messages: list[dict], answer: str, problem: str) -> list[dict]:
+    """One corrective follow-up in the same (stateless) exchange."""
+    return [*messages, {"role": "assistant", "content": answer[:6000]},
+            {"role": "user", "content": f"Die Antwort ist nicht verwendbar: {problem}. Antworte "
+             "erneut, ausschließlich mit dem vollständigen JSON-Objekt nach der Vorlage."}]
+
+
+# ── parsing ─────────────────────────────────────────────────────────────────────────────────
+
+class AnswerError(Exception):
+    pass
+
+
+def extract_json(text: str) -> dict[str, Any]:
+    text = text.strip()
+    if text.startswith("```"):
+        text = re.sub(r"^```[a-zA-Z]*\n?|\n?```$", "", text).strip()
+    try:
+        obj = json.loads(text)
+    except ValueError:
+        start, end = text.find("{"), text.rfind("}")
+        if start < 0 or end <= start:
+            raise AnswerError("kein JSON-Objekt gefunden") from None
+        try:
+            obj = json.loads(text[start:end + 1])
+        except ValueError as exc:
+            raise AnswerError(f"ungültiges JSON ({exc.msg})") from None
+    if not isinstance(obj, dict):
+        raise AnswerError("die Antwort ist kein JSON-Objekt")
+    return obj
+
+
+def _strs(x: Any, limit: int = 12) -> list[str]:
+    if isinstance(x, str):
+        x = [x]
+    if not isinstance(x, list):
+        return []
+    return [s.strip() for s in x if isinstance(s, str) and s.strip()][:limit]
+
+
+def _text(x: Any) -> str:
+    return x.strip() if isinstance(x, str) else ""
+
+
+def _objections(x: Any) -> list[dict[str, str]]:
+    out = []
+    for o in x if isinstance(x, list) else []:
+        if isinstance(o, str):
+            o = {"text": o}
+        if not isinstance(o, dict) or not _text(o.get("text")):
+            continue
+        kind = o.get("kind") if o.get("kind") in vocab.OBJECTION_KINDS else "other"
+        sev = o.get("severity") if o.get("severity") in vocab.SEVERITIES else "major"
+        out.append({"kind": kind, "severity": sev, "text": _text(o["text"])})
+    return out[:6]
+
+
+def _verdict(x: Any) -> str:
+    v = _text(x).lower()
+    if v not in vocab.VERDICTS:
+        raise AnswerError(f"verdict {x!r} ist keines von {list(vocab.VERDICTS)}")
+    return v
+
+
+def parse_initial(text: str, handles: list[str]) -> dict[str, Any]:
+    obj = extract_json(text)
+    by = {a.get("proposition"): a for a in obj.get("assessments") or [] if isinstance(a, dict)}
+    missing = [h for h in handles if h not in by]
+    if missing:
+        raise AnswerError("Beurteilung fehlt für " + ", ".join(missing))
+    out = {}
+    for h in handles:
+        a = by[h]
+        out[h] = {
+            "verdict": _verdict(a.get("verdict")),
+            "approach": _text(a.get("approach")),
+            "assumptions_used": _strs(a.get("assumptions_used")),
+            "steps": _strs(a.get("derivation_steps"), 30),
+            "result": _text(a.get("result")),
+            "counterexamples": _strs(a.get("counterexamples"), 6),
+            "objections": _objections(a.get("objections")),
+            "uncertainties": _strs(a.get("uncertainties")),
+            "abandoned": [
+                {"approach": _text(x.get("approach")), "why_failed": _text(x.get("why_failed"))}
+                for x in a.get("abandoned_approaches") or []
+                if isinstance(x, dict) and _text(x.get("approach")) and _text(x.get("why_failed"))
+            ][:3],
+            "refined_statement": _text(a.get("refined_statement")) or None,
+        }
+        if not out[h]["result"] and not out[h]["approach"]:
+            raise AnswerError(f"{h}: Ergebnis und Lösungsansatz fehlen")
+    return {"items": out, "open_questions": _strs(obj.get("open_questions"), 2),
+            "protocol_critique": _text(obj.get("protocol_critique")) or None}
+
+
+def parse_revision(text: str, need: dict[str, dict[str, list[str]]]) -> dict[str, Any]:
+    """``need``: handle → {"examine": [V-…], "answer": [O-…]} that the engine will require."""
+    obj = extract_json(text)
+    by = {a.get("proposition"): a for a in obj.get("revisions") or [] if isinstance(a, dict)}
+    problems, out = [], {}
+    for h, req in need.items():
+        a = by.get(h)
+        if a is None:
+            problems.append(f"Revision fehlt für {h}")
+            continue
+        examined = [e for e in a.get("examined") or [] if isinstance(e, dict)
+                    and e.get("review") in req["examine"]
+                    and e.get("finding") in vocab.EXAMINATION_FINDINGS and _text(e.get("note"))]
+        miss = sorted(set(req["examine"]) - {e["review"] for e in examined})
+        if miss:
+            problems.append(f"{h}: Prüfung fehlt oder unvollständig für {', '.join(miss)}")
+        responses = [r for r in a.get("responses") or [] if isinstance(r, dict)
+                     and r.get("objection") in req["answer"]
+                     and r.get("stance") in ("rebut", "concede") and _text(r.get("reason"))]
+        miss = sorted(set(req["answer"]) - {r["objection"] for r in responses})
+        if miss:
+            problems.append(f"{h}: Antwort fehlt auf {', '.join(miss)}")
+        lists = {k: _strs(a.get(k)) for k in ("weaknesses_sought", "counterarguments_considered",
+                                               "common_failure_modes")}
+        empty = [k for k, v in lists.items() if not v]
+        if empty:
+            problems.append(f"{h}: leer: {', '.join(empty)}")
+        try:
+            verdict = _verdict(a.get("verdict"))
+        except AnswerError as exc:
+            problems.append(f"{h}: {exc}")
+            continue
+        out[h] = {
+            "verdict": verdict, "rationale": _text(a.get("rationale")),
+            "change_reason": _text(a.get("change_reason")) or None,
+            "verdict_reason": _text(a.get("verdict_reason")),
+            "examined": [{"review": e["review"], "finding": e["finding"],
+                          "note": _text(e["note"])} for e in examined],
+            **lists, "remaining_objections": _strs(a.get("remaining_objections")),
+            "responses": [{"objection": r["objection"], "stance": r["stance"],
+                           "reason": _text(r["reason"])} for r in responses],
+            "new_objections": _objections(a.get("new_objections")),
+            "uncertainties": _strs(a.get("uncertainties")),
+            "refined_statement": _text(a.get("refined_statement")) or None,
+        }
+        if not out[h]["verdict_reason"]:
+            problems.append(f"{h}: verdict_reason fehlt")
+    if problems:
+        raise AnswerError("; ".join(problems))
+    return {"items": out, "open_questions": _strs(obj.get("open_questions"), 2),
+            "protocol_critique": _text(obj.get("protocol_critique")) or None}

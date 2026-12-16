@@ -59,3 +59,11 @@ Beobachtung zur dritten Runde:
   kann nicht mehr validieren. Diese Gutachter haben die anderen Gutachten in der
   Anti-Delphi-Phase gesehen und sind nicht mehr blind. Drei bestehende Tests wurden deshalb auf
   neue Gutachter umgestellt (`test_review.py`, `test_review_corrections.py`, `test_sources.py`).
+
+ADR-0006 (erster autonomer Forschungsdurchlauf, noch ohne bezahlten Lauf):
+- `test_results_adr0006.txt`: vollständige Testergebnisse (246 Tests, davon 30 in
+  `tests/test_research.py`).
+- `simulated_run_adr0006.md`: Beispielbericht eines **simulierten** Laufs über die fünf
+  kontrollierten Fälle. Die Urteile stammen aus einem festen Testplan
+  (`simulate.PLAN_CONTROLLED_V1`), nicht von Modellen. Der Bericht zeigt nur, dass das Verfahren
+  und der Bericht funktionieren.

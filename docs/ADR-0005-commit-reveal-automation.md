@@ -53,6 +53,11 @@ Regel ab `gen` 4, in der Engine:
 
 ## 3. Commit-Reveal für Erstgutachten
 
+> Nachtrag (ADR-0006): Für den autonomen Forschungslauf ist Commit-Reveal **optional**. Dort
+> sind die Teilnehmer kooperativ, aber fehlbar, und die Blindheit ist organisatorisch: Die Modelle
+> sehen nur ihre Prompts, und der Wissensspeicher des Laufs wird erst nach dem Lauf
+> veröffentlicht.
+
 Grund: Das Repository ist öffentlich. In einer gewöhnlichen Runde steht ein Erstgutachten im
 Klartext im Journal, sobald es eingereicht ist. Die Blindheit war bisher eine Zugriffsregel der
 Software, kein Schutz gegen das Lesen des Journals. Versiegelte Runden (`open_review` mit

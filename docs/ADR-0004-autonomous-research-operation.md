@@ -10,6 +10,10 @@ Umsetzungsstand:
   Kostengrenze und schreibt nichts ins Journal.
 - Automatische reguläre Phasenübergänge, Commit-Reveal für Blindgutachten und die Meldung
   überfälliger Aufgaben regelt [ADR-0005](ADR-0005-commit-reveal-automation.md).
+- Den ersten autonomen Forschungsdurchlauf regelt
+  [ADR-0006](ADR-0006-autonomous-research-run.md). Dort ist Commit-Reveal abweichend von §7
+  optional: Die Teilnehmer gelten als kooperativ, aber fehlbar, die Blindheit ist
+  organisatorisch, und die Unabhängigkeit bleibt `declared`.
 - Alles Übrige ist Entwurf.
 Auftrag: Phase B der „Zweiten Korrekturrunde“. Dieses Dokument ist eine prüfbare Architektur.
 Die produktive Anbindung externer Agenten erfolgt erst nach gesonderter Entscheidung (§11).

@@ -68,6 +68,13 @@ MIVP 2.1.
   (premature disclosure, closing with missing revisions, abort) stay human.
 - **Rules, not estimates.** lit_status, support counts, contest/branch effects are rule-derived.
   No LLM call belongs in the engine.
+- **Research runs (ADR-0006)** live in `layer9db/research/`, a journal client, never the engine.
+  Each run writes to its own node under `experiments/`. Commit-reveal is optional there;
+  blinding is organisational (fresh stateless contexts, other reviews only by `V-` handle),
+  independence `declared`. The budget guard refuses a call whose worst case could exceed the
+  cap. Never invent a missing model contribution; report it. Reference solutions
+  (`research/references/`) must never reach a prompt; only `evaluate.py` reads them, after the
+  run. Counts on a handful of cases are counts, never error rates.
 - **Honest MIVP.** Hosted chat models get at most `declared` identity; never label it attested.
 
 ## Commands
