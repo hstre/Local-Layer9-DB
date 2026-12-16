@@ -9,7 +9,7 @@
 #   run      – real models via OpenRouter; only if vars.L9_PAID_APIS == 'enabled';
 #              hard budget cap (refused above max_budget_usd in research/config.json)
 #
-# Without a question the controlled cases research/cases/controlled-v1.json are used; their
+# Without a question the controlled case set (input case_set, default controlled-v2) is used; its
 # reference solutions are read only after the run has finished (for the comparison table).
 # The API key is passed to the run step only and never printed. Nothing tops up any credit.
 name: l9-research
@@ -30,6 +30,13 @@ on:
           - estimate
           - simulate
           - run
+      case_set:
+        description: "Kontrollierter Fallsatz (nur ohne Frage)"
+        type: choice
+        default: controlled-v2
+        options:
+          - controlled-v2
+          - controlled-v1
       budget_usd:
         description: "Budgetgrenze in USD (höchstens research/config.json max_budget_usd)"
         type: string
@@ -61,6 +68,7 @@ jobs:
           MODE: ${{ inputs.mode }}
           QUESTION: ${{ inputs.question }}
           BUDGET: ${{ inputs.budget_usd }}
+          CASE_SET: ${{ inputs.case_set }}
           RUN_ID: ${{ github.run_id }}
           OPENROUTER_API_KEY: ${{ inputs.mode == 'run' && secrets.OPENROUTER_API_KEY || '' }}
         run: |
@@ -70,7 +78,8 @@ jobs:
           if [ -n "$QUESTION" ]; then
             ARGS+=(--question "$QUESTION")
           else
-            ARGS+=(--references research/references/controlled-v1.references.json)
+            ARGS+=(--cases "research/cases/$CASE_SET.json"
+                   --references "research/references/$CASE_SET.references.json")
           fi
           python -m layer9db.research "$MODE" "${ARGS[@]}"
           cat "$REPORT" >> "$GITHUB_STEP_SUMMARY"

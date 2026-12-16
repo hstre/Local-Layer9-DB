@@ -178,11 +178,11 @@ class OpenRouterClient(Client):
                 "usage": {"include": True}}
         if self.reasoning:
             body["reasoning"] = self.reasoning
-        last_err, t0 = "", time.monotonic()
+        last_err, t0, limit = "", time.monotonic(), max_tokens
         for attempt in range(1, MAX_RETRIES + 2):
-            reserved = self.budget.reserve(model, chars, max_tokens)   # every attempt counts
+            reserved = self.budget.reserve(model, chars, limit)   # every attempt counts
             try:
-                resp = self._post(body)
+                resp = self._post(dict(body))
             except urllib.error.HTTPError as exc:
                 self.budget.settle(reserved, Call(model, purpose, 0, 0, 0.0,
                                                   time.monotonic() - t0, attempt, False,
@@ -224,7 +224,13 @@ class OpenRouterClient(Client):
             if not empty:
                 return Completion(text, call)
             if finish == "length":
-                # an identical retry would hit the same limit and cost the same again
-                raise ModelError(f"{model}: {err}")
+                # an identical retry would hit the same limit again: one retry with a doubled
+                # limit (the budget guard reserves its worst case), otherwise give up
+                if body["max_tokens"] >= 2 * max_tokens or attempt > MAX_RETRIES:
+                    raise ModelError(f"{model}: {err}")
+                body["max_tokens"] = 2 * max_tokens
+                limit = body["max_tokens"]
+                last_err = err
+                continue
             last_err = err
         raise ModelError(f"{model}: failed after {MAX_RETRIES + 1} attempts ({last_err})")

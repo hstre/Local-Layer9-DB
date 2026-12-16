@@ -15,8 +15,9 @@ from typing import Any
 
 from .prompts import template_of
 
-# For controlled-v1: deliberately mixed so that every part of the report is exercised
-# (agreement, change of mind after critique, persisting dissent, insufficient information).
+# For controlled-v1 and -v2 (same labels): deliberately mixed so that every part of the report
+# is exercised (agreement, change of mind after critique, persisting dissent, insufficient
+# information).
 PLAN_CONTROLLED_V1: dict[str, list[tuple[str, str]]] = {
     "K1-a": [("support", "support")] * 3,
     "K2-a": [("support", "refute"), ("refute", "refute"), ("refute", "refute")],

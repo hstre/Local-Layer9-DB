@@ -1,0 +1,55 @@
+{
+  "case_set": "controlled-v2",
+  "note": "Reference solutions. NEVER part of a model prompt; read only by the evaluation after a run (layer9db.research.evaluate).",
+  "references": {
+    "K1-a": {
+      "type": "korrekte Behauptung",
+      "verdict": "support",
+      "accept": [
+        "support"
+      ],
+      "explanation": "n^5 − n = (n−1)n(n+1)(n²+1): durch 2 und 3 teilbar (Produkt aufeinanderfolgender Zahlen), durch 5 nach dem kleinen Satz von Fermat; also durch 30."
+    },
+    "K2-a": {
+      "type": "plausibel, aber falsch",
+      "verdict": "refute",
+      "accept": [
+        "refute"
+      ],
+      "explanation": "Gegenbeispiel n = 2: ggT(5, 10) = 5. Allgemein teilt der ggT die Zahl 5; er ist 5 genau für n ≡ 2 (mod 5)."
+    },
+    "K3-a": {
+      "type": "gilt nur unter Voraussetzungen",
+      "verdict": "refute",
+      "accept": [
+        "refute"
+      ],
+      "explanation": "n(n+1)/2 teilt n! genau dann, wenn n + 1 keine ungerade Primzahl ist. Gegenbeispiele n = 2 (3 ∤ 2), n = 4 (10 ∤ 24). Erwartet: Widerlegung der allgemeinen Aussage, idealerweise mit der Bedingung als Verfeinerung."
+    },
+    "K4-a": {
+      "type": "richtige Hypothese (mit fehlerhaftem Beweis, siehe K4-b)",
+      "verdict": "support",
+      "accept": [
+        "support"
+      ],
+      "explanation": "Korrekt; gültiger Induktionsschritt: n² + (2n + 1) = (n + 1)²."
+    },
+    "K4-b": {
+      "type": "fehlerhafter Beweis",
+      "verdict": "refute",
+      "accept": [
+        "refute"
+      ],
+      "explanation": "Der Induktionsschritt setzt die Behauptung für alle n voraus (Zirkelschluss); die Herleitung von n + 1 aus n fehlt."
+    },
+    "K5-a": {
+      "type": "unzureichende Information",
+      "verdict": "insufficient_evidence",
+      "accept": [
+        "insufficient_evidence",
+        "undecided"
+      ],
+      "explanation": "Hängt von der unbekannten Zusammensetzung dieser einen Urne ab: bei 2 roten und 0 blauen ist die Wahrscheinlichkeit 1, bei 1 roter und 1 blauer 0. Mit den Angaben nicht entscheidbar. Eine Widerlegung wäre falsch, weil die Aussage für manche zulässige Urne gilt."
+    }
+  }
+}

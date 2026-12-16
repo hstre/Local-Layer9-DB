@@ -170,8 +170,9 @@ def test_references_never_reach_a_model(tmp_path):
     db.close()
 
 
-def test_case_texts_do_not_hint_at_the_expected_outcome():
-    text = CASES.read_text(encoding="utf-8").lower()
+@pytest.mark.parametrize("name", ["controlled-v1", "controlled-v2"])
+def test_case_texts_do_not_hint_at_the_expected_outcome(name):
+    text = (ROOT / f"research/cases/{name}.json").read_text(encoding="utf-8").lower()
     for word in ("falsch", "korrekt", "fehlerhaft", "zirkel", "unzureichend", "erwartet"):
         assert word not in text
 
@@ -392,16 +393,28 @@ def test_runner_simulate_writes_report(tmp_path):
     assert con.execute("SELECT count(*) FROM reviews").fetchone()[0] > 0
 
 
-def test_openrouter_does_not_retry_when_output_limit_is_hit():
-    b = Budget(1.0, {"m/a": (1e-6, 1e-6)})
-    resp = {"choices": [{"finish_reason": "length", "message": {"content": ""}}],
+def _limit_hit():
+    return {"choices": [{"finish_reason": "length", "message": {"content": ""}}],
             "usage": {"prompt_tokens": 10, "completion_tokens": 100, "cost": 0.002,
                       "completion_tokens_details": {"reasoning_tokens": 100}}}
-    c = _Fake(b, [resp, _ok("{}")])
+
+
+def test_openrouter_output_limit_gets_one_retry_with_doubled_limit():
+    b = Budget(1.0, {"m/a": (1e-6, 1e-6)})
+    c = _Fake(b, [_limit_hit(), _ok("{}", cost=0.001)])
+    out = c.complete("m/a", [{"role": "user", "content": "hi"}], 100, "initial")
+    assert out.text == "{}"
+    assert [x["max_tokens"] for x in c.bodies] == [100, 200]
+    assert b.calls[0].finish_reason == "length" and b.calls[0].reasoning_tokens == 100
+    assert b.spent_usd == pytest.approx(0.003)
+
+
+def test_openrouter_output_limit_twice_gives_up():
+    b = Budget(1.0, {"m/a": (1e-6, 1e-6)})
+    c = _Fake(b, [_limit_hit(), _limit_hit(), _ok("{}")])
     with pytest.raises(ModelError, match="output limit"):
         c.complete("m/a", [{"role": "user", "content": "hi"}], 100, "initial")
-    assert len(c.bodies) == 1 and b.spent_usd == pytest.approx(0.002)
-    assert b.calls[0].finish_reason == "length" and b.calls[0].reasoning_tokens == 100
+    assert len(c.bodies) == 2
 
 
 def test_openrouter_passes_reasoning_setting():
@@ -410,3 +423,13 @@ def test_openrouter_passes_reasoning_setting():
     c.reasoning = {"effort": "low"}
     c.complete("m/a", [{"role": "user", "content": "hi"}], 100, "initial")
     assert c.bodies[0]["reasoning"] == {"effort": "low"}
+
+
+def test_controlled_v2_differs_from_v1_only_in_k5():
+    v1 = {c["id"]: c for c in json.loads(CASES.read_text(encoding="utf-8"))["cases"]}
+    v2 = {c["id"]: c for c in json.loads(
+        (ROOT / "research/cases/controlled-v2.json").read_text(encoding="utf-8"))["cases"]}
+    assert v1.keys() == v2.keys()
+    assert [k for k in v1 if v1[k] != v2[k]] == ["K5"]
+    refs = evaluate.load_references(ROOT / "research/references/controlled-v2.references.json")
+    assert set(refs["K5-a"]["accept"]) == {"insufficient_evidence", "undecided"}

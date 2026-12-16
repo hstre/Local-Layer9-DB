@@ -100,7 +100,7 @@ def estimate_md(est: dict[str, Any], cap: float) -> str:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="python -m layer9db.research")
     ap.add_argument("mode", choices=["estimate", "simulate", "run"])
-    ap.add_argument("--cases", type=Path, default=Path("research/cases/controlled-v1.json"))
+    ap.add_argument("--cases", type=Path, default=Path("research/cases/controlled-v2.json"))
     ap.add_argument("--question", help="a research question instead of a case file")
     ap.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
     ap.add_argument("--budget", type=float, help="hard cap in USD (default: config)")
@@ -136,7 +136,8 @@ def main(argv: list[str] | None = None) -> int:
     budget = Budget(cap, prices)
     if args.mode == "simulate":
         client = SimulatedClient(budget, simulate.responder(
-            cfg.reviewers, simulate.PLAN_CONTROLLED_V1 if case_set == "controlled-v1" else None))
+            cfg.reviewers,
+            simulate.PLAN_CONTROLLED_V1 if case_set.startswith("controlled-v") else None))
     else:
         try:
             client = OpenRouterClient(budget, reasoning=conf.get("reasoning"))
