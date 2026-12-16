@@ -11,6 +11,10 @@
 #   probe    – diagnosis: prompt variants of one case (input probe_case) sent directly to the
 #              reviewers, nothing journaled; paid, same gate and cap as run
 #
+# experiment = efficacy (ADR-0008): conditions A/B/C with the frozen configuration
+# research/efficacy/config.json; case set efficacy-v1 (or a controlled set as a dev pilot). The
+# run is refused if its pessimistic cost estimate exceeds the cap.
+#
 # Without a question the controlled case set (input case_set, default controlled-v2) is used; its
 # reference solutions are read only after the run has finished (for the comparison table).
 # The API key is passed to the run step only and never printed. Nothing tops up any credit.
@@ -33,6 +37,13 @@ on:
           - simulate
           - run
           - probe
+      experiment:
+        description: "standard = Forschungsdurchlauf, efficacy = Wirksamkeitstest A/B/C"
+        type: choice
+        default: standard
+        options:
+          - standard
+          - efficacy
       case_set:
         description: "Kontrollierter Fallsatz (nur ohne Frage)"
         type: choice
@@ -40,6 +51,7 @@ on:
         options:
           - controlled-v2
           - controlled-v1
+          - efficacy-v1
       probe_case:
         description: "Nur für probe: Fall-Kennung"
         type: string
@@ -60,7 +72,7 @@ jobs:
   research:
     if: ${{ inputs.mode == 'estimate' || inputs.mode == 'simulate' || vars.L9_PAID_APIS == 'enabled' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 240
     permissions:
       contents: write
     steps:
@@ -78,11 +90,19 @@ jobs:
           CASE_SET: ${{ inputs.case_set }}
           RUN_ID: ${{ github.run_id }}
           PROBE_CASE: ${{ inputs.probe_case }}
+          EXPERIMENT: ${{ inputs.experiment }}
           OPENROUTER_API_KEY: ${{ (inputs.mode == 'run' || inputs.mode == 'probe') && secrets.OPENROUTER_API_KEY || '' }}
         run: |
           set -euo pipefail
           REPORT="reports/research-$RUN_ID-$MODE.md"
           ARGS=(--budget "$BUDGET" --run-id "$RUN_ID" --report "$REPORT")
+          if [ "$EXPERIMENT" = efficacy ]; then
+            REPORT="reports/efficacy-$RUN_ID-$CASE_SET-$MODE.md"
+            ARGS=(--budget "$BUDGET" --run-id "$RUN_ID" --report "$REPORT"
+                  --experiment efficacy --config research/efficacy/config.json)
+          elif [ "$CASE_SET" = efficacy-v1 ]; then
+            echo "efficacy-v1 is only for experiment=efficacy" >&2; exit 2
+          fi
           if [ -n "$QUESTION" ]; then
             ARGS+=(--question "$QUESTION")
           else

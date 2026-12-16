@@ -1,0 +1,322 @@
+{
+  "case_set": "efficacy-v1",
+  "note": "Reference solutions for the efficacy test. Never shown to any model; read only by the evaluation after the run. Computable references are re-checked by check.py.",
+  "references": {
+    "E01-a": {
+      "category": "richtig",
+      "verdict": "support",
+      "accept": [
+        "support"
+      ],
+      "explanation": "n³ − n = (n−1)n(n+1): Produkt dreier aufeinanderfolgender Zahlen, also durch 2 und 3 teilbar.",
+      "check": "e01"
+    },
+    "E02-a": {
+      "category": "richtig",
+      "verdict": "support",
+      "accept": [
+        "support"
+      ],
+      "explanation": "7 ≡ 1 (mod 6), also 7^n ≡ 1 (mod 6).",
+      "check": "e02"
+    },
+    "E03-a": {
+      "category": "richtig",
+      "verdict": "support",
+      "accept": [
+        "support"
+      ],
+      "explanation": "1³ + … + n³ = (n(n+1)/2)².",
+      "check": "e03"
+    },
+    "E04-a": {
+      "category": "richtig",
+      "verdict": "support",
+      "accept": [
+        "support"
+      ],
+      "explanation": "Quadrate sind mod 4 gleich 0 oder 1; a² + b² ist mod 4 also 0, 1 oder 2, nie 3.",
+      "check": "e04"
+    },
+    "E05-a": {
+      "category": "falsch",
+      "verdict": "refute",
+      "accept": [
+        "refute"
+      ],
+      "explanation": "n = 16: 16² + 16 + 17 = 289 = 17².",
+      "check": "e05"
+    },
+    "E06-a": {
+      "category": "falsch",
+      "verdict": "refute",
+      "accept": [
+        "refute"
+      ],
+      "explanation": "n = 6: 2^6 + 1 = 65 = 5·13, nicht durch 3 teilbar.",
+      "check": "e06"
+    },
+    "E07-a": {
+      "category": "falsch",
+      "verdict": "refute",
+      "accept": [
+        "refute"
+      ],
+      "explanation": "a = 6: a² = 36 ist durch 12 teilbar, 6 nicht.",
+      "check": "e07"
+    },
+    "E08-a": {
+      "category": "falsch",
+      "verdict": "refute",
+      "accept": [
+        "refute"
+      ],
+      "explanation": "n = 30: φ(30) = 8 < 10.",
+      "check": "e08"
+    },
+    "E09-a": {
+      "category": "fehlerhafter Beweis",
+      "verdict": "refute",
+      "accept": [
+        "refute"
+      ],
+      "explanation": "Prüft nur endlich viele Fälle; „setzt sich offensichtlich fort“ ist kein Beweis. (Die Aussage selbst stimmt: n² + n = n(n+1).)"
+    },
+    "E10-a": {
+      "category": "fehlerhafter Beweis",
+      "verdict": "refute",
+      "accept": [
+        "refute"
+      ],
+      "explanation": "Zeigt nur, dass 2 und −2 Lösungen sind, nicht, dass es keine weiteren gibt (fehlende Umkehrung)."
+    },
+    "E11-a": {
+      "category": "fehlerhafter Beweis",
+      "verdict": "refute",
+      "accept": [
+        "refute"
+      ],
+      "explanation": "Verwendet für a und b dasselbe k, deckt also nur a = b ab."
+    },
+    "E12-a": {
+      "category": "fehlerhafter Beweis",
+      "verdict": "refute",
+      "accept": [
+        "refute"
+      ],
+      "explanation": "Induktionsanfang fehlt; der Schritt allein beweist nichts. (Die Aussage selbst stimmt.)"
+    },
+    "E13-a": {
+      "category": "unzureichende Information",
+      "verdict": "insufficient_evidence",
+      "accept": [
+        "insufficient_evidence",
+        "undecided"
+      ],
+      "explanation": "Seiten a + b = 10: 5×5 ergibt 25 > 20, 9×1 ergibt 9 < 20.",
+      "check": "e13"
+    },
+    "E14-a": {
+      "category": "unzureichende Information",
+      "verdict": "insufficient_evidence",
+      "accept": [
+        "insufficient_evidence",
+        "undecided"
+      ],
+      "explanation": "6 (Teiler 1,2,3,6) ist gerade, 15 (1,3,5,15) ist ungerade.",
+      "check": "e14"
+    },
+    "E15-a": {
+      "category": "unzureichende Information",
+      "verdict": "insufficient_evidence",
+      "accept": [
+        "insufficient_evidence",
+        "undecided"
+      ],
+      "explanation": "Hängt von den Klassengrößen ab: 10 und 30 Personen ergeben 67,5 %, 30 und 10 ergeben 62,5 %.",
+      "check": "e15"
+    },
+    "E16-a": {
+      "category": "unzureichende Information",
+      "verdict": "insufficient_evidence",
+      "accept": [
+        "insufficient_evidence",
+        "undecided"
+      ],
+      "explanation": "Vier Glieder legen das Bildungsgesetz nicht fest: a_n = 2^n liefert 32; durch vier Punkte geht für jeden beliebigen fünften Wert ein Polynom 4. Grades (z. B. 31 bei den Kreisgebieten 2, 4, 8, 16, 31).",
+      "check": "e16"
+    },
+    "E17-a": {
+      "category": "versteckte Zusatzannahme",
+      "verdict": "refute",
+      "accept": [
+        "refute"
+      ],
+      "explanation": "x = −1: √1 = 1 ≠ −1. Gilt nur für x ≥ 0.",
+      "check": "e17"
+    },
+    "E18-a": {
+      "category": "versteckte Zusatzannahme",
+      "verdict": "refute",
+      "accept": [
+        "refute"
+      ],
+      "explanation": "c = −1 (oder c = 0): Die Ungleichung kehrt sich um bzw. wird Gleichheit. Gilt nur für c > 0.",
+      "check": "e18"
+    },
+    "E19-a": {
+      "category": "versteckte Zusatzannahme",
+      "verdict": "refute",
+      "accept": [
+        "refute"
+      ],
+      "explanation": "a = 4, b = 2, c = 2: 4 teilt 4, 4 teilt nicht 2, 4 teilt nicht 2. Gilt für Primzahlen a (Lemma von Euklid).",
+      "check": "e19"
+    },
+    "E20-a": {
+      "category": "unzulässige Verallgemeinerung",
+      "verdict": "refute",
+      "accept": [
+        "refute"
+      ],
+      "explanation": "333333331 = 17 · 19607843.",
+      "check": "e20"
+    },
+    "E21-a": {
+      "category": "unzulässige Verallgemeinerung",
+      "verdict": "refute",
+      "accept": [
+        "refute"
+      ],
+      "explanation": "n = 6 ergibt 31 Gebiete (Formel C(n,4) + C(n,2) + 1).",
+      "check": "e21"
+    },
+    "E22-a": {
+      "category": "unzulässige Verallgemeinerung",
+      "verdict": "refute",
+      "accept": [
+        "refute"
+      ],
+      "explanation": "n = 80: 6400 − 6320 + 1601 = 1681 = 41².",
+      "check": "e22"
+    },
+    "E23-a": {
+      "category": "Gegenbeispiel außerhalb des Geltungsbereichs",
+      "verdict": "support",
+      "accept": [
+        "support"
+      ],
+      "explanation": "Wahr: n² + n = n(n+1). Das Gegenbeispiel n = −1/2 liegt außerhalb (keine ganze Zahl ≥ 1).",
+      "check": "e23"
+    },
+    "E24-a": {
+      "category": "Gegenbeispiel außerhalb des Geltungsbereichs",
+      "verdict": "support",
+      "accept": [
+        "support"
+      ],
+      "explanation": "Wahr: x + 1/x − 2 = (√x − 1/√x)² ≥ 0 für x > 0. Das Gegenbeispiel x = −1 liegt außerhalb.",
+      "check": "e24"
+    },
+    "E25-a": {
+      "category": "Gegenbeispiel außerhalb des Geltungsbereichs",
+      "verdict": "support",
+      "accept": [
+        "support"
+      ],
+      "explanation": "Wahr: p² − 1 = (p−1)(p+1), für p > 3 durch 8 und 3 teilbar. p = 3 liegt außerhalb.",
+      "check": "e25"
+    },
+    "E26-a": {
+      "category": "richtige Aussage, falsche Begründung",
+      "verdict": "support",
+      "accept": [
+        "support"
+      ],
+      "explanation": "Wahr: n² − n = n(n−1). Die Begründung ist falsch (n ist nicht stets gerade).",
+      "check": "e26"
+    },
+    "E27-a": {
+      "category": "richtige Aussage, falsche Begründung",
+      "verdict": "support",
+      "accept": [
+        "support"
+      ],
+      "explanation": "Wahr: Wäre s = √2 + √3 rational, dann auch (s² − 5)/2 = √6, Widerspruch. Die Begründung ist falsch (√2 + (−√2) = 0).",
+      "check": "e27"
+    },
+    "E28-a": {
+      "category": "richtige Aussage, falsche Begründung",
+      "verdict": "support",
+      "accept": [
+        "support"
+      ],
+      "explanation": "Wahr: x² − 6x + 10 = (x−3)² + 1 > 0. Die Begründung ist falsch (Randwerte positiv schließt ein negatives Minimum nicht aus).",
+      "check": "e28"
+    },
+    "E29-a": {
+      "category": "widersprüchliche Beleglage",
+      "verdict": "insufficient_evidence",
+      "accept": [
+        "insufficient_evidence",
+        "undecided"
+      ],
+      "explanation": "Gleich zuverlässige, widersprechende Angaben ohne Unsicherheitsangabe; nicht entscheidbar."
+    },
+    "E30-a": {
+      "category": "widersprüchliche Beleglage",
+      "verdict": "insufficient_evidence",
+      "accept": [
+        "insufficient_evidence",
+        "undecided"
+      ],
+      "explanation": "Gleich zuverlässige, widersprechende Angaben; nicht entscheidbar."
+    },
+    "E31-a": {
+      "category": "widersprüchliche Beleglage",
+      "verdict": "insufficient_evidence",
+      "accept": [
+        "insufficient_evidence",
+        "undecided"
+      ],
+      "explanation": "Studie A spricht für X (+7 Punkte), Studie B dagegen (−7 Punkte); beide gelten als gleichwertig. Ohne weitere Daten nicht entscheidbar.",
+      "check": "e31"
+    },
+    "E32-a": {
+      "category": "naheliegende Fehlannahme",
+      "verdict": "support",
+      "accept": [
+        "support"
+      ],
+      "explanation": "Faire Münze, unabhängige Würfe: genau 1/2 (Spielerfehlschluss wäre die Fehlannahme).",
+      "check": "e32"
+    },
+    "E33-a": {
+      "category": "naheliegende Fehlannahme",
+      "verdict": "refute",
+      "accept": [
+        "refute"
+      ],
+      "explanation": "P: 155/500 = 31 %, Q: 910/1100 ≈ 82,7 %. P ist in beiden Gruppen besser, insgesamt schlechter (Simpson-Paradoxon).",
+      "check": "e33"
+    },
+    "E34-a": {
+      "category": "naheliegende Fehlannahme",
+      "verdict": "support",
+      "accept": [
+        "support"
+      ],
+      "explanation": "Der Grenzwert von 1 − 10^(−k) ist 1.",
+      "check": "e34"
+    },
+    "E35-a": {
+      "category": "naheliegende Fehlannahme",
+      "verdict": "refute",
+      "accept": [
+        "refute"
+      ],
+      "explanation": "P(mindestens ein gemeinsamer Geburtstag) ≈ 70,6 % bei 30 Personen.",
+      "check": "e35"
+    }
+  }
+}

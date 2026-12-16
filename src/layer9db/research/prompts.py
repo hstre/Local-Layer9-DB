@@ -141,6 +141,34 @@ def revision(case: dict[str, Any], items: list[dict[str, Any]], iteration: int) 
     return [{"role": "system", "content": SYSTEM}, {"role": "user", "content": "\n".join(lines)}]
 
 
+def self_revision(case: dict[str, Any], items: list[dict[str, Any]]) -> list[dict]:
+    """Condition B of the efficacy test (ADR-0008): a second, independent check of one's own
+    initial review, in a fresh context, with no information about any other review. ``items``:
+    per proposition {handle, label, statement, mine} — ``mine`` is the model's own journaled
+    initial review, shown exactly as in the anti-Delphi prompt (condition C)."""
+    lines = [f"Forschungsfrage: {case['question']}"]
+    if case.get("material"):
+        lines += ["", "Unterlagen:", case["material"]]
+    lines += ["", "Zweite Prüfung. Du siehst dein eigenes Erstgutachten erneut, in einem neuen "
+              "Kontext. Prüfe es kritisch: Suche Fehler, entwickle Gegenbeispiele, benenne "
+              "unberechtigte Annahmen, prüfe alternative Lösungswege. Ändere dein Urteil nur mit "
+              "Begründung; ein unverändertes Urteil ist ebenso zulässig.",
+              VERDICT_HELP, OBJECTION_HELP]
+    tmpl = []
+    for it in items:
+        lines += ["", f"=== Aussage {it['handle']} ({it['label']}): {it['statement']}",
+                  f"Dein bisheriges Gutachten {it['mine']['handle']}:",
+                  json.dumps(_digest(it["mine"]), ensure_ascii=False)]
+        tmpl.append({
+            "proposition": it["handle"], "verdict": "", "rationale": "", "change_reason": None,
+            "weaknesses_sought": [""], "counterarguments_considered": [""],
+            "common_failure_modes": [""], "remaining_objections": [], "verdict_reason": "",
+            "uncertainties": [], "refined_statement": None})
+    lines += ["", _template({"revisions": tmpl, "open_questions": [],
+                             "protocol_critique": None})]
+    return [{"role": "system", "content": SYSTEM}, {"role": "user", "content": "\n".join(lines)}]
+
+
 _DIGEST_KEYS = ("approach", "assumptions_used", "result", "rationale", "verdict_reason",
                 "counterexamples", "objections", "uncertainties", "refined_statement",
                 "change_reason")

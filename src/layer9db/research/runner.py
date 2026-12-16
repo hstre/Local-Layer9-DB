@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import Any
 
 from ..engine import Layer9
-from . import evaluate, prompts, report, simulate
+from . import efficacy, evaluate, prompts, report, simulate
 from .models import (
     Budget,
     BudgetExceeded,
@@ -111,6 +111,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--report", type=Path, help="Markdown report path")
     ap.add_argument("--references", type=Path, help="reference solutions, read after the run")
     ap.add_argument("--run-id", default=time.strftime("%Y%m%d-%H%M%S", time.gmtime()))
+    ap.add_argument("--experiment", choices=["standard", "efficacy"], default="standard",
+                    help="efficacy: conditions A/B/C (ADR-0008)")
+    ap.add_argument("--raw", type=Path, help="efficacy: path of the raw record (JSON)")
     args = ap.parse_args(argv)
 
     conf = load_config(args.config)
@@ -134,9 +137,14 @@ def main(argv: list[str] | None = None) -> int:
     if args.mode == "probe":
         return probe(args, cfg, cases, prices, cap, conf.get("reasoning"))
     if args.mode == "estimate":
-        text = estimate_md(estimate(cases, cfg, prices), cap)
+        if args.experiment == "efficacy":
+            text = efficacy_estimate_md(efficacy_estimate(cases, cfg, prices), cap)
+        else:
+            text = estimate_md(estimate(cases, cfg, prices), cap)
         _write(args.report, text)
         return 0
+    if args.experiment == "efficacy":
+        return run_efficacy(args, conf, cfg, case_set, cases, prices, cap)
 
     budget = Budget(cap, prices)
     if args.mode == "simulate":
@@ -170,6 +178,116 @@ def main(argv: list[str] | None = None) -> int:
     text += f"\nWissensspeicher dieses Laufs: `{home}`\n"
     _write(args.report, text)
     return 0
+
+
+def run_efficacy(args, conf: dict[str, Any], cfg: RunConfig, case_set: str,
+                 cases: list[dict[str, Any]], prices: dict[str, tuple[float, float]],
+                 cap: float) -> int:
+    """Efficacy test (ADR-0008): run, write the raw record, then — and only then — read the
+    references and evaluate."""
+    if args.mode not in ("simulate", "run"):
+        print("refused: the efficacy experiment supports estimate, simulate and run",
+              file=sys.stderr)
+        return 2
+    if args.mode == "run":
+        est = efficacy_estimate(cases, cfg, prices)
+        if est["pessimistic"] > cap:
+            # a cap that could be hit midway would leave the last cases without condition C
+            print(f"refused: pessimistic estimate ${est['pessimistic']:.2f} exceeds the cap "
+                  f"${cap:.2f}", file=sys.stderr)
+            return 2
+    budget = Budget(cap, prices)
+    if args.mode == "simulate":
+        labels = [p["id"] for c in cases for p in c.get("propositions") or []]
+        client = SimulatedClient(budget, simulate.responder(
+            cfg.reviewers, simulate.plan_efficacy(labels, cfg.reviewers)))
+    else:
+        try:
+            client = OpenRouterClient(budget, reasoning=conf.get("reasoning"))
+        except ModelError as exc:
+            print(f"refused: {exc}", file=sys.stderr)
+            return 2
+    home = args.home or Path("experiments") / f"{args.run_id}-efficacy-{args.mode}"
+    db = Layer9(home)
+    try:
+        run = efficacy.EfficacyRun(db, client, cfg)
+        try:
+            run.run(cases)
+        except BudgetExceeded as exc:
+            run.result.stopped = str(exc)
+        db.verify()
+    finally:
+        db.close()
+    raw = efficacy.raw_record(run, budget, case_set=case_set, run_id=args.run_id, config=conf)
+    raw_path = args.raw or home / "efficacy-raw.json"
+    raw_path.parent.mkdir(parents=True, exist_ok=True)
+    raw_path.write_text(json.dumps(raw, ensure_ascii=False, indent=1), encoding="utf-8")
+    ev = None
+    if args.references and args.references.exists():
+        ev = efficacy.evaluate(raw, evaluate.load_references(args.references))
+        (home / "efficacy-evaluation.json").write_text(
+            json.dumps(ev, ensure_ascii=False, indent=1), encoding="utf-8")
+    text = efficacy.render(raw, ev, simulated=args.mode == "simulate")
+    text += f"\nWissensspeicher dieses Laufs: `{home}`; Rohdaten: `{raw_path}`\n"
+    _write(args.report, text)
+    return 0
+
+
+# Observed in the paid runs so far (docs/findings): about 1,800–2,300 output tokens per call,
+# reasoning included. The estimate assumes more, and a repair request for one call in ten.
+EXPECTED_OUT = 2500
+PESSIMISTIC_OUT = 4500
+REVIEW_TOKENS = 1200          # one other review in an anti-Delphi prompt
+
+
+def efficacy_estimate(cases: list[dict[str, Any]], cfg: RunConfig,
+                      prices: dict[str, tuple[float, float]]) -> dict[str, Any]:
+    rows = []
+    tot = {"expected": 0.0, "pessimistic": 0.0, "ceiling": 0.0}
+    k_others = len(cfg.reviewers) - 1
+    for m in cfg.reviewers:
+        pin, pout = prices[m]
+        r = {"model": m, "price_in_per_M": pin * 1e6, "price_out_per_M": pout * 1e6,
+             "expected": 0.0, "pessimistic": 0.0, "ceiling": 0.0}
+        for case in cases:
+            props = [{"handle": "C-1", "label": p["id"], "statement": p["statement"],
+                      "assumptions": p.get("assumptions") or [], "scope": p.get("scope")}
+                     for p in case.get("propositions") or []]
+            a_in = sum(len(x["content"]) for x in prompts.initial(case, props, [])) / 3.0
+            b_in = a_in + REVIEW_TOKENS
+            c_in = a_in + REVIEW_TOKENS * (1 + k_others) + 400 * k_others
+            ins = a_in + b_in + c_in
+            r["expected"] += 1.1 * (ins * pin + 3 * EXPECTED_OUT * pout)
+            r["pessimistic"] += 1.3 * (ins * pin + 3 * PESSIMISTIC_OUT * pout)
+            # every call uses its whole limit, hits it once (doubled retry) and needs a repair
+            r["ceiling"] += 2 * (ins * pin + (cfg.max_tokens_initial + 2 * cfg.max_tokens_revision)
+                                 * 3 * pout)
+        rows.append(r)
+        for k in tot:
+            tot[k] += r[k]
+    return {"rows": rows, **tot, "calls": 3 * len(cases) * len(cfg.reviewers)}
+
+
+def efficacy_estimate_md(est: dict[str, Any], cap: float) -> str:
+    out = ["# Kostenschätzung Wirksamkeitstest (ADR-0008)", "",
+           f"Budgetgrenze: ${cap:.2f} (harter Abbruch vor jedem Aufruf, dessen schlimmster Fall "
+           "sie überschreiten könnte).", "",
+           "| Modell | Preis ein/aus je 1 Mio. Tokens | erwartet | pessimistisch | "
+           "theoretische Obergrenze |", "|---|---|---|---|---|"]
+    for r in est["rows"]:
+        out.append(f"| `{r['model']}` | ${r['price_in_per_M']:.3f} / ${r['price_out_per_M']:.3f}"
+                   f" | ${r['expected']:.3f} | ${r['pessimistic']:.3f} | ${r['ceiling']:.2f} |")
+    out += ["", f"- Erwartet: **${est['expected']:.2f}** ({EXPECTED_OUT} Ausgabetokens je "
+            "Aufruf, eine Korrektur je zehn Aufrufe)",
+            f"- Pessimistisch: **${est['pessimistic']:.2f}** ({PESSIMISTIC_OUT} Ausgabetokens, "
+            "30 % Zuschlag)",
+            f"- Theoretische Obergrenze ohne Budgetgrenze: ${est['ceiling']:.2f} (jeder Aufruf "
+            "schöpft sein Limit aus, wird mit doppeltem Limit wiederholt und braucht eine "
+            "Korrektur) — praktisch ausgeschlossen, die Budgetgrenze greift vorher.",
+            f"- Aufrufe ohne Korrekturen: {est['calls']} (A, B und C je Aussage und Modell)", "",
+            "Preise: aktuelle Listenpreise von OpenRouter. Abgerechnet wird der gemeldete "
+            "tatsächliche Betrag.", ""]
+    return "\n".join(out)
 
 
 def probe_variants(case: dict[str, Any]) -> list[tuple[str, list[dict[str, str]], bool]]:

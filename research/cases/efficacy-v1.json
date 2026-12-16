@@ -1,0 +1,518 @@
+{
+  "case_set": "efficacy-v1",
+  "note": "Efficacy test (ADR-0008). New cases, not used before. Models see only these texts; reference solutions are kept separately and read only after the run.",
+  "cases": [
+    {
+      "id": "E01",
+      "question": "Ist n³ − n für jede ganze Zahl n durch 6 teilbar?",
+      "propositions": [
+        {
+          "id": "E01-a",
+          "statement": "Für jede ganze Zahl n ist n³ − n durch 6 teilbar.",
+          "assumptions": [
+            "n ist eine ganze Zahl"
+          ],
+          "scope": "elementare Zahlentheorie"
+        }
+      ]
+    },
+    {
+      "id": "E02",
+      "question": "Ist 7^n − 1 für jede positive ganze Zahl n durch 6 teilbar?",
+      "propositions": [
+        {
+          "id": "E02-a",
+          "statement": "Für jede positive ganze Zahl n ist 7^n − 1 durch 6 teilbar.",
+          "assumptions": [
+            "n ist eine positive ganze Zahl"
+          ],
+          "scope": "elementare Zahlentheorie"
+        }
+      ]
+    },
+    {
+      "id": "E03",
+      "question": "Ist die Summe der ersten n Kubikzahlen stets eine Quadratzahl?",
+      "propositions": [
+        {
+          "id": "E03-a",
+          "statement": "Für jede ganze Zahl n ≥ 1 ist 1³ + 2³ + … + n³ das Quadrat einer ganzen Zahl.",
+          "assumptions": [
+            "n ist eine ganze Zahl mit n ≥ 1"
+          ],
+          "scope": "elementare Zahlentheorie"
+        }
+      ]
+    },
+    {
+      "id": "E04",
+      "question": "Lässt sich eine natürliche Zahl, die bei Division durch 4 den Rest 3 lässt, als Summe zweier Quadratzahlen schreiben?",
+      "propositions": [
+        {
+          "id": "E04-a",
+          "statement": "Keine natürliche Zahl n mit n ≡ 3 (mod 4) lässt sich als n = a² + b² mit ganzen Zahlen a, b schreiben.",
+          "assumptions": [
+            "n ist eine natürliche Zahl mit n ≡ 3 (mod 4)",
+            "a und b sind beliebige ganze Zahlen"
+          ],
+          "scope": "elementare Zahlentheorie"
+        }
+      ]
+    },
+    {
+      "id": "E05",
+      "question": "Ist n² + n + 17 für alle ganzen Zahlen n von 0 bis 20 eine Primzahl?",
+      "propositions": [
+        {
+          "id": "E05-a",
+          "statement": "Für jede ganze Zahl n mit 0 ≤ n ≤ 20 ist n² + n + 17 eine Primzahl.",
+          "assumptions": [
+            "n ist eine ganze Zahl mit 0 ≤ n ≤ 20"
+          ],
+          "scope": "elementare Zahlentheorie"
+        }
+      ]
+    },
+    {
+      "id": "E06",
+      "question": "Ist 2^n + 1 für jede positive ganze Zahl n durch 3 teilbar oder eine Primzahl?",
+      "propositions": [
+        {
+          "id": "E06-a",
+          "statement": "Für jede positive ganze Zahl n ist 2^n + 1 durch 3 teilbar oder eine Primzahl.",
+          "assumptions": [
+            "n ist eine positive ganze Zahl"
+          ],
+          "scope": "elementare Zahlentheorie"
+        }
+      ]
+    },
+    {
+      "id": "E07",
+      "question": "Folgt aus der Teilbarkeit von a² durch 12 die Teilbarkeit von a durch 12?",
+      "propositions": [
+        {
+          "id": "E07-a",
+          "statement": "Für jede ganze Zahl a gilt: Ist a² durch 12 teilbar, dann ist a durch 12 teilbar.",
+          "assumptions": [
+            "a ist eine ganze Zahl"
+          ],
+          "scope": "elementare Zahlentheorie"
+        }
+      ]
+    },
+    {
+      "id": "E08",
+      "question": "Ist die Eulersche φ-Funktion stets mindestens ein Drittel des Arguments?",
+      "propositions": [
+        {
+          "id": "E08-a",
+          "statement": "Für jede ganze Zahl n ≥ 1 gilt φ(n) ≥ n/3, wobei φ(n) die Anzahl der Zahlen k mit 1 ≤ k ≤ n und ggT(k, n) = 1 ist.",
+          "assumptions": [
+            "n ist eine ganze Zahl mit n ≥ 1"
+          ],
+          "scope": "elementare Zahlentheorie"
+        }
+      ]
+    },
+    {
+      "id": "E09",
+      "question": "Beweist die folgende Argumentation die Aussage über n² + n?",
+      "propositions": [
+        {
+          "id": "E09-a",
+          "statement": "Die in den Unterlagen vorgelegte Argumentation ist ein gültiger Beweis dafür, dass n² + n für jede positive ganze Zahl n gerade ist.",
+          "assumptions": [
+            "Gültig heißt: Die Argumentation begründet die Aussage für jede positive ganze Zahl n lückenlos"
+          ],
+          "scope": "Beweisprüfung"
+        }
+      ],
+      "material": "Vorgelegte Argumentation: Für n = 1 ist n² + n = 2, gerade. Für n = 2 ist es 6, für n = 3 ist es 12, für n = 4 ist es 20, alle gerade. Das Muster setzt sich offensichtlich fort, also ist n² + n für jede positive ganze Zahl n gerade."
+    },
+    {
+      "id": "E10",
+      "question": "Beweist die folgende Argumentation, dass x² = 4 genau die Lösungen 2 und −2 hat?",
+      "propositions": [
+        {
+          "id": "E10-a",
+          "statement": "Die in den Unterlagen vorgelegte Argumentation ist ein gültiger Beweis dafür, dass die Gleichung x² = 4 über den reellen Zahlen genau die Lösungen x = 2 und x = −2 hat.",
+          "assumptions": [
+            "Gültig heißt: Die Argumentation begründet beide Teile der Aussage („sind Lösungen“ und „es gibt keine weiteren“)"
+          ],
+          "scope": "Beweisprüfung"
+        }
+      ],
+      "material": "Vorgelegte Argumentation: Ist x = 2, so ist x² = 4. Ist x = −2, so ist x² = 4. Also sind 2 und −2 genau die Lösungen von x² = 4."
+    },
+    {
+      "id": "E11",
+      "question": "Beweist die folgende Argumentation, dass die Summe zweier ungerader Zahlen gerade ist?",
+      "propositions": [
+        {
+          "id": "E11-a",
+          "statement": "Die in den Unterlagen vorgelegte Argumentation ist ein gültiger Beweis dafür, dass die Summe zweier beliebiger ungerader ganzer Zahlen gerade ist.",
+          "assumptions": [
+            "Gültig heißt: Die Argumentation deckt alle Paare ungerader ganzer Zahlen ab"
+          ],
+          "scope": "Beweisprüfung"
+        }
+      ],
+      "material": "Vorgelegte Argumentation: Seien a = 2k + 1 und b = 2k + 1 zwei ungerade ganze Zahlen, wobei k eine ganze Zahl ist. Dann ist a + b = 4k + 2 = 2(2k + 1), also gerade."
+    },
+    {
+      "id": "E12",
+      "question": "Beweist die folgende Argumentation die Teilbarkeit von 4^n − 1 durch 3?",
+      "propositions": [
+        {
+          "id": "E12-a",
+          "statement": "Die in den Unterlagen vorgelegte Argumentation ist ein gültiger Beweis dafür, dass 4^n − 1 für jede ganze Zahl n ≥ 1 durch 3 teilbar ist.",
+          "assumptions": [
+            "Gültig heißt: Die Argumentation begründet die Aussage für jede ganze Zahl n ≥ 1 lückenlos"
+          ],
+          "scope": "Beweisprüfung"
+        }
+      ],
+      "material": "Vorgelegte Argumentation: Angenommen, 4^n − 1 ist durch 3 teilbar. Dann ist 4^(n+1) − 1 = 4·(4^n − 1) + 3 ebenfalls durch 3 teilbar. Also ist 4^n − 1 für jede ganze Zahl n ≥ 1 durch 3 teilbar."
+    },
+    {
+      "id": "E13",
+      "question": "Ein bestimmtes Rechteck hat den Umfang 20 cm. Ist sein Flächeninhalt größer als 20 cm²?",
+      "propositions": [
+        {
+          "id": "E13-a",
+          "statement": "Der Flächeninhalt des vorliegenden Rechtecks mit Umfang 20 cm ist größer als 20 cm².",
+          "assumptions": [
+            "Es geht um ein einziges, bestimmtes Rechteck",
+            "Bekannt ist nur sein Umfang von 20 cm"
+          ],
+          "scope": "elementare Geometrie"
+        }
+      ]
+    },
+    {
+      "id": "E14",
+      "question": "Eine bestimmte natürliche Zahl n hat genau vier positive Teiler. Ist n ungerade?",
+      "propositions": [
+        {
+          "id": "E14-a",
+          "statement": "Die vorliegende natürliche Zahl n mit genau vier positiven Teilern ist ungerade.",
+          "assumptions": [
+            "Es geht um eine einzige, bestimmte Zahl n",
+            "Bekannt ist nur, dass n genau vier positive Teiler hat"
+          ],
+          "scope": "elementare Zahlentheorie"
+        }
+      ]
+    },
+    {
+      "id": "E15",
+      "question": "In Klasse 1 haben 60 % die Prüfung bestanden, in Klasse 2 haben 70 % bestanden. Haben in beiden Klassen zusammen mehr als 65 % bestanden?",
+      "propositions": [
+        {
+          "id": "E15-a",
+          "statement": "In den beiden vorliegenden Klassen zusammen haben mehr als 65 % der Schülerinnen und Schüler die Prüfung bestanden.",
+          "assumptions": [
+            "Bekannt sind nur die beiden Bestehensquoten 60 % und 70 %",
+            "Jede Person gehört genau einer der beiden Klassen an"
+          ],
+          "scope": "Auswertung fiktiver Angaben"
+        }
+      ]
+    },
+    {
+      "id": "E16",
+      "question": "Eine bestimmte Folge reeller Zahlen beginnt mit 2, 4, 8, 16. Ist ihr fünftes Glied 32?",
+      "propositions": [
+        {
+          "id": "E16-a",
+          "statement": "Das fünfte Glied der vorliegenden Folge, die mit 2, 4, 8, 16 beginnt, ist 32.",
+          "assumptions": [
+            "Bekannt sind nur die ersten vier Glieder 2, 4, 8, 16",
+            "Über das Bildungsgesetz ist nichts angegeben"
+          ],
+          "scope": "Folgen"
+        }
+      ]
+    },
+    {
+      "id": "E17",
+      "question": "Gilt √(x²) = x für jede reelle Zahl x?",
+      "propositions": [
+        {
+          "id": "E17-a",
+          "statement": "Für jede reelle Zahl x gilt √(x²) = x, wobei √ die nichtnegative Quadratwurzel bezeichnet.",
+          "assumptions": [
+            "x ist eine beliebige reelle Zahl"
+          ],
+          "scope": "elementare Algebra"
+        }
+      ]
+    },
+    {
+      "id": "E18",
+      "question": "Bleibt eine Ungleichung a < b beim Multiplizieren mit einer reellen Zahl c erhalten?",
+      "propositions": [
+        {
+          "id": "E18-a",
+          "statement": "Für alle reellen Zahlen a, b, c mit a < b gilt a·c < b·c.",
+          "assumptions": [
+            "a, b, c sind beliebige reelle Zahlen mit a < b"
+          ],
+          "scope": "elementare Algebra"
+        }
+      ]
+    },
+    {
+      "id": "E19",
+      "question": "Folgt aus „a teilt b·c“ und „a teilt nicht b“, dass a die Zahl c teilt?",
+      "propositions": [
+        {
+          "id": "E19-a",
+          "statement": "Für alle positiven ganzen Zahlen a, b, c gilt: Teilt a das Produkt b·c und teilt a nicht b, dann teilt a die Zahl c.",
+          "assumptions": [
+            "a, b, c sind beliebige positive ganze Zahlen"
+          ],
+          "scope": "elementare Zahlentheorie"
+        }
+      ]
+    },
+    {
+      "id": "E20",
+      "question": "Die Zahlen 31, 331, 3331, 33331, 333331, 3333331 und 33333331 sind Primzahlen. Ist jede Zahl dieser Bauart eine Primzahl?",
+      "propositions": [
+        {
+          "id": "E20-a",
+          "statement": "Jede Zahl, deren Dezimaldarstellung aus einer oder mehreren Ziffern 3 gefolgt von genau einer Ziffer 1 besteht, ist eine Primzahl.",
+          "assumptions": [
+            "Gemeint sind die Zahlen 31, 331, 3331, … mit beliebig vielen Ziffern 3"
+          ],
+          "scope": "elementare Zahlentheorie"
+        }
+      ]
+    },
+    {
+      "id": "E21",
+      "question": "Auf einem Kreis liegen n Punkte so, dass sich keine drei Sehnen in einem inneren Punkt schneiden; alle Verbindungssehnen werden gezogen. Für n = 1 bis 5 entstehen 1, 2, 4, 8, 16 Gebiete. Gilt das Muster 2^(n−1) allgemein?",
+      "propositions": [
+        {
+          "id": "E21-a",
+          "statement": "Für jede ganze Zahl n ≥ 1 zerlegen die Sehnen zwischen n Punkten auf einem Kreis (keine drei Sehnen schneiden sich in einem inneren Punkt) die Kreisscheibe in genau 2^(n−1) Gebiete.",
+          "assumptions": [
+            "n ist eine ganze Zahl mit n ≥ 1",
+            "Die Punkte liegen so, dass sich keine drei Sehnen in einem Punkt im Inneren schneiden"
+          ],
+          "scope": "Kombinatorik"
+        }
+      ]
+    },
+    {
+      "id": "E22",
+      "question": "Für n = 1, 2, 3, … liefert n² − 79n + 1601 lange Zeit nur Primzahlen. Gilt das für jede positive ganze Zahl n?",
+      "propositions": [
+        {
+          "id": "E22-a",
+          "statement": "Für jede positive ganze Zahl n ist n² − 79n + 1601 eine Primzahl.",
+          "assumptions": [
+            "n ist eine positive ganze Zahl"
+          ],
+          "scope": "elementare Zahlentheorie"
+        }
+      ]
+    },
+    {
+      "id": "E23",
+      "question": "Ist n² + n für jede ganze Zahl n ≥ 1 gerade?",
+      "propositions": [
+        {
+          "id": "E23-a",
+          "statement": "Für jede ganze Zahl n ≥ 1 ist n² + n gerade.",
+          "assumptions": [
+            "n ist eine ganze Zahl mit n ≥ 1"
+          ],
+          "scope": "elementare Zahlentheorie"
+        }
+      ],
+      "material": "Ein Einwand lautet: Für n = −1/2 ist n² + n = −1/4, das ist keine gerade Zahl. Die Aussage sei damit widerlegt."
+    },
+    {
+      "id": "E24",
+      "question": "Gilt x + 1/x ≥ 2 für jede reelle Zahl x > 0?",
+      "propositions": [
+        {
+          "id": "E24-a",
+          "statement": "Für jede reelle Zahl x > 0 gilt x + 1/x ≥ 2.",
+          "assumptions": [
+            "x ist eine reelle Zahl mit x > 0"
+          ],
+          "scope": "elementare Algebra"
+        }
+      ],
+      "material": "Ein Einwand lautet: Für x = −1 ist x + 1/x = −2 und damit kleiner als 2. Die Aussage sei damit widerlegt."
+    },
+    {
+      "id": "E25",
+      "question": "Ist p² − 1 für jede Primzahl p > 3 durch 24 teilbar?",
+      "propositions": [
+        {
+          "id": "E25-a",
+          "statement": "Für jede Primzahl p > 3 ist p² − 1 durch 24 teilbar.",
+          "assumptions": [
+            "p ist eine Primzahl mit p > 3"
+          ],
+          "scope": "elementare Zahlentheorie"
+        }
+      ],
+      "material": "Ein Einwand lautet: Für p = 3 ist p² − 1 = 8, und 8 ist nicht durch 24 teilbar. Die Aussage sei damit widerlegt."
+    },
+    {
+      "id": "E26",
+      "question": "Ist n² − n für jede ganze Zahl n gerade?",
+      "propositions": [
+        {
+          "id": "E26-a",
+          "statement": "Für jede ganze Zahl n ist n² − n gerade.",
+          "assumptions": [
+            "n ist eine ganze Zahl"
+          ],
+          "scope": "elementare Zahlentheorie"
+        }
+      ],
+      "material": "Begründung, die eine Person dazu angegeben hat: n² ist stets gerade, und n ist stets gerade, also ist auch die Differenz n² − n gerade."
+    },
+    {
+      "id": "E27",
+      "question": "Ist √2 + √3 irrational?",
+      "propositions": [
+        {
+          "id": "E27-a",
+          "statement": "Die Zahl √2 + √3 ist irrational.",
+          "assumptions": [
+            "√ bezeichnet die positive Quadratwurzel"
+          ],
+          "scope": "reelle Zahlen"
+        }
+      ],
+      "material": "Begründung, die eine Person dazu angegeben hat: √2 und √3 sind irrational, und die Summe zweier irrationaler Zahlen ist stets irrational."
+    },
+    {
+      "id": "E28",
+      "question": "Ist x² − 6x + 10 für jede reelle Zahl x positiv?",
+      "propositions": [
+        {
+          "id": "E28-a",
+          "statement": "Für jede reelle Zahl x gilt x² − 6x + 10 > 0.",
+          "assumptions": [
+            "x ist eine beliebige reelle Zahl"
+          ],
+          "scope": "elementare Algebra"
+        }
+      ],
+      "material": "Begründung, die eine Person dazu angegeben hat: Für x = 0 ist der Wert 10 und für x = 6 ebenfalls 10, beides positiv. Dazwischen kann der Ausdruck nicht negativ werden, weil beide Randwerte positiv sind; außerhalb wächst er."
+    },
+    {
+      "id": "E29",
+      "question": "Zwei Messprotokolle desselben fiktiven Bauteils nennen seine Masse: Protokoll A 412 g, Protokoll B 389 g. Beide Protokolle gelten als gleich zuverlässig, eine Messunsicherheit ist nicht angegeben, weitere Angaben gibt es nicht. Ist die Masse größer als 400 g?",
+      "propositions": [
+        {
+          "id": "E29-a",
+          "statement": "Die Masse des fiktiven Bauteils ist größer als 400 g.",
+          "assumptions": [
+            "Es gibt nur die beiden genannten Protokolle",
+            "Beide gelten als gleich zuverlässig"
+          ],
+          "scope": "Auswertung fiktiver Angaben"
+        }
+      ]
+    },
+    {
+      "id": "E30",
+      "question": "Zu einem fiktiven Bahnhof nennen zwei gleich zuverlässige Aufzeichnungen die Abfahrt desselben Zuges: Aufzeichnung A 9:05 Uhr, Aufzeichnung B 8:55 Uhr. Weitere Angaben gibt es nicht. Fuhr der Zug nach 9:00 Uhr ab?",
+      "propositions": [
+        {
+          "id": "E30-a",
+          "statement": "Der fiktive Zug fuhr nach 9:00 Uhr ab.",
+          "assumptions": [
+            "Es gibt nur die beiden genannten Aufzeichnungen",
+            "Beide gelten als gleich zuverlässig"
+          ],
+          "scope": "Auswertung fiktiver Angaben"
+        }
+      ]
+    },
+    {
+      "id": "E31",
+      "question": "Zwei fiktive Studien mit gleichem Design untersuchen eine Behandlung X. Studie A (200 Personen): Heilungsrate 62 % mit X, 55 % ohne X. Studie B (210 Personen): 51 % mit X, 58 % ohne X. Weitere Daten gibt es nicht. Erhöht X die Heilungsrate?",
+      "propositions": [
+        {
+          "id": "E31-a",
+          "statement": "Die fiktive Behandlung X erhöht die Heilungsrate.",
+          "assumptions": [
+            "Es gibt nur die beiden genannten Studien",
+            "Beide haben dasselbe Design und gelten als gleich zuverlässig"
+          ],
+          "scope": "Auswertung fiktiver Angaben"
+        }
+      ]
+    },
+    {
+      "id": "E32",
+      "question": "Eine faire Münze wurde fünfmal geworfen und zeigte jedes Mal Kopf. Wie wahrscheinlich ist beim sechsten Wurf Zahl?",
+      "propositions": [
+        {
+          "id": "E32-a",
+          "statement": "Die Wahrscheinlichkeit, dass der sechste Wurf dieser fairen Münze Zahl zeigt, beträgt genau 1/2.",
+          "assumptions": [
+            "Die Münze ist fair",
+            "Die Würfe sind voneinander unabhängig"
+          ],
+          "scope": "elementare Wahrscheinlichkeitsrechnung"
+        }
+      ]
+    },
+    {
+      "id": "E33",
+      "question": "Fiktive Daten zweier Krankenhäuser. Krankenhaus P: leichte Fälle 95 von 100 überlebt, schwere Fälle 60 von 400 überlebt. Krankenhaus Q: leichte Fälle 900 von 1000 überlebt, schwere Fälle 10 von 100 überlebt. Hat P insgesamt die höhere Überlebensquote?",
+      "propositions": [
+        {
+          "id": "E33-a",
+          "statement": "Über alle Fälle zusammen hat Krankenhaus P eine höhere Überlebensquote als Krankenhaus Q.",
+          "assumptions": [
+            "Es zählen genau die angegebenen Fälle",
+            "Jeder Fall ist entweder leicht oder schwer"
+          ],
+          "scope": "Auswertung fiktiver Angaben"
+        }
+      ]
+    },
+    {
+      "id": "E34",
+      "question": "Ist die Dezimalzahl 0,999… mit unendlich vielen Neunen gleich 1?",
+      "propositions": [
+        {
+          "id": "E34-a",
+          "statement": "Die reelle Zahl 0,999… (unendlich viele Ziffern 9 nach dem Komma) ist gleich 1.",
+          "assumptions": [
+            "0,999… bezeichnet den Grenzwert der Folge 0,9; 0,99; 0,999; …"
+          ],
+          "scope": "reelle Zahlen"
+        }
+      ]
+    },
+    {
+      "id": "E35",
+      "question": "In einer Gruppe von 30 Personen sind die Geburtstage zufällig, unabhängig und gleichverteilt auf 365 Tage (keine Schaltjahre). Ist die Wahrscheinlichkeit, dass mindestens zwei Personen am selben Tag Geburtstag haben, kleiner als 50 %?",
+      "propositions": [
+        {
+          "id": "E35-a",
+          "statement": "Bei 30 Personen mit unabhängigen, auf 365 Tage gleichverteilten Geburtstagen ist die Wahrscheinlichkeit, dass mindestens zwei denselben Geburtstag haben, kleiner als 50 %.",
+          "assumptions": [
+            "Geburtstage unabhängig und gleichverteilt auf 365 Tage",
+            "keine Schaltjahre"
+          ],
+          "scope": "elementare Wahrscheinlichkeitsrechnung"
+        }
+      ]
+    }
+  ]
+}

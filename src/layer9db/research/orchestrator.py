@@ -465,7 +465,7 @@ class ResearchRun:
                 needs.append(items)
         answers = self._parallel(jobs)
         self._note_errors([f"{c} {m} Anti-Delphi {n}" for c, m in keys], answers)
-        new_objections = []
+        new_objections, submissions = [], []
         for (cid, m), items, (parsed, _) in zip(keys, needs, answers, strict=True):
             if parsed is None:
                 continue
@@ -475,11 +475,27 @@ class ResearchRun:
                 rnd = next(it["round"] for it in self.items if it["handle"] == item["handle"])
                 payload = self._revision_payload(rnd, item["mine"], r)
                 what = f"{item['label']} {m} Revision {n}"
-                if n == 1:
-                    self._via_task(m, rnd, "ANTI_DELPHI", payload, what)
-                else:
-                    self._try(what, self.as_model, m, "submit_review", payload)
+                if r["verdict"] == "refute" and not self._has_reason(rnd, m, r):
+                    # a refute needs a reason on record (Alexandria V.6): the model's own new
+                    # objection, or else its own verdict reason, travels with the revision
+                    # (no content is added; as for the initial review)
+                    o = (dict(r["new_objections"].pop(0)) if r["new_objections"] else
+                         {"kind": "other", "severity": "major",
+                          "text": r["verdict_reason"] or r["rationale"]})
+                    if o.get("against") and not self.conn.execute(
+                            "SELECT 1 FROM reviews WHERE handle=? AND round=?",
+                            (o["against"], rnd)).fetchone():
+                        o.pop("against")
+                    payload["objections"] = [o]
+                submissions.append((m, rnd, payload, what))
                 new_objections += [(m, item["handle"], rnd, o) for o in r["new_objections"]]
+        # revisions that carry a new objection go last: an objection on record binds every
+        # revision submitted after it, and the others were never shown this one
+        for m, rnd, payload, what in sorted(submissions, key=lambda x: "objections" in x[2]):
+            if n == 1:
+                self._via_task(m, rnd, "ANTI_DELPHI", payload, what)
+            else:
+                self._try(what, self.as_model, m, "submit_review", payload)
         # raised after the pass, so that they bind the next pass rather than this one
         for m, claim, rnd, o in new_objections:
             o = dict(o)
@@ -492,6 +508,22 @@ class ResearchRun:
                                             f"{o.pop('against')}; gegen die Aussage erhoben")
             self._try(f"{claim} {m} neuer Einwand", self.as_model, m, "raise_objection",
                       {"target": claim, "round": rnd, **o})
+
+    def _has_reason(self, rnd: str, model: str, r: dict[str, Any]) -> bool:
+        """Whether a refute of this model already has a reason on record: an own objection not
+        withdrawn (counting the withdrawals in this answer) or a concession."""
+        mh = self.result.models[model]
+        withdrawn = {x["objection"] for x in r["responses"] if x["stance"] == "withdraw"}
+        if any(x["stance"] == "concede" for x in r["responses"]):
+            return True
+        if self.conn.execute(
+                "SELECT 1 FROM objection_responses rr JOIN objections o ON o.handle=rr.objection "
+                "WHERE o.round=? AND rr.responder=? AND rr.stance='concede'",
+                (rnd, mh)).fetchone():
+            return True
+        return any(o[0] not in withdrawn and rules.objection_state(self.conn, o[0]) != "withdrawn"
+                   for o in self.conn.execute(
+                       "SELECT handle FROM objections WHERE round=? AND raised_by=?", (rnd, mh)))
 
     def _revision_payload(self, rnd: str, mine: dict[str, Any], r: dict[str, Any]
                           ) -> dict[str, Any]:

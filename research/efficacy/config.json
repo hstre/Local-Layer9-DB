@@ -1,0 +1,23 @@
+{
+  "note": "Frozen configuration of the efficacy test (ADR-0008). Models chosen by the user: none from Anthropic or OpenAI, because both built the harness and the procedure. 'qwen 4.0' resolved to qwen/qwen4-max (the largest Qwen 4 model listed on OpenRouter); see the ADR. Exactly one anti-Delphi pass, so that B and C are each one revision of the same initial review.",
+  "budget_usd": 16.0,
+  "max_budget_usd": 16.0,
+  "reasoning": {
+    "effort": "low"
+  },
+  "run": {
+    "reviewers": [
+      "deepseek/deepseek-v4.1-flash",
+      "qwen/qwen4-max",
+      "google/gemini-4-neon",
+      "ibm-granite/granite-4.2-8b"
+    ],
+    "formulator": null,
+    "max_tokens_initial": 6000,
+    "max_tokens_revision": 6000,
+    "max_tokens_formulation": 2000,
+    "anti_delphi_passes": 1,
+    "max_questions_per_model": 2,
+    "parallel": 8
+  }
+}

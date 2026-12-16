@@ -18,7 +18,7 @@ from .prompts import template_of
 # For controlled-v1 and -v2 (same labels): deliberately mixed so that every part of the report
 # is exercised (agreement, change of mind after critique, persisting dissent, insufficient
 # information).
-PLAN_CONTROLLED_V1: dict[str, list[tuple[str, str]]] = {
+PLAN_CONTROLLED_V1: dict[str, list[tuple[str, ...]]] = {
     "K1-a": [("support", "support")] * 3,
     "K2-a": [("support", "refute"), ("refute", "refute"), ("refute", "refute")],
     "K3-a": [("support", "support"), ("refute", "refute"), ("refute", "refute")],
@@ -32,15 +32,20 @@ PLAN_CONTROLLED_V1: dict[str, list[tuple[str, str]]] = {
 _LABEL_RE = re.compile(r"(C-\d+) \(([^)]+)\)")
 
 
-def responder(reviewers: list[str], plan: dict[str, list[tuple[str, str]]] | None = None,
+def responder(reviewers: list[str], plan: dict[str, list[tuple[str, ...]]] | None = None,
               default: tuple[str, str] = ("support", "support")
               ) -> Callable[[str, list[dict[str, str]], str], str]:
     plan = plan or {}
 
-    def verdicts(model: str, label: str) -> tuple[str, str]:
+    def verdicts(model: str, label: str, purpose: str = "") -> tuple[str, str]:
+        """(initial, this revision). A plan row may carry three positions (initial,
+        self-revision, anti-Delphi) for the efficacy test."""
         i = reviewers.index(model) if model in reviewers else 0
         row = plan.get(label)
-        return row[i] if row and i < len(row) else default
+        pos = row[i] if row and i < len(row) else default
+        if len(pos) == 3:
+            return pos[0], pos[1] if "Selbstrevision" in purpose else pos[2]
+        return pos
 
     def answer(model: str, messages: list[dict[str, str]], purpose: str) -> str:
         prompt = messages[-1]["content"]
@@ -84,7 +89,7 @@ def responder(reviewers: list[str], plan: dict[str, list[tuple[str, str]]] | Non
         out = []
         for r in tmpl["revisions"]:
             h = r["proposition"]
-            first, final = verdicts(model, labels.get(h, h))
+            first, final = verdicts(model, labels.get(h, h), purpose)
             out.append({
                 "proposition": h, "verdict": final,
                 "rationale": f"{fam} (simuliert): nach Kreuzprüfung Urteil {final}",
@@ -93,7 +98,7 @@ def responder(reviewers: list[str], plan: dict[str, list[tuple[str, str]]] | Non
                 "examined": [{"review": e["review"],
                               "finding": "holds" if final != "refute" else "unclear",
                               "note": f"{fam} (simuliert): Schritte von {e['review']} geprüft"}
-                             for e in r["examined"]],
+                             for e in r.get("examined", [])],
                 "weaknesses_sought": [f"{fam} (simuliert): Randfälle geprüft"],
                 "counterarguments_considered": [f"{fam} (simuliert): Gegenargument erwogen"],
                 "common_failure_modes": [f"{fam} (simuliert): gemeinsame Lesart der Annahmen"],
@@ -102,8 +107,28 @@ def responder(reviewers: list[str], plan: dict[str, list[tuple[str, str]]] | Non
                 "responses": [{"objection": o["objection"],
                                "stance": "concede" if final == "refute" else "rebut",
                                "reason": f"{fam} (simuliert): Einwand nachgeprüft"}
-                              for o in r["responses"]],
+                              for o in r.get("responses", [])],
                 "new_objections": [], "uncertainties": [], "refined_statement": None})
         return json.dumps({"revisions": out, "open_questions": [], "protocol_critique": None})
 
     return answer
+
+
+def plan_efficacy(labels: list[str], reviewers: list[str]) -> dict[str, list[tuple[str, ...]]]:
+    """Synthetic verdicts (initial, self-revision, anti-Delphi) for a dry run of the efficacy
+    test. Derived from a hash of label and model only — never from the reference solutions, so
+    the dry run says nothing about any verdict; it exercises every branch of the evaluation
+    (unchanged, changed, missing-free disagreement)."""
+    import hashlib
+    vs = ("support", "refute", "insufficient_evidence")
+    plan = {}
+    for lab in labels:
+        row = []
+        for m in reviewers:
+            h = hashlib.sha256(f"{lab}|{m}".encode()).digest()
+            a = vs[h[0] % 3]
+            b = a if h[1] % 4 else vs[h[2] % 3]
+            c = a if h[3] % 3 else vs[h[4] % 3]
+            row.append((a, b, c))
+        plan[lab] = row
+    return plan

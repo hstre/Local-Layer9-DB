@@ -26,7 +26,8 @@ MAX_RETRIES = 2                 # technical errors only (HTTP 429/5xx, timeouts,
 
 FAMILY_BY_PREFIX = {"openai": "openai", "anthropic": "anthropic", "google": "google",
                     "deepseek": "deepseek", "qwen": "qwen", "mistralai": "mistral",
-                    "meta-llama": "meta", "x-ai": "xai", "moonshotai": "moonshot"}
+                    "meta-llama": "meta", "x-ai": "xai", "moonshotai": "moonshot",
+                    "ibm-granite": "ibm"}
 
 
 def family_of(model: str) -> str:
