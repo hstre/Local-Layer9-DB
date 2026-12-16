@@ -1,0 +1,42 @@
+# OpenRouter smoke test (ADR-0004 §9). Manual start only; writes nothing to the repository.
+# Runs only when the repository variable L9_PAID_APIS is 'enabled' and the secret
+# OPENROUTER_API_KEY exists. One synthetic task, one model, worst case capped in the script.
+name: openrouter-smoketest
+
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: "Model (allow-list only)"
+        type: choice
+        default: deepseek/deepseek-v4.1-flash
+        options:
+          - deepseek/deepseek-v4.1-flash
+          - openai/gpt-6-luna
+          - qwen/qwen3.8-flash
+          - google/gemini-3.5-flash-lite
+          - mistralai/mistral-large-4-0
+          - anthropic/claude-haiku-5.5
+
+permissions:
+  contents: read
+
+concurrency:
+  group: paid-api
+  cancel-in-progress: false
+
+jobs:
+  smoketest:
+    if: ${{ vars.L9_PAID_APIS == 'enabled' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: One synthetic call
+        env:
+          L9_PAID_APIS: ${{ vars.L9_PAID_APIS }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+        run: python tools/openrouter_smoketest.py --model "${{ inputs.model }}"
