@@ -1,6 +1,14 @@
 # ADR-0004 — Autonomer Forschungsbetrieb: Aufgabenverwaltung, Agentenschnittstellen, Betrieb
 
-Status: **Entwurf zur Prüfung. Nicht umgesetzt.** Datum: 2026-12-16.
+Status: **Entwurf zur Prüfung, teilweise umgesetzt.** Datum: 2026-12-16.
+
+Umsetzungsstand:
+- §3 (Aufgabenverwaltung) ist umgesetzt: `src/layer9db/tasks.py`, Operationen in `engine.py`,
+  Tests in `tests/test_tasks.py`.
+- Die CLI aus §4.2 Punkt 3 ist umgesetzt: `l9 task list|show`, `l9 op NAME JSON --actor … --via …`.
+- Ein OpenRouter-Rauchtest (§9) ist eingerichtet. Er wird nur manuell gestartet, prüft eine
+  Kostengrenze und schreibt nichts ins Journal.
+- Alles Übrige ist Entwurf.
 Auftrag: Phase B der „Zweiten Korrekturrunde“. Dieses Dokument ist eine prüfbare Architektur.
 Die produktive Anbindung externer Agenten erfolgt erst nach gesonderter Entscheidung (§11).
 Es gelten [ADR-0001](ADR-0001-review-governance.md), [ADR-0002](ADR-0002-review-corrections.md)
@@ -49,7 +57,7 @@ einreichen, Fristen überwachen, Sichten erzeugen.
 
 | Feld | Bedeutung |
 |---|---|
-| `task_id` | `T-n` (stabiles Kürzel); dazu `task_key` = Hash aus (Typ, Ziel, Zielversion, Eingabe-Hash), gegen Dubletten |
+| `task_id` | `W-n` (stabiles Kürzel; `T-` ist für Lösungsversuche vergeben); dazu `task_key` = Hash aus (Typ, Ziel, Zielversion, Eingabe-Hash, ggf. reservierte Agenten), gegen Dubletten |
 | `task_type` | siehe 3.2 |
 | `research_question` | Freitext; bei abgeleiteten Aufgaben aus Regeln erzeugt |
 | `target_claim`, `target_version` | Handle und `claim_id` zum Zeitpunkt der Erstellung |
@@ -134,9 +142,34 @@ eine Funktion des Journals, ohne dass jemand „Ablauf“ schreiben muss.
   abgelehnt; dafür gibt es eine neue Aufgabe oder bei Gutachten eine Revision. Jede Einreichung
   trägt zusätzlich eine `request_id` des Clients. So erkennt das System erneut gesendete
   Einreichungen nach einem Netzfehler.
-- **Veraltete Eingabe.** Hat sich `target_version` geändert (neue Version des Claims), wird die
-  Einreichung abgelehnt (`stale_input`). Die Aufgabe wird `superseded`, und die abgeleitete
-  Folgeaufgabe entsteht automatisch.
+- **Veraltete Eingabe.** Ist der Ziel-Claim zurückgezogen oder ersetzt (neue Version), wird die
+  Einreichung abgelehnt (`stale_input`). Die Aufgabe wird `superseded`, und eine abgeleitete
+  Folgeaufgabe entsteht automatisch, wenn die Regeln sie verlangen.
+
+### 3.6 Umgesetzte Regeln (Stand dieses Commits)
+
+- **Abgeleitete Aufgaben:**
+  - BLIND_REVIEW je fehlendem geplantem Erstgutachten, reserviert für genau diesen Gutachter,
+    Sichtbarkeit `blind`;
+  - ANTI_DELPHI je fehlender Revision;
+  - LITERATURE_SEARCH für aktive empirische Claims ohne Literatur (nicht während eines
+    Embargos);
+  - REASSESSMENT für `needs_rereview`;
+  - CONFLICT_RESOLUTION für offene Branches.
+- **Materialisierung:** Eine abgeleitete Aufgabe erhält ihr `W-n` beim ersten `task_claim` per
+  `task_key`.
+- **Keine Selbstprüfung:** Bei prüfenden Aufgabentypen werden der Urheber der Aufgabe und der
+  Urheber des Claims automatisch ausgeschlossen.
+- **Ergebnisse:** Nur die Operationen aus `tasks.RESULT_OPS` sind zulässig, nie eine
+  Governance-Operation. Bei rundenbezogenen Aufgaben muss das Ergebnis dieselbe Runde betreffen.
+  Kontrollierte Felder werden aus dem Ergebnis entfernt.
+- **Embargo:** Vorgeschlagene Aufgaben zu einem eingefrorenen Claim sind während der Blindphase
+  nur für ihren Urheber sichtbar (ADR-0003 §2).
+- **Standardwerte:** Lease 24 h, Verlängerung bis höchstens 72 h nach der Übernahme, ab
+  3 Übernahmen ohne Ergebnis Status `stalled`. Der Status meldet das nur; weitere Übernahmen
+  bleiben möglich.
+- **Noch offen:** Ausschluss bei dokumentiertem Vorkontakt (`prior_exposure`) im `task_claim`,
+  Prioritäten aus der Abhängigkeitszahl, Overdue-Meldungen nach außen (`watch`).
 
 ## 4. Agentenschnittstellen
 
@@ -305,8 +338,11 @@ Ohne diese Antworten ist jede Integration Annahme.
    Voraussetzung für `verified` und für (A).
 4. **Welche Kanäle zuerst** (§4.2)? Empfehlung: manuell mit `task_id`, dann Issues, dann CLI
    und lokal.
-5. **Kostenpflichtige APIs:** ob überhaupt, welche Anbieter, welches Budget, wer die Schlüssel
-   verwaltet.
+5. **Kostenpflichtige APIs:** entschieden.
+   - OpenRouter mit festem Prepaid-Guthaben (rund 26 US-Dollar).
+   - Schlüssel als GitHub-Secret `OPENROUTER_API_KEY`, Schalter `L9_PAID_APIS = enabled`.
+   - Der Rauchtest am 2026-12-16 hat 0,0136 US-Cent gekostet.
+   - Für spätere Workflows offen: Modellauswahl und Budget pro Lauf.
 6. **dot:** technischen Zugang klären (§6). Bis dahin keine Integration.
 7. **Vertrauliche Daten:** zweites, privates Journal ja oder nein (§8)?
 8. **Generierte Sichten:** Verzeichnis `views/` im Repository, Pages oder Artefakte (§5.1)?
@@ -315,9 +351,9 @@ Ohne diese Antworten ist jede Integration Annahme.
 
 ## 12. Vorgeschlagene Umsetzungsreihenfolge (nach Entscheidung)
 
-1. Aufgaben-Operationen und Ableitung (§3) mit Tests für Gleichzeitigkeit, Ablauf, Dubletten,
-   veraltete Eingaben und Rebuild-Gleichheit. Nur synthetisch.
-2. CLI `task …` und Aufgabenpakete über `access.py`.
+1. ~~Aufgaben-Operationen und Ableitung (§3) mit Tests für Gleichzeitigkeit, Ablauf, Dubletten,
+   veraltete Eingaben und Rebuild-Gleichheit. Nur synthetisch.~~ Erledigt.
+2. ~~CLI `task …` und Aufgabenpakete über `access.py`.~~ Erledigt.
 3. Dateisperre für `submit`.
 4. `rebuild-views` und `watch` (nur lesend bzw. meldend).
 5. Commit-Reveal und Variante A.

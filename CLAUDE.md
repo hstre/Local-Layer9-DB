@@ -50,6 +50,12 @@ MIVP 2.1.
   questions, hypotheses, doubts, alternatives, contradictions, and reopen questions. Origin never
   decides admissibility or evaluation; no fixed roles. Administrative rights and independent-
   review requirements stay; no self-review yields independent confirmation.
+- **Tasks are logistics, not knowledge (ADR-0004 §3).** Task state (open/claimed/done/expired/
+  stalled/superseded) is derived from `task_events` and *journal* time, never a wall clock. A
+  task result is an ordinary proposal op run inside `task_submit` (allow-list
+  `tasks.RESULT_OPS`, never a governance op). Checking tasks exclude the authors of the task and
+  of the claim. Paid model APIs run only via manually started workflows gated on
+  `vars.L9_PAID_APIS == 'enabled'` with a cost cap; never call a model from the engine.
 - **Rules, not estimates.** lit_status, support counts, contest/branch effects are rule-derived.
   No LLM call belongs in the engine.
 - **Honest MIVP.** Hosted chat models get at most `declared` identity; never label it attested.
