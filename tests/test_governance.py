@@ -16,15 +16,18 @@ def test_llm_mediated_claim_is_only_proposed(w):
 
 
 def test_status_fields_from_llm_are_stripped_and_journalled(w):
-    r = w.claim("sealed by fiat", via=[w.claude], state="active", policy_state="sealed")
-    assert r.stripped == ["policy_state", "state"]
+    r = w.claim("validated by fiat", via=[w.claude], state="active",
+                epistemic_status="validated", flags=4095)
+    assert r.stripped == ["epistemic_status", "flags", "state"]
     view = query.get(w.db.conn, r.handle)
-    assert (view["state"], view["policy_state"]) == ("proposed", "pending")
+    assert (view["state"], view["epistemic_status"], view["flags"]) == (
+        "proposed", "unchecked", [])
     last = list(w.db.journal.records())[-1]
-    assert last["stripped"] == ["policy_state", "state"]
+    assert last["stripped"] == ["epistemic_status", "flags", "state"]
 
 
-@pytest.mark.parametrize("op", ["accept", "validate", "seal", "deprecate", "flag"])
+@pytest.mark.parametrize("op", ["accept", "deprecate", "open_review", "release",
+                                "record_external_confirmation", "amend_source", "set_ruleset"])
 def test_llm_cannot_govern(w, op):
     c = w.claim("x").handle
     with pytest.raises(OpError, match="forbidden"):
@@ -64,3 +67,10 @@ def test_reject_only_applies_to_proposals(w):
     c = w.claim("human claim").handle
     with pytest.raises(OpError, match="use deprecate"):
         w.op("reject", {"target": c, "reason": "r"})
+
+
+@pytest.mark.parametrize("op", ["validate", "seal", "flag", "unflag"])
+def test_status_setting_ops_no_longer_exist(w, op):
+    c = w.claim("x").handle
+    with pytest.raises(OpError, match="unknown_op"):
+        w.op(op, {"target": c})

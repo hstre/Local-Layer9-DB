@@ -24,7 +24,7 @@ def test_lit_status_derivation(w):
     w.op("challenge", {"target": c, "against": s2, "reason": "B finds not-p"})
     view = query.get(w.db.conn, c)
     assert view["lit_status"] == "contested"
-    assert view["policy_state"] == "contested"
+    assert view["epistemic_status"] == "contested"
 
 
 def test_evidential_and_social_support_are_counted_apart(w):

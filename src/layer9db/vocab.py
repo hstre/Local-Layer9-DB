@@ -48,21 +48,96 @@ FORBIDDEN_PREDICATES: dict[str, frozenset[str]] = {
     "SPECULATIVE": frozenset({"CAUSES", "STRONGLY_SUPPORTS"}),
 }
 
-# ── States (Layer-9 paper §12, two separate axes) ────────────────────────────────────────────
+# ── States: four separate axes (ADR-0001 §2) ────────────────────────────────────────────────
 
+# Lifecycle (Layer-9 paper §12), administrative.
 STATES = ("proposed", "active", "deprecated", "superseded")
-POLICY_STATES = ("pending", "validated", "flagged", "contested", "sealed")
 
-# Mapping to Alexandria protocol status classes (Section X.8).
+# Epistemic status: DERIVED by the rule set, never set by anyone (ADR-0001 §5.2).
+EPISTEMIC_STATUSES = (
+    "unchecked",
+    "in_review",
+    "provisionally_supported",
+    "cross_model_checked",
+    "validated",
+    "contested",
+    "refuted",
+    "superseded",
+    "open_insufficient_evidence",
+    "needs_rereview",
+    "withdrawn",
+)
+
+# Mapping to Alexandria protocol status classes (ADR-0001 §5.3). SEALED is never issued.
 ALEXANDRIA_STATUS = {
-    "pending": "UNVALIDATED",
     "validated": "VALIDATED",
-    "sealed": "SEALED",
-    "flagged": "FORMAL_ERROR",
     "contested": "STABLE_AMBIGUITY",
-}
+    "refuted": "DEPRECATED",
+    "superseded": "DEPRECATED",
+    "withdrawn": "DEPRECATED",
+}  # everything else → UNVALIDATED
+
+RELEASE_STATES = ("none", "internal", "publication")
 
 LINK_STATES = ("proposed", "active", "retired")
+
+# ── Review procedure (ADR-0001 §3–§5) ────────────────────────────────────────────────────────
+
+ROUND_PHASES = ("blind", "anti_delphi", "closed")
+REVIEW_STAGES = ("initial", "revision")
+VERDICTS = ("support", "refute", "undecided", "insufficient_evidence")
+DERIVATION_KINDS = ("own", "adopted", "none")
+INDEPENDENCE = ("enforced", "declared", "contaminated")
+OBJECTION_KINDS = (
+    "counterexample",
+    "logical_gap",
+    "evidence_gap",
+    "scope",
+    "formal_error",
+    "extraction",
+    "shared_dependency",
+    "external_rejection",
+    "other",
+)
+SEVERITIES = ("minor", "major", "critical")
+STANCES = ("rebut", "concede", "withdraw")
+
+# Assurance flags (bit positions are permanent; append only).
+FLAGS = (
+    "LLM_REVIEWED",
+    "MULTI_FAMILY_REVIEWED",
+    "BLIND_REVIEW_COMPLETED",
+    "ANTI_DELPHI_COMPLETED",
+    "INDEPENDENT_DERIVATION",
+    "COMPUTATION_REPRODUCED",
+    "HUMAN_REVIEWED",
+    "PEER_REVIEWED_SOURCE",
+    "EXTERNAL_EXPERT_CONFIRMED",
+    "EXPERIMENTALLY_SUPPORTED",
+    "OPEN_OBJECTION",
+    "SHARED_DEPENDENCY",
+    "EXTRACTION_VERIFIED",
+)
+FLAG_BIT = {name: 1 << i for i, name in enumerate(FLAGS)}
+# "procedure completed" vs "result" (ADR-0001 §5.1): procedure flags say nothing about the verdict.
+PROCEDURE_FLAGS = frozenset(
+    {
+        "LLM_REVIEWED",
+        "MULTI_FAMILY_REVIEWED",
+        "BLIND_REVIEW_COMPLETED",
+        "ANTI_DELPHI_COMPLETED",
+        "HUMAN_REVIEWED",
+        "EXTRACTION_VERIFIED",
+    }
+)
+
+# Model families (ADR-0001 §4). Free-form families are allowed; these are the known ones.
+KNOWN_FAMILIES = ("openai", "anthropic", "google")
+
+PUBLICATION_STATUSES = ("peer_reviewed", "preprint", "published", "retracted", "unknown")
+EVIDENCE_KINDS = ("textual", "experimental", "computational", "observational")
+AMENDMENT_KINDS = ("erratum", "correction", "retraction", "new_version")
+ATTEMPT_RESULTS = ("success", "failure", "partial", "inconclusive")
 
 # ── Node types and spaces (Joni layer9_v2 §3) ────────────────────────────────────────────────
 
@@ -75,6 +150,7 @@ NODE_PREFIX = {
     "entity": "N",
     "question": "Q",
     "method": "M",
+    "attempt": "T",
     "branch": "B",
 }
 PREFIX_TYPE = {v: k for k, v in NODE_PREFIX.items()}
@@ -117,8 +193,9 @@ RELATIONS: dict[str, tuple[frozenset[str], frozenset[str]]] = {
     "MOTIVATES": (_CLAIM, frozenset({"question"})),
     "TESTS": (frozenset({"method"}), _CLAIM | frozenset({"question"})),
     "BLOCKS": (frozenset({"question"}), frozenset({"question"})),
-    "USES_METHOD": (_CLAIM | frozenset({"question"}), frozenset({"method"})),
+    "USES_METHOD": (_CLAIM | frozenset({"question", "attempt"}), frozenset({"method"})),
     "DEPENDS_ON": (_CLAIM, frozenset({"assumption"})),
+    "ATTEMPTS": (frozenset({"attempt"}), _CLAIM | frozenset({"question"})),
     "ABOUT": (_CLAIM | frozenset({"question"}), _ONTO),
     # ontological (Annex F.5)
     "INSTANCE_OF": (frozenset({"entity"}), frozenset({"concept"})),
@@ -139,6 +216,9 @@ CONTROLLED_FIELDS = frozenset(
     {
         "state",
         "policy_state",
+        "epistemic_status",
+        "flags",
+        "release_state",
         "status",
         "lit_status",
         "support_evidential",
@@ -154,5 +234,12 @@ CONTROLLED_FIELDS = frozenset(
         "created_at",
         "validated",
         "sealed",
+        # review provenance can never be self-declared (ADR-0001 §5.1, test case 10)
+        "reviewer",
+        "reviewer_kind",
+        "human_reviewed",
+        "external_expert",
+        "independence",
+        "body_hash",
     }
 )

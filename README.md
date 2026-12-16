@@ -10,17 +10,23 @@ Alexandria Protocol v2.2, MIVP 2.1. Der Entwurf steht in [`ARCHITECTURE.md`](ARC
 ## Stand
 
 **Phase 1 (Kern) ist fertig**: Journal, Identität, Prüfregeln, EPC-Grenze, Lese-Abfragen, Tests.
-Die Arbeits-CLI mit Kontextpaket und Intake (Phase 2) und der MCP-Server (Phase 3) fehlen noch.
+**ADR-0001 (epistemische Governance) ist umgesetzt**: Blindgutachten, Anti-Delphi-Phase,
+Modellfamilien und Herleitungslinien, Prüfmerkmale als Bitmaske, abgeleiteter Status,
+Quellen/Extraktion/Errata, Lösungsversuche, Kennzahlen. Getestet mit synthetischen Daten
+([`docs/ADR-0001-review-governance.md`](docs/ADR-0001-review-governance.md)).
+Es fehlen noch: Arbeits-CLI mit Kontextpaket und Intake (Phase 2), die signierte GitHub Action
+für Variante A, MCP-Server (Phase 3).
 
 ## Prinzip
 
 - `data/journal/ops.jsonl` ist die **Quelle der Wahrheit**: append-only und hash-verkettet. Es
   liegt in Git.
 - `data/.cache/layer9.sqlite` ist nur ein Cache und wird bei Bedarf aus dem Journal neu gebaut.
-- Geschrieben wird nur über Operationen (`Layer9.submit`). LLM-vermittelte Operationen landen
-  als `proposed`. Annehmen, validieren, versiegeln und verwerfen kann nur ein Mensch.
-- Die DB stellt keine Wahrheit fest. `validated`/`sealed` sind Prüfstatus, keine
-  Wahrheitswerte.
+- Geschrieben wird nur über Operationen (`Layer9.submit`). LLM-vermittelte Inhalte landen als
+  `proposed`. Annehmen, verwerfen, Prüfrunden verwalten und freigeben kann nur ein Mensch.
+- Der epistemische Status wird **abgeleitet**, nie gesetzt: aus Gutachten (Mensch oder LLM),
+  Einwänden, Belegen und Regelwerk. `validated` heißt „Verfahren nach Regelwerk bestanden“,
+  nicht „wahr“. Eine Freigabe ist nie eine Prüfung.
 
 ## Benutzung (Python, Phase 1)
 
@@ -30,17 +36,23 @@ from layer9db import Layer9, query
 db = Layer9("data")
 me = db.submit("register_identity", {"kind": "human", "label": "hstre"}, actor=None).handle
 claude = db.submit("register_identity", {"kind": "llm", "label": "claude @ claude.ai",
-                   "model_family": "anthropic-claude", "declared_model": "claude-opus-5-5"},
+                   "model_family": "anthropic", "declared_model": "claude-opus-5-5"},
                    actor=me).handle
 
 a = db.submit("create", {"type": "assumption", "statement": "…"}, actor=me).handle
 c = db.submit("claim", {"statement": "…", "category": "MODEL", "modality": "hypothesis",
                         "assumptions": [a]}, actor=me).handle
 query.get(db.conn, c)          # ClaimNode mit lit_status, Support-Zählung, Provenienz
-query.open_items(db.conn)      # Vorschläge, Konflikte, Branches, Einwände, Literaturlücken
+query.open_items(db.conn)      # Vorschläge, Konflikte, Runden, Einwände, Literaturlücken
+
+# Begutachtung (ADR-0001): Runde öffnen, Blindgutachten, Offenlegung, Revision, Abschluss
+r = db.submit("open_review", {"target": c}, actor=me).handle
+# … submit_review je Gutachter (LLM über via=[I-n]), advance_review → anti_delphi → closed
 ```
 
-CLI (vorläufig): `l9 verify | rebuild | get C-1 | search "…" | open`.
+CLI (vorläufig): `l9 verify | rebuild | get C-1 | search "…" | open | metrics` und
+`l9 view blind R-1 | antidelphi R-1 --reader I-2 | objections [C-1] | deps C-1 | report C-1`
+(Markdown für die iPad-Ansicht).
 
 ## Entwicklung
 

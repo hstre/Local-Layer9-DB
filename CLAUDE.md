@@ -11,13 +11,20 @@ MIVP 2.1.
 
 ## Boundaries — keep them
 
-- **The DB never decides truth.** `validated`/`sealed` are governed review states.
+- **The DB never decides truth.** `epistemic_status` and `flags` are *derived* by
+  `rules.derive` from recorded reviews, objections, evidence and lifecycle (ADR-0001). No
+  operation sets them; `validated` means "procedure passed", not "true".
 - **Only `Layer9.submit` writes.** Never write to SQLite directly; never edit `ops.jsonl`.
-  The cache must stay a deterministic function of the journal (`_apply` runs for live writes and
-  for rebuilds alike).
-- **LLMs propose, humans govern.** Any identity chain containing an LLM or tool yields
-  `proposed` objects; governance ops (`policy.GOVERNANCE_OPS`) require a human-only chain. Do not
-  add a path by which an LLM accepts, validates, seals, merges or deprecates.
+  The cache must stay a deterministic function of the journal (`_apply` + `_recompute` run for
+  live writes and for rebuilds alike).
+- **Four separate levels** (ADR-0001 §2): administrative authority (human-only chain:
+  `policy.GOVERNANCE_OPS`), scientific review (any identity: `submit_review`, objections),
+  derived epistemic status, release. A release is never a review. LLMs review, they never
+  administer; review provenance (`reviewer`, `reviewer_kind`, family, independence) comes from the
+  identity chain only and is never taken from a payload. No LLM may certify a human or external
+  review.
+- **Blindness and dissent:** initial reviews are immutable and blind; the anti-Delphi phase is
+  never skipped; refutes need a reason; no majority rule; dissent stays stored.
 - **Rules, not estimates.** lit_status, support counts, contest/branch effects are rule-derived.
   No LLM call belongs in the engine.
 - **Honest MIVP.** Hosted chat models get at most `declared` identity; never label it attested.

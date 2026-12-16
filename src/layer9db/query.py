@@ -133,10 +133,24 @@ def get(conn: sqlite3.Connection, handle: str) -> dict[str, Any] | None:
                 "half_life": row["half_life"],
                 "impact": row["impact"],
                 "genesis_claim": bool(row["genesis"]),
-                "policy_state": row["policy_state"],
-                "alexandria_status": vocab.ALEXANDRIA_STATUS[row["policy_state"]]
-                if row["state"] == "active" or row["state"] == "proposed"
-                else "DEPRECATED",
+                "epistemic_status": row["epistemic_status"],
+                "alexandria_status": vocab.ALEXANDRIA_STATUS.get(
+                    row["epistemic_status"], "UNVALIDATED"),
+                "flags": _flag_names(row["flags"] or 0),
+                "flags_mask": row["flags"] or 0,
+                **_status_detail(row),
+                "release_state": row["release_state"],
+                "releases": [
+                    dict(r) for r in conn.execute(
+                        "SELECT level, status_at_release, override_reason, actor, auth, seq "
+                        "FROM releases WHERE claim=? ORDER BY seq", (handle,))
+                ],
+                "review_rounds": [
+                    {"round": r["handle"], "phase": r["phase"], "ruleset": r["ruleset"]}
+                    for r in conn.execute(
+                        "SELECT * FROM rounds WHERE claim=? ORDER BY created_seq", (handle,))
+                ],
+                "objections": objections(conn, handle),
                 "branch_parent": row["branch_parent"],
                 "branch_depth": row["branch_depth"],
                 "assumptions": [
@@ -155,12 +169,44 @@ def get(conn: sqlite3.Connection, handle: str) -> dict[str, Any] | None:
     out["links"] = links_of(conn, handle)
     out["provenance"] = provenance(conn, handle)
     out["annotations"] = [
-        {"handle": r["handle"], "kind": r["kind"], "text": r["text"], "open": bool(r["open"]),
-         "answers": r["answers"]}
+        {"handle": r["handle"], "kind": r["kind"], "text": r["text"]}
         for r in conn.execute(
             "SELECT * FROM annotations WHERE target=? ORDER BY seq", (handle,)
         )
     ]
+    return out
+
+
+def _flag_names(mask: int) -> list[str]:
+    return [n for n in vocab.FLAGS if mask & vocab.FLAG_BIT[n]]
+
+
+def _status_detail(row: sqlite3.Row) -> dict[str, Any]:
+    st = json.loads(row["status_json"] or "{}")
+    return {"flag_evidence": st.get("flags", {}), "status_reasons": st.get("reasons", [])}
+
+
+def objections(conn: sqlite3.Connection, claim: str) -> list[dict[str, Any]]:
+    from .rules import objection_state
+
+    return [
+        {"handle": o["handle"], "kind": o["kind"], "severity": o["severity"],
+         "raised_by": o["raised_by"], "round": o["round"], "stage": o["stage"],
+         "text": o["text"], "state": objection_state(conn, o["handle"])}
+        for o in conn.execute("SELECT * FROM objections WHERE claim=? ORDER BY seq", (claim,))
+    ]
+
+
+def dead_ends(conn: sqlite3.Connection, target: str) -> list[dict[str, Any]]:
+    """Failed or inconclusive attempts on a hypothesis/question: reusable negative results."""
+    out = []
+    for r in conn.execute(
+        "SELECT n.* FROM nodes n JOIN links l ON l.src=n.handle AND l.rel='ATTEMPTS' "
+        "WHERE l.dst=? AND n.type='attempt' ORDER BY n.created_seq", (target,)
+    ):
+        d = json.loads(r["data_json"])
+        if d["result"] in ("failure", "inconclusive", "partial"):
+            out.append({"handle": r["handle"], "description": r["text"], **d})
     return out
 
 
@@ -179,7 +225,9 @@ def search(conn: sqlite3.Connection, query: str, *, limit: int = 20) -> list[str
 
 
 def open_items(conn: sqlite3.Connection) -> dict[str, list[str]]:
-    """What needs attention: proposals, conflicts, branches, challenges, literature gaps."""
+    """What needs attention: proposals, conflicts, rounds, objections, literature gaps."""
+    from .rules import objection_state as _objection_state
+
     def handles(sql: str, *args: Any) -> list[str]:
         return [r[0] for r in conn.execute(sql, args)]
 
@@ -207,17 +255,28 @@ def open_items(conn: sqlite3.Connection) -> dict[str, list[str]]:
             "UNION ALL SELECT handle FROM links WHERE state='proposed'"
         ),
         "contested": handles(
-            "SELECT handle FROM nodes WHERE type='claim' AND policy_state='contested' "
-            "AND state='active'"
+            "SELECT handle FROM nodes WHERE type='claim' AND epistemic_status='contested' "
+            "ORDER BY created_seq"
         ),
-        "flagged": handles("SELECT handle FROM nodes WHERE policy_state='flagged'"),
+        "needs_rereview": handles(
+            "SELECT handle FROM nodes WHERE type='claim' AND epistemic_status='needs_rereview' "
+            "ORDER BY created_seq"
+        ),
+        "open_rounds": handles(
+            "SELECT handle FROM rounds WHERE phase!='closed' ORDER BY created_seq"
+        ),
+        "open_objections": [
+            o for o in handles("SELECT handle FROM objections ORDER BY seq")
+            if _objection_state(conn, o) == "open"
+        ],
+        "shared_dependency": handles(
+            "SELECT handle FROM nodes WHERE type='claim' AND (flags & ?) != 0 "
+            "ORDER BY created_seq", vocab.FLAG_BIT["SHARED_DEPENDENCY"]
+        ),
         "open_branches": handles("SELECT handle FROM branches WHERE status='OPEN'"),
-        "open_challenges": handles(
-            "SELECT handle FROM annotations WHERE kind='challenge' AND open=1"
-        ),
-        "pending_validation": handles(
+        "unchecked": handles(
             "SELECT handle FROM nodes WHERE type='claim' AND state='active' "
-            "AND policy_state='pending'"
+            "AND epistemic_status='unchecked' ORDER BY created_seq"
         ),
         "literature_gaps": gaps,
     }

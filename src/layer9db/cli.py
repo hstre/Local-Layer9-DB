@@ -1,4 +1,4 @@
-"""Minimal command line (Phase 1): verify, rebuild, get, search, open.
+"""Minimal command line: verify, rebuild, get, search, open, view, metrics.
 
 The full working CLI (claim, link, pack, intake, review, gaps, due) is Phase 2.
 The data root is ``$L9_HOME`` or ``./data``.
@@ -12,7 +12,7 @@ import os
 import sys
 from pathlib import Path
 
-from . import query
+from . import metrics, packets, query
 from .engine import Layer9
 from .journal import JournalError
 
@@ -31,7 +31,13 @@ def main(argv: list[str] | None = None) -> int:
     g.add_argument("handle")
     s = sub.add_parser("search", help="full-text search")
     s.add_argument("query")
-    sub.add_parser("open", help="open items: proposals, conflicts, branches, gaps")
+    sub.add_parser("open", help="open items: proposals, conflicts, rounds, objections, gaps")
+    v = sub.add_parser("view", help="Markdown views (ADR-0001): blind | antidelphi | "
+                                    "objections | deps | report")
+    v.add_argument("kind", choices=["blind", "antidelphi", "objections", "deps", "report"])
+    v.add_argument("handle", nargs="?")
+    v.add_argument("--reader", help="identity reading the anti-Delphi packet (duty list)")
+    sub.add_parser("metrics", help="research metrics; error rates only against a reference")
     args = ap.parse_args(argv)
 
     try:
@@ -57,6 +63,31 @@ def main(argv: list[str] | None = None) -> int:
                 print(h, query.get(db.conn, h)["text"])
         elif args.cmd == "open":
             print(json.dumps(query.open_items(db.conn), indent=2))
+        elif args.cmd == "view":
+            if args.kind != "objections" and not args.handle:
+                print(f"view {args.kind} needs a handle", file=sys.stderr)
+                return 1
+            render = {
+                "blind": lambda: packets.blind_packet_md(db.conn, args.handle),
+                "antidelphi": lambda: packets.anti_delphi_md(db.conn, args.handle,
+                                                             reader=args.reader),
+                "objections": lambda: packets.objections_md(db.conn, args.handle),
+                "deps": lambda: packets.dependencies_md(db.conn, args.handle),
+                "report": lambda: packets.validation_report_md(db.conn, args.handle),
+            }[args.kind]
+            try:
+                print(render(), end="")
+            except packets.BlindViolation as exc:
+                print(f"blind: {exc}", file=sys.stderr)
+                return 3
+        elif args.cmd == "metrics":
+            out = {
+                "verdict_changes": metrics.verdict_changes(db.conn),
+                "objection_outcomes": metrics.objection_outcomes(db.conn),
+                "contributions": metrics.contributions(db.conn),
+                "error_rate": metrics.error_rate(db.conn),
+            }
+            print(json.dumps(out, ensure_ascii=False, indent=2))
     except JournalError as exc:
         print(f"journal error: {exc}", file=sys.stderr)
         return 2

@@ -1,6 +1,7 @@
 # Local Layer-9 DB — Architekturentwurf (v0.2, Entwurf zur Abstimmung)
 
-> Status: **Phase 1 umgesetzt** (siehe README), Phasen 2–6 offen. v0.2 arbeitet das Working Paper *„Layer 9 — The Missing
+> Status: **Phase 1 und ADR-0001 (Begutachtung) umgesetzt** (siehe README), Phasen 2–6 offen.
+> Wo dieses Dokument und [ADR-0001](docs/ADR-0001-review-governance.md) abweichen, gilt das ADR. v0.2 arbeitet das Working Paper *„Layer 9 — The Missing
 > Top Layer of the Internet“* (SSRN 6694758) ein. Offene Punkte sind mit **[OFFEN]** markiert und
 > in §12 gesammelt.
 
@@ -107,13 +108,15 @@ category                 EMPIRICAL | NORMATIVE | MODEL | SPECULATIVE
 modality                 hypothesis | suggestion | evidence | established
 subject / predicate / object   optional; predicate aus Annex F (MENTIONS … CAUSES)
 scope                    {…}
-assumptions[]            → assumption-Knoten (leer ⇒ policy_state bleibt pending)
+assumptions[]            → assumption-Knoten (leer ⇒ nie validiert)
 uncertainty              {sigma, ci, n, type}, Pflicht nur nach Regel H.2.4
 domain_context           z. B. mathematical | physical | conceptual …   (Paper §10.14)
 
-# Zustand (Paper §12, zwei getrennte Achsen)
-state                    proposed | active | deprecated | superseded
-policy_state             pending | validated | flagged | contested | sealed
+# Zustand (ADR-0001 §2: vier getrennte Ebenen)
+state                    proposed | active | deprecated | superseded   (Lebenszyklus, Mensch)
+epistemic_status         abgeleitet nach Regelwerk rs-N, nie gesetzt (ADR-0001 §5.2)
+flags                    Bitmaske der Prüfmerkmale, abgeleitet, je Bit mit Belegen (§5.1)
+release_state            none | internal | publication   (administrativ, keine Prüfung)
 
 # Zeit (PES)
 half_life                z. B. "∞" (bewiesen), "180d", "undefined" (Vermutung)
@@ -130,9 +133,9 @@ support_social           Anzahl support-Operationen ohne Beleg
 lit_status               none | mentioned | supported | contested | contradicted
 ```
 
-**Abbildung auf Alexandria-Status:** pending = UNVALIDATED, validated = VALIDATED,
-sealed = SEALED, flagged = FORMAL_ERROR, contested = STABLE_AMBIGUITY.
-`state=deprecated` entspricht DEPRECATED. Damit bleibt das Modell mit beiden Papieren kompatibel.
+**Abbildung auf Alexandria-Status** (ADR-0001 §5.3): `validated` → VALIDATED, `contested` →
+STABLE_AMBIGUITY, `refuted`/`superseded`/`withdrawn` → DEPRECATED, sonst UNVALIDATED. SEALED
+wird nicht vergeben. FORMAL_ERROR wird beim Schreiben abgewiesen statt gespeichert.
 
 ### 4.3 Links (geschlossenes Vokabular)
 
@@ -166,8 +169,10 @@ journalisiert:
 | `merge` | MODIFY | Branches zusammenführen, nur Mensch (EPC-Merge-Autorität) |
 | `deprecate` | DEPRECATE | mit Begründung und Ersatzverweis, nichts wird gelöscht |
 | `annotate` | ANNOTATE | Kommentar ohne strukturelle Wirkung |
-| `validate` / `seal` | JUDGE | Policy-Status setzen, nur Mensch und nur über die Policy (§6) |
-| `release` | — | entfällt lokal (Einzelnutzer, Commons-by-default) |
+| `submit_review`, `raise_objection`, `respond_objection`, `check_extraction` | JUDGE-Eingaben | Gutachten und Einwände; der Status folgt daraus per Regel (ADR-0001) |
+| `open_review`, `advance_review` | — | Prüfrunde verwalten (Mensch) |
+| `release` | — | administrative Freigabe, nie eine Prüfung (ADR-0001 §2) |
+| `record_attempt` | ADD | Lösungsversuch `T-n`, ändert den Status der Hypothese nie |
 
 Felder jeder Operation: `op_id, prev_hash, op_hash, op, target, payload, timestamp,
 actor, role, identity_chain[], session_ref, signature?`.
@@ -214,8 +219,9 @@ Das LLM liefert am Ende einen oder mehrere Blöcke:
 ```
 ````
 `l9 intake <datei>` validiert gegen Schema, Relationsmatrix und EPC. Alles landet als
-`state=proposed`. Fehlerhaftes wird gemeldet und nie still verworfen. Felder wie `policy_state`,
-`state: active` oder `sealed` in LLM-Vorschlägen werden **gestrippt und protokolliert**.
+`state=proposed`. Fehlerhaftes wird gemeldet und nie still verworfen. Felder wie
+`epistemic_status`, `flags`, `state: active`, `reviewer_kind` oder `human_reviewed` werden
+**gestrippt und protokolliert**.
 Danach sichtet ein Mensch mit `l9 review` (annehmen, ablehnen, ändern).
 
 Duplikaterkennung beim Intake: gleiche `claim_id` ⇒ wird als `support` (co-assertion) auf den
@@ -227,18 +233,17 @@ Vorschlag wird mit „mögliches Duplikat von C-42“ markiert. Die Entscheidung
 Lokaler stdio-Server für Claude Desktop / Claude Code:
 `search`, `get`, `neighborhood`, `context_pack`, `open_items` (Konflikte, Lücken, Wiedervorlagen,
 offene Fragen), `history` (Provenienz eines Claims) zum Lesen; `propose` (nur Intake-Format,
-nur `proposed`) zum Schreiben. **Kein** validate/seal/merge-Tool.
+nur `proposed`) sowie Gutachten über das Blindpaket. **Kein** Tool, das einen Status setzt.
 
 ## 6. EPC — Regeln (konfigurierbar, `policy.toml`)
 
-- **Rechte:** LLM-Identitäten dürfen `claim`, `support`, `challenge`, `fork`, `refine`, `annotate`
-  vorschlagen. `validate`, `seal`, `merge`, `deprecate` darf nur `kind=human`.
-- **validated** erfordert: Annahmen vorhanden, Unsicherheit wo Pflicht, Relationsmatrix sauber,
-  kein offener harter Widerspruch.
-- **sealed** erfordert zusätzlich (Alexandria D.1–D.4, D.6): keine offenen HIGH-Konflikte,
-  Quellenrückverfolgbarkeit, intakte Lineage. Außerdem gilt die **Diversitätsregel** (Paper §10.18):
-  Bei `impact=high` muss die Prüfspur von mindestens zwei verschiedenen Modellfamilien stammen
-  (verschiedene MH bzw. deklarierte Modellfamilie). Sonst bleibt der Claim `validated`.
+- **Rechte:** Jede Identität darf Inhalte vorschlagen und begutachten. Verwaltungsakte
+  (`accept`, `reject`, `deprecate`, Prüfrunden, Freigabe, Quellenkorrekturen, Regelwerke,
+  externe Bestätigungen) brauchen eine Kette nur aus Menschen.
+- **Status:** wird nach ADR-0001 aus Gutachten, Einwänden, Belegen und Lebenszyklus abgeleitet
+  (Regelwerk `rs-1`, versioniert). Es gibt keine Operation, die `validated` setzt.
+- **Diversität** (Paper §10.18) zählt über Gutachten: ≥ 2 Familien **und** ≥ 2 unabhängige
+  Herleitungslinien. Eine gemeinsame Einzelquelle aller Gutachten blockiert (ADR-0001 §4).
 - **Fork statt Revision**, wenn sich Kategorie, Scope oder Prädikatstärke ändert.
 - **Branch-Begrenzung:** D_max = 7. Darüber `BRANCH_DEPTH_EXCEEDED` mit Adjudikationsanfrage.
   Dispute-Cluster ab mehr als 12 Branches eines Claims.
@@ -251,7 +256,7 @@ Tabelle `identities`:
 identity_id   I-4
 kind          human | llm | tool
 label         "claude-opus-5-5 @ claude.ai", "hstre"
-model_family  z. B. anthropic-claude, openai-gpt, local-llama   (für die Diversitätsregel)
+model_family  openai | anthropic | google | …   (Familie, nicht Instanz; ADR-0001 §4)
 mh, ph, rh, cih   hex (MIVP §3), soweit bestimmbar
 verification  unverified | declared | soft | strong
 pubkey        optional (Ed25519)
@@ -320,6 +325,9 @@ Nach Phase 1–2 ist die DB im Alltag nutzbar.
 
 ## 11a. Umsetzungsnotizen Phase 1 (Abweichungen und Präzisierungen)
 
+> Teilweise überholt durch ADR-0001: `validate`, `seal`, `flag`, `unflag` und `policy_state`
+> sind entfallen; `challenge` ohne `against` erzeugt einen Einwand `O-n` statt einer Annotation.
+
 - **Operationen im Code:** `claim, create, link, support, challenge, fork, refine, annotate`
   (Vorschläge) sowie `register_identity, accept, reject, deprecate, unlink, validate, seal, flag,
   unflag, resolve_branch` (nur Mensch). `merge` ist als `resolve_branch outcome=MERGED kept=…`
@@ -343,4 +351,5 @@ Nach Phase 1–2 ist die DB im Alltag nutzbar.
 1. **Klein-Flaschen-Modell:** Worum geht es inhaltlich, und wo liegen die bisherigen Claims?
 2. **Arbeitsumgebung:** Claude Desktop/Code (dann MCP) oder claude.ai Browser/Handy (dann
    Kontextpaket + Intake per Copy-Paste) oder beides/andere LLMs?
-3. **Statushoheit:** Nur du setzt `validated`/`sealed`/`merge`/`deprecate`, LLMs nur Vorschläge?
+3. ~~**Statushoheit**~~ entschieden in ADR-0001: Status wird abgeleitet, Verwaltung bleibt beim
+   Menschen (Variante A, Authentisierung derzeit `declared`).

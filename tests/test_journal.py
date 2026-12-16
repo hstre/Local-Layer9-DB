@@ -90,3 +90,40 @@ def test_timestamps_must_be_monotonic(tmp_path):
     with pytest.raises(OpError, match="precedes"):
         db.submit("create", {"type": "assumption", "statement": "x"}, actor="I-1")
     db.close()
+
+
+# ── 12: deterministic rebuild with the review procedure ────────────────────────────────────
+
+def _governance_tables(db) -> dict:
+    out = {}
+    for t, key in (("nodes", "handle"), ("rounds", "handle"), ("reviews", "handle"),
+                   ("objections", "handle"), ("objection_responses", "id"),
+                   ("assurance_events", "id"), ("releases", "id"), ("review_basis", "review"),
+                   ("status_history", "id"), ("rulesets", "version")):
+        out[t] = [dict(r) for r in db.conn.execute(f"SELECT * FROM {t} ORDER BY {key}, rowid")]
+    return out
+
+
+def test_rebuild_reproduces_flags_and_status(w):
+    from .conftest import run_round
+
+    a = w.assumption("synthetic premise")
+    c = w.claim("rebuild target", assumptions=[a]).handle
+    d = w.claim("derived", assumptions=[a]).handle
+    w.op("link", {"src": d, "rel": "DERIVED_FROM", "dst": c})
+    s = w.op("create", {"type": "source", "title": "S", "kind": "paper",
+                        "publication_status": "peer_reviewed"}).handle
+    w.op("support", {"target": c, "evidence": s})
+    run_round(w, c, {w.claude: {"basis": [s]}, w.gpt: {}, w.expert: {}})
+    w.op("release", {"target": c, "level": "publication"})
+    w.op("raise_objection", {"target": d, "kind": "logical_gap", "severity": "minor",
+                             "text": "step unclear"}, via=[w.gemini])
+    w.op("record_external_confirmation", {"target": c, "verdict": "confirm",
+                                          "expert": "synthetic expert", "evidence": "letter"})
+    w.op("deprecate", {"target": a, "reason": "synthetic: premise dropped"})
+    before = _governance_tables(w.db)
+    assert w.status(c) == "needs_rereview"
+    assert w.status(d) == "needs_rereview"
+    w.db.rebuild()
+    assert _governance_tables(w.db) == before
+    w.db.verify()

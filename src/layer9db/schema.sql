@@ -23,6 +23,7 @@ CREATE TABLE identities (
     verification  TEXT NOT NULL,
     mh TEXT, ph TEXT, rh TEXT, cih TEXT,
     pubkey        TEXT,
+    data_json     TEXT NOT NULL DEFAULT '{}',   -- e.g. {"harness": true} for isolating tools
     created_seq   INTEGER NOT NULL
 );
 
@@ -33,7 +34,11 @@ CREATE TABLE nodes (
     type            TEXT NOT NULL,
     space           TEXT NOT NULL CHECK (space IN ('content', 'question', 'method')),
     state           TEXT NOT NULL CHECK (state IN ('proposed','active','deprecated','superseded')),
-    policy_state    TEXT CHECK (policy_state IN ('pending','validated','flagged','contested','sealed')),
+    -- derived (ADR-0001 §5): never set by an operation, recomputed by rules.derive
+    epistemic_status TEXT,
+    flags           INTEGER,
+    status_json     TEXT,                     -- reasons + per-flag evidence
+    release_state   TEXT,                     -- administrative (claims only)
     text            TEXT NOT NULL,            -- statement / title / label
     claim_id        TEXT UNIQUE,
     canonical_form  TEXT,
@@ -56,7 +61,7 @@ CREATE TABLE nodes (
     created_seq     INTEGER NOT NULL,
     updated_seq     INTEGER NOT NULL
 );
-CREATE INDEX ix_nodes_type_state ON nodes (type, state, policy_state);
+CREATE INDEX ix_nodes_type_state ON nodes (type, state, epistemic_status);
 
 CREATE TABLE links (
     handle       TEXT PRIMARY KEY,            -- L-7
@@ -122,10 +127,8 @@ CREATE TABLE branches (
 CREATE TABLE annotations (
     handle   TEXT PRIMARY KEY,                -- X-5
     target   TEXT NOT NULL,
-    kind     TEXT NOT NULL,                   -- note | challenge
+    kind     TEXT NOT NULL,                   -- note (challenges are objections, ADR W10)
     text     TEXT NOT NULL,
-    open     INTEGER NOT NULL DEFAULT 0,
-    answers  TEXT,                            -- the challenge this note answers
     seq      INTEGER NOT NULL,
     actor    TEXT NOT NULL
 );
@@ -141,5 +144,117 @@ CREATE TABLE status_history (
     reason  TEXT
 );
 CREATE INDEX ix_status_history_handle ON status_history (handle);
+
+-- Rule sets (ADR-0001 §5.4): versioned validation parameters.
+CREATE TABLE rulesets (
+    version      TEXT PRIMARY KEY,
+    params_json  TEXT NOT NULL,
+    hash         TEXT NOT NULL,
+    created_seq  INTEGER NOT NULL
+);
+
+-- Review rounds (ADR-0001 §3).
+CREATE TABLE rounds (
+    handle        TEXT PRIMARY KEY,           -- R-1
+    claim         TEXT NOT NULL REFERENCES nodes (handle),
+    phase         TEXT NOT NULL CHECK (phase IN ('blind', 'anti_delphi', 'closed')),
+    ruleset       TEXT NOT NULL REFERENCES rulesets (version),
+    packet_json   TEXT NOT NULL,
+    packet_hash   TEXT NOT NULL,
+    blind_closed_seq INTEGER,                 -- seq at which the reviews were disclosed
+    anti_delphi_held INTEGER NOT NULL DEFAULT 0,
+    auth          TEXT NOT NULL DEFAULT 'declared',   -- auth level of the opening op
+    created_seq   INTEGER NOT NULL,
+    closed_seq    INTEGER
+);
+CREATE INDEX ix_rounds_claim ON rounds (claim);
+
+-- Reviews: immutable once registered (body_hash), never updated.
+CREATE TABLE reviews (
+    handle        TEXT PRIMARY KEY,           -- V-1
+    round         TEXT NOT NULL REFERENCES rounds (handle),
+    claim         TEXT NOT NULL,
+    reviewer      TEXT NOT NULL REFERENCES identities (handle),
+    reviewer_kind TEXT NOT NULL,
+    family        TEXT NOT NULL,
+    stage         TEXT NOT NULL CHECK (stage IN ('initial', 'revision')),
+    revises       TEXT,
+    verdict       TEXT NOT NULL,
+    derivation_kind TEXT NOT NULL,
+    derivation_from TEXT,
+    independence  TEXT NOT NULL,
+    body_json     TEXT NOT NULL,
+    body_hash     TEXT NOT NULL,
+    seq           INTEGER NOT NULL
+);
+CREATE INDEX ix_reviews_round ON reviews (round, reviewer, seq);
+CREATE INDEX ix_reviews_claim ON reviews (claim);
+
+-- What a review relies on (sources / evidence; evidence also listed with its source).
+CREATE TABLE review_basis (
+    review  TEXT NOT NULL,
+    handle  TEXT NOT NULL
+);
+CREATE INDEX ix_review_basis_handle ON review_basis (handle);
+
+CREATE TABLE objections (
+    handle      TEXT PRIMARY KEY,             -- O-1
+    claim       TEXT NOT NULL,
+    round       TEXT,
+    review      TEXT,
+    stage       TEXT,                         -- initial | anti_delphi | free
+    raised_by   TEXT NOT NULL,
+    kind        TEXT NOT NULL,
+    severity    TEXT NOT NULL,
+    text        TEXT NOT NULL,
+    dismissed   TEXT,                         -- administrative inadmissibility reason
+    seq         INTEGER NOT NULL
+);
+CREATE INDEX ix_objections_claim ON objections (claim);
+
+CREATE TABLE objection_responses (
+    id         INTEGER PRIMARY KEY,
+    objection  TEXT NOT NULL,
+    responder  TEXT NOT NULL,
+    stance     TEXT NOT NULL,
+    reason     TEXT NOT NULL,
+    review     TEXT,
+    seq        INTEGER NOT NULL
+);
+CREATE INDEX ix_responses_objection ON objection_responses (objection);
+
+-- Assurance events that are not reviews: extraction checks, external confirmations.
+CREATE TABLE assurance_events (
+    id        INTEGER PRIMARY KEY,
+    claim     TEXT NOT NULL,
+    kind      TEXT NOT NULL,                  -- extraction_check | external_confirmation
+    actor     TEXT NOT NULL,
+    subject   TEXT,                           -- link handle / expert identity
+    verdict   TEXT NOT NULL,
+    data_json TEXT NOT NULL,
+    seq       INTEGER NOT NULL
+);
+CREATE INDEX ix_assurance_claim ON assurance_events (claim);
+
+CREATE TABLE source_amendments (
+    id        INTEGER PRIMARY KEY,
+    source    TEXT NOT NULL,
+    kind      TEXT NOT NULL,
+    affects_json TEXT NOT NULL,
+    note      TEXT NOT NULL,
+    seq       INTEGER NOT NULL
+);
+CREATE INDEX ix_amendments_source ON source_amendments (source);
+
+CREATE TABLE releases (
+    id        INTEGER PRIMARY KEY,
+    claim     TEXT NOT NULL,
+    level     TEXT NOT NULL,
+    status_at_release TEXT NOT NULL,
+    override_reason TEXT,
+    actor     TEXT NOT NULL,
+    auth      TEXT NOT NULL,
+    seq       INTEGER NOT NULL
+);
 
 CREATE VIRTUAL TABLE nodes_fts USING fts5 (handle UNINDEXED, text);

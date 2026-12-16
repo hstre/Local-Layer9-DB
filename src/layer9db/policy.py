@@ -4,9 +4,12 @@ Deterministic rules only. The boundary that defines the system:
 
 * An operation whose identity chain contains an LLM is a *proposal*: it may add claims, links,
   support, challenges, forks, refinements and notes — all of which land as ``proposed``.
-* Governance operations (accept, reject, validate, seal, flag, deprecate, unlink, branch
-  resolution, registering identities) require a chain of humans only. There is deliberately no
-  path by which an LLM confirms, seals or merges anything.
+* Review operations (submit_review, objections, extraction checks, attempts) are open to every
+  identity. They never set a status: ``rules.derive`` computes it (ADR-0001 W1). Who reviewed is
+  taken from the identity chain, never from the payload.
+* Governance operations (accept, reject, deprecate, unlink, branch resolution, review-round
+  administration, release, source amendments, rule sets, external confirmations, registering
+  identities) require a chain of humans only. No operation sets ``validated``.
 """
 
 from __future__ import annotations
@@ -15,24 +18,20 @@ from __future__ import annotations
 D_MAX = 7
 DISPUTE_CLUSTER_MIN = 12
 
-# Paper §10.18: high-impact claims need validation provenance from >= 2 model families to seal.
-SEAL_MIN_MODEL_FAMILIES = 2
-
 PROPOSAL_OPS = frozenset(
-    {"claim", "create", "link", "support", "challenge", "fork", "refine", "annotate"}
+    {
+        "claim", "create", "link", "support", "challenge", "fork", "refine", "annotate",
+        # scientific review (ADR-0001 §2): any identity may review; the status is derived
+        "submit_review", "raise_objection", "respond_objection", "check_extraction",
+        "record_attempt",
+    }
 )
 GOVERNANCE_OPS = frozenset(
     {
-        "register_identity",
-        "accept",
-        "reject",
-        "deprecate",
-        "unlink",
-        "validate",
-        "seal",
-        "flag",
-        "unflag",
-        "resolve_branch",
+        "register_identity", "accept", "reject", "deprecate", "unlink", "resolve_branch",
+        # administrative authority (ADR-0001 §2): never a review, never sets a status
+        "open_review", "advance_review", "release", "amend_source", "set_ruleset",
+        "dismiss_objection", "record_external_confirmation",
     }
 )
 ALL_OPS = PROPOSAL_OPS | GOVERNANCE_OPS

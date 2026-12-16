@@ -8,6 +8,7 @@ journal, so the materialised state is a deterministic function of the journal.
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
@@ -16,7 +17,7 @@ from importlib import resources
 from pathlib import Path
 from typing import Any
 
-from . import mivp, policy, vocab
+from . import mivp, packets, policy, rules, vocab
 from .canonical import (
     GENESIS_HASH,
     SPL_VERSION,
@@ -24,6 +25,7 @@ from .canonical import (
     canonical_json,
     canonicalize_text,
     claim_id,
+    sha256_hex,
 )
 from .journal import Journal, JournalError, seal_record
 
@@ -59,9 +61,16 @@ def utc_now() -> str:
 class _Ctx:
     rec: dict[str, Any]
     human_only: bool
-    model_families: list[str]
+    chain: list[sqlite3.Row] = field(default_factory=list)
     handles: list[str] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
+    touched: set[str] = field(default_factory=set)
+
+    @property
+    def author(self) -> sqlite3.Row | None:
+        """Who authored the content: the last identity in the chain (the LLM when a human relays
+        an LLM's text, the human when acting alone)."""
+        return self.chain[-1] if self.chain else None
 
     @property
     def seq(self) -> int:
@@ -79,6 +88,11 @@ class _Ctx:
 
 def _schema_sql() -> str:
     return resources.files("layer9db").joinpath("schema.sql").read_text(encoding="utf-8")
+
+
+def _schema_fingerprint() -> str:
+    """Schema + default rule set: a change to either invalidates an existing cache."""
+    return sha256_hex(_schema_sql() + canonical_json(rules.DEFAULT_PARAMS))[:16]
 
 
 def _require(p: dict[str, Any], key: str, kind: type = str) -> Any:
@@ -115,8 +129,10 @@ class Layer9:
         if self.db_path.exists():
             conn = self._connect()
             try:
-                row = conn.execute("SELECT value FROM meta WHERE key='head'").fetchone()
-                if row is not None and row["value"] == j_head:
+                meta = dict(conn.execute("SELECT key, value FROM meta").fetchall())
+                # the cache is reused only if it matches the journal head AND the schema/rules
+                # it was built with; otherwise it is rebuilt from the journal
+                if meta.get("head") == j_head and meta.get("schema") == _schema_fingerprint():
                     return conn
             except sqlite3.DatabaseError:
                 pass
@@ -134,6 +150,12 @@ class Layer9:
         conn.executescript(_schema_sql())
         self.conn = conn
         conn.execute("BEGIN")
+        conn.execute("INSERT INTO meta VALUES ('schema', ?)", (_schema_fingerprint(),))
+        conn.execute(
+            "INSERT INTO rulesets VALUES (?, ?, ?, 0)",
+            (rules.DEFAULT_RULESET_VERSION, canonical_json(rules.DEFAULT_PARAMS),
+             rules.ruleset_hash(rules.DEFAULT_PARAMS)),
+        )
         try:
             for rec in self.journal.records():
                 self._apply(rec)
@@ -180,7 +202,14 @@ class Layer9:
         actor: str | None,
         via: Iterable[str] = (),
         session: str | None = None,
+        auth: dict[str, Any] | None = None,
     ) -> Result:
+        """Validate, journal and materialise one operation.
+
+        ``auth`` records how the acting identity was authenticated (ADR-0001 W8). Without a
+        cryptographic proof it is ``declared``; ``verified`` needs the signed GitHub Action path
+        (Variante A), which is not implemented yet and is therefore refused rather than faked.
+        """
         if op not in policy.ALL_OPS:
             raise OpError("unknown_op", f"unknown operation {op!r}")
         payload = dict(payload or {})
@@ -197,6 +226,10 @@ class Layer9:
         if ts < last_ts:
             raise OpError("time", f"timestamp {ts} precedes the journal head ({last_ts})")
 
+        auth = dict(auth or {"level": "declared"})
+        if auth.get("level") != "declared":
+            raise OpError("unsupported", "only auth level 'declared' exists until the signed "
+                          "GitHub Action (Variante A) is implemented")
         rec = {
             "seq": seq + 1,
             "ts": ts,
@@ -204,6 +237,7 @@ class Layer9:
             "actor": actor,
             "via": list(via),
             "session": session,
+            "auth": auth,
             "payload": payload,
             "stripped": stripped,
         }
@@ -226,6 +260,7 @@ class Layer9:
         if handler is None:
             raise OpError("unknown_op", f"unknown operation {rec['op']!r}")
         handler(ctx)
+        self._recompute(ctx)
         self.conn.execute("INSERT OR REPLACE INTO meta VALUES ('ts', ?)", (rec["ts"],))
         if rec.get("stripped"):
             ctx.notes.append(
@@ -243,18 +278,14 @@ class Layer9:
         if actor is None:
             if not (op == "register_identity" and n_ident == 0 and not via):
                 raise OpError("no_actor", "every operation needs an actor identity (I-n)")
-            return _Ctx(rec, human_only=True, model_families=[])
-        kinds: list[str] = []
-        families: list[str] = []
+            return _Ctx(rec, human_only=True)
+        chain: list[sqlite3.Row] = []
         for h in [actor, *via]:
-            row = self.conn.execute(
-                "SELECT kind, model_family FROM identities WHERE handle=?", (h,)
-            ).fetchone()
+            row = self.conn.execute("SELECT * FROM identities WHERE handle=?", (h,)).fetchone()
             if row is None:
                 raise OpError("unknown_identity", f"identity {h!r} is not registered")
-            kinds.append(row["kind"])
-            if row["kind"] == "llm" and row["model_family"]:
-                families.append(row["model_family"])
+            chain.append(row)
+        kinds = [r["kind"] for r in chain]
         if kinds[0] == "llm":
             raise OpError("bad_chain", "an LLM cannot be the acting identity; put it in `via`")
         human_only = all(k == "human" for k in kinds)
@@ -264,7 +295,7 @@ class Layer9:
                 f"{op!r} is a governance operation; it needs a human-only identity chain "
                 "(LLMs and tools may only propose)",
             )
-        return _Ctx(rec, human_only=human_only, model_families=families)
+        return _Ctx(rec, human_only=human_only, chain=chain)
 
     # ── low-level helpers ────────────────────────────────────────────────────────────────────
 
@@ -298,6 +329,7 @@ class Layer9:
             (handle, ctx.seq, rec["op"], role, rec.get("actor") or "-",
              json.dumps(rec.get("via") or []), rec["ts"]),
         )
+        ctx.touched.add(handle)
 
     def _set(self, ctx: _Ctx, handle: str, fld: str, new: str, reason: str | None = None) -> None:
         table = "links" if handle.startswith(vocab.LINK_PREFIX + "-") else "nodes"
@@ -313,6 +345,85 @@ class Layer9:
             "VALUES (?,?,?,?,?,?)",
             (handle, fld, old_v, new, ctx.seq, reason),
         )
+        ctx.touched.add(handle)
+
+    # ── derived status (ADR-0001 §5) ─────────────────────────────────────────────────────────
+
+    def _claims_affected_by(self, handle: str) -> set[str]:
+        """Claims whose derived status may depend on ``handle``."""
+        c = self.conn
+        if handle.startswith(("R-", "V-", "O-")):
+            table = {"R": "rounds", "V": "reviews", "O": "objections"}[handle[0]]
+            row = c.execute(f"SELECT claim FROM {table} WHERE handle=?", (handle,)).fetchone()
+            return {row[0]} if row else set()
+        if handle.startswith(vocab.LINK_PREFIX + "-"):
+            row = c.execute("SELECT src, dst FROM links WHERE handle=?", (handle,)).fetchone()
+            out: set[str] = set()
+            for h in (row["src"], row["dst"]) if row else ():
+                out |= self._claims_affected_by(h)
+            return out
+        row = c.execute("SELECT type FROM nodes WHERE handle=?", (handle,)).fetchone()
+        if row is None:
+            return set()
+        t = row["type"]
+        if t == "claim":
+            return {handle}
+        if t == "assumption":
+            return {r[0] for r in c.execute(
+                "SELECT src FROM links WHERE dst=? AND rel='DEPENDS_ON'", (handle,))}
+        if t in ("source", "evidence"):
+            related = {handle}
+            if t == "source":
+                related |= {r[0] for r in c.execute(
+                    "SELECT handle FROM nodes WHERE type='evidence' "
+                    "AND json_extract(data_json, '$.source')=?", (handle,))}
+            out = set()
+            for h in related:
+                out |= {r[0] for r in c.execute(
+                    "SELECT l.src FROM links l JOIN nodes n ON n.handle=l.src "
+                    "WHERE l.dst=? AND n.type='claim'", (h,))}
+                out |= {r[0] for r in c.execute(
+                    "SELECT r.claim FROM review_basis b JOIN reviews r ON r.handle=b.review "
+                    "WHERE b.handle=?", (h,))}
+            return out
+        return set()
+
+    def _recompute(self, ctx: _Ctx) -> None:
+        """Re-derive status + flags for every affected claim, then for claims DERIVED_FROM a
+        claim whose status changed. Deterministic: sorted work list, bounded iterations."""
+        queue: list[str] = []
+        for h in sorted(ctx.touched):
+            queue += sorted(self._claims_affected_by(h))
+        seen_changes = 0
+        limit = 50 * (len(queue) + 1)
+        while queue and seen_changes < limit:
+            claim = queue.pop(0)
+            node = self.conn.execute(
+                "SELECT epistemic_status, flags, status_json FROM nodes WHERE handle=?", (claim,)
+            ).fetchone()
+            d = rules.derive(self.conn, claim)
+            if node["flags"] != d.flags or node["status_json"] != d.as_json():
+                self.conn.execute(
+                    "UPDATE nodes SET flags=?, status_json=? WHERE handle=?",
+                    (d.flags, d.as_json(), claim),
+                )
+            if node["epistemic_status"] != d.status:
+                seen_changes += 1
+                self.conn.execute(
+                    "UPDATE nodes SET epistemic_status=?, updated_seq=? WHERE handle=?",
+                    (d.status, ctx.seq, claim),
+                )
+                self.conn.execute(
+                    "INSERT INTO status_history (handle, field, old, new, seq, reason) "
+                    "VALUES (?, 'epistemic_status', ?, ?, ?, ?)",
+                    (claim, node["epistemic_status"], d.status, ctx.seq,
+                     "; ".join(d.reasons) or None),
+                )
+                queue += sorted(
+                    r[0] for r in self.conn.execute(
+                        "SELECT src FROM links WHERE dst=? AND rel='DERIVED_FROM' "
+                        "AND state='active'", (claim,))
+                )
 
     def _insert_node(self, ctx: _Ctx, ntype: str, text: str, **cols: Any) -> str:
         handle = self._next(vocab.NODE_PREFIX[ntype])
@@ -444,7 +555,7 @@ class Layer9:
             ctx,
             "claim",
             f["statement"],
-            policy_state="pending",
+            release_state="none",
             claim_id=cid,
             canonical_form=form,
             spl_version=SPL_VERSION,
@@ -532,6 +643,8 @@ class Layer9:
         row = self.conn.execute("SELECT handle FROM nodes WHERE dedupe_key=?", (key,)).fetchone()
         if row is not None:
             ctx.notes.append(f"assumption already exists as {row['handle']}")
+            if ctx.rec["op"] == "create":
+                ctx.handles.append(row["handle"])
             return row["handle"]
         data = {k: v for k, v in p.items() if k not in ("type", "statement", "genesis")}
         h = self._insert_node(ctx, "assumption", statement, dedupe_key=key,
@@ -557,15 +670,25 @@ class Layer9:
             text = p.get("quote") or p.get("locator")
             if not text:
                 raise OpError("missing_field", "evidence needs a 'quote' or a 'locator'")
-            p = {**p, "source": src["handle"]}
+            ek = p.get("evidence_kind", "textual")
+            if ek not in vocab.EVIDENCE_KINDS:
+                raise OpError("bad_field", f"evidence_kind must be one of {vocab.EVIDENCE_KINDS}")
+            p = {**p, "source": src["handle"], "evidence_kind": ek}
         else:
             text = _require(p, self._TEXT_FIELD[ntype])
         if ntype == "source":
             kind = _require(p, "kind")
             if kind not in vocab.SOURCE_KINDS:
                 raise OpError("bad_field", f"source kind must be one of {vocab.SOURCE_KINDS}")
+            ps = p.get("publication_status", "unknown")
+            if ps not in vocab.PUBLICATION_STATUSES:
+                raise OpError("bad_field",
+                              f"publication_status must be one of {vocab.PUBLICATION_STATUSES}")
+            p = {**p, "publication_status": ps}
             if p.get("doi"):
                 dedupe = "doi:" + str(p["doi"]).strip().lower()
+            elif p.get("arxiv"):
+                dedupe = "arxiv:" + str(p["arxiv"]).strip().lower()
         elif ntype in ("concept", "entity"):
             dedupe = f"{ntype}:" + canonicalize_text(text)
         if dedupe is not None:
@@ -632,6 +755,9 @@ class Layer9:
         if live is not None:
             ctx.notes.append(f"link already exists as {live['handle']}")
             return live["handle"]
+        if rel == "HAS_EVIDENCE":
+            # who extracted the claim from the passage: set by the engine, never by the payload
+            data = {**(data or {}), "extracted_by": ctx.author["handle"] if ctx.author else None}
         state = "active" if (ctx.human_only and s["state"] == "active"
                              and d["state"] == "active") else "proposed"
         if ctx.human_only and state == "proposed" and rel != "DEPENDS_ON":
@@ -643,6 +769,7 @@ class Layer9:
             (h, src, rel, dst, state, canonical_json(data or {}), ctx.seq, ctx.seq),
         )
         self._prov(ctx, h, "link")
+        ctx.touched |= {src, dst}
         ctx.handles.append(h)
         if state == "active":
             self._on_link_active(ctx, h)
@@ -651,34 +778,14 @@ class Layer9:
     def _on_link_active(self, ctx: _Ctx, link: str) -> None:
         row = self._link_row(link)
         rel, src, dst = row["rel"], row["src"], row["dst"]
+        ctx.touched |= {src, dst}
         if rel == "CONTRADICTS":
-            self._contest(ctx, src, link)
-            self._contest(ctx, dst, link)
             reason = json.loads(row["data_json"]).get("reason") or "CONTRADICTS"
             ctx.handles.append(
                 self._open_branch(ctx, src, dst, link, reason, "HUMAN_REVIEW_ONLY")
             )
-        elif rel == "CONTRADICTED_BY":
-            self._contest(ctx, src, link)
         elif rel == "REPLACES":
             self._set(ctx, dst, "state", "superseded", f"replaced by {src} ({link})")
-
-    def _contest(self, ctx: _Ctx, claim: str, link: str) -> None:
-        if self._node(claim)["policy_state"] != "flagged":
-            self._set(ctx, claim, "policy_state", "contested", f"conflict {link}")
-
-    def _active_conflicts(self, claim: str) -> int:
-        return self.conn.execute(
-            "SELECT COUNT(*) FROM links WHERE state='active' AND rel IN "
-            "('CONTRADICTS','CONTRADICTED_BY') AND (src=? OR (dst=? AND rel='CONTRADICTS'))",
-            (claim, claim),
-        ).fetchone()[0]
-
-    def _uncontest(self, ctx: _Ctx, claim: str, reason: str) -> None:
-        node = self._node(claim)
-        if node["policy_state"] == "contested" and self._active_conflicts(claim) == 0:
-            # Back to pending, never straight back to validated/sealed: re-earn it.
-            self._set(ctx, claim, "policy_state", "pending", reason)
 
     def _open_branch(
         self, ctx: _Ctx, a: str, b: str | None, trigger: str, reason: str, merge_policy: str
@@ -728,9 +835,8 @@ class Layer9:
         reason = _require(p, "reason")
         against = p.get("against")
         if against is None:
-            x = self._annotation(ctx, target["handle"], "challenge", reason, open_=True)
-            ctx.notes.append(f"open challenge {x} recorded on {target['handle']}; it blocks "
-                             "validation until a human answers it (annotate with answers)")
+            self._objection(ctx, target["handle"], kind=p.get("kind", "other"),
+                            severity=p.get("severity", "major"), text=reason)
         else:
             other = self._node(against, "claim", "evidence", "source")
             rel = "CONTRADICTS" if other["type"] == "claim" else "CONTRADICTED_BY"
@@ -744,32 +850,21 @@ class Layer9:
             self._link_row(target)
         elif target.startswith("B-"):
             self._branch(target)
+        elif target.startswith(("R-", "V-", "O-")):
+            table = {"R": "rounds", "V": "reviews", "O": "objections"}[target[0]]
+            if self.conn.execute(f"SELECT 1 FROM {table} WHERE handle=?", (target,)
+                                 ).fetchone() is None:
+                raise OpError("unknown_handle", f"{target!r} does not exist")
         else:
             self._node(target)
-        text = _require(p, "text")
-        answers = p.get("answers")
-        if answers is not None:
-            ch = self.conn.execute(
-                "SELECT * FROM annotations WHERE handle=? AND kind='challenge'", (answers,)
-            ).fetchone()
-            if ch is None:
-                raise OpError("unknown_handle", f"{answers!r} is not a challenge")
-            if ch["target"] != target:
-                raise OpError("bad_field", f"{answers} is a challenge on {ch['target']}")
-            if ch["open"] and ctx.human_only:
-                self.conn.execute("UPDATE annotations SET open=0 WHERE handle=?", (answers,))
-                ctx.notes.append(f"challenge {answers} closed")
-            elif ch["open"]:
-                ctx.notes.append(f"answer to {answers} recorded; only a human can close it")
-        self._annotation(ctx, target, "note", text, open_=False, answers=answers)
+        self._annotation(ctx, target, "note", _require(p, "text"))
 
-    def _annotation(self, ctx: _Ctx, target: str, kind: str, text: str, *, open_: bool,
-                    answers: str | None = None) -> str:
+    def _annotation(self, ctx: _Ctx, target: str, kind: str, text: str) -> str:
         x = self._next("X")
         self.conn.execute(
-            "INSERT INTO annotations (handle, target, kind, text, open, answers, seq, actor) "
-            "VALUES (?,?,?,?,?,?,?,?)",
-            (x, target, kind, text, int(open_), answers, ctx.seq, ctx.rec.get("actor") or "-"),
+            "INSERT INTO annotations (handle, target, kind, text, seq, actor) "
+            "VALUES (?,?,?,?,?,?)",
+            (x, target, kind, text, ctx.seq, ctx.rec.get("actor") or "-"),
         )
         ctx.handles.append(x)
         return x
@@ -788,6 +883,15 @@ class Layer9:
         family = p.get("model_family")
         if kind == "llm" and not family:
             raise OpError("missing_field", "an llm identity needs model_family")
+        if family is not None:
+            family = str(family).strip().lower()
+            if family == "human":
+                raise OpError("bad_field", "'human' is reserved for human reviewers")
+        extra: dict[str, Any] = {}
+        if p.get("harness"):
+            if kind != "tool":
+                raise OpError("bad_field", "only a tool can be a review harness")
+            extra["harness"] = True
         hashes = {k: p.get(k) for k in ("mh", "ph", "rh")}
         verification = p.get("verification")
         if kind == "llm" and p.get("declared_model") and not hashes["mh"]:
@@ -822,9 +926,9 @@ class Layer9:
         h = self._next(vocab.IDENTITY_PREFIX)
         self.conn.execute(
             "INSERT INTO identities (handle, kind, label, model_family, verification, mh, ph, rh,"
-            " cih, pubkey, created_seq) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+            " cih, pubkey, data_json, created_seq) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
             (h, kind, label, family, verification, hashes["mh"], hashes["ph"], hashes["rh"], cih,
-             p.get("pubkey"), ctx.seq),
+             p.get("pubkey"), canonical_json(extra), ctx.seq),
         )
         ctx.handles.append(h)
 
@@ -916,121 +1020,7 @@ class Layer9:
             raise OpError("bad_state", f"{link} is already retired")
         self._set(ctx, link, "state", "retired", reason)
         self._prov(ctx, link, "unlink")
-        if row["rel"] in vocab.CONFLICT_RELATIONS:
-            for end in (row["src"], row["dst"]):
-                if self._node(end)["type"] == "claim":
-                    self._uncontest(ctx, end, f"conflict {link} removed: {reason}")
-
-    def _op_validate(self, ctx: _Ctx) -> None:
-        node = self._node(_require(ctx.payload, "target"), "claim")
-        h = node["handle"]
-        if node["state"] != "active":
-            raise OpError("bad_state", f"{h} is {node['state']}; only active claims validate")
-        if node["policy_state"] != "pending":
-            raise OpError("bad_state", f"{h} is {node['policy_state']}, expected pending")
-        if not any(
-            self._node(a)["state"] == "active" for a in self._active_assumptions(h)
-        ):
-            raise OpError("no_assumptions", f"{h} has no active assumption (Alexandria X.4)")
-        n_open = self.conn.execute(
-            "SELECT COUNT(*) FROM annotations WHERE target=? AND kind='challenge' AND open=1",
-            (h,),
-        ).fetchone()[0]
-        if n_open:
-            raise OpError("open_challenge", f"{h} has {n_open} unanswered challenge(s)")
-        self._set(ctx, h, "policy_state", "validated", ctx.payload.get("note"))
-        self._prov(ctx, h, "validate")
-
-    def _active_assumptions(self, claim: str) -> list[str]:
-        return [
-            r["dst"]
-            for r in self.conn.execute(
-                "SELECT dst FROM links WHERE src=? AND rel='DEPENDS_ON' AND state='active'",
-                (claim,),
-            )
-        ]
-
-    def _op_seal(self, ctx: _Ctx) -> None:
-        node = self._node(_require(ctx.payload, "target"), "claim")
-        h = node["handle"]
-        if node["policy_state"] != "validated":
-            raise OpError("bad_state", f"{h} is {node['policy_state']}; only validated claims seal")
-        if not self._traceable(h):
-            raise OpError(
-                "not_traceable",
-                f"{h} has no active link to literature (non-chat source/evidence) and is not "
-                "DERIVED_FROM a sealed claim (Alexandria seal criterion D.2)",
-            )
-        open_b = self.conn.execute(
-            "SELECT handle FROM branches WHERE status='OPEN' AND (claim_a=? OR claim_b=?)",
-            (h, h),
-        ).fetchall()
-        if open_b:
-            raise OpError("open_branch", f"{h} is part of open branch(es) "
-                          + ", ".join(r["handle"] for r in open_b))
-        if node["impact"] == "high":
-            fams = self.model_families_for(h)
-            if len(fams) < policy.SEAL_MIN_MODEL_FAMILIES:
-                raise OpError(
-                    "diversity",
-                    f"{h} is high-impact; sealing needs contributions from >= "
-                    f"{policy.SEAL_MIN_MODEL_FAMILIES} model families, found "
-                    f"{sorted(fams) or 'none'} (paper §10.18)",
-                )
-        self._set(ctx, h, "policy_state", "sealed", ctx.payload.get("note"))
-        self._prov(ctx, h, "seal")
-
-    def model_families_for(self, claim: str) -> set[str]:
-        """Model families of LLMs that appear in the claim's provenance or support."""
-        vias: list[str] = []
-        for r in self.conn.execute("SELECT via_json FROM provenance WHERE handle=?", (claim,)):
-            vias += json.loads(r["via_json"])
-        for r in self.conn.execute("SELECT via_json FROM support_events WHERE claim=?", (claim,)):
-            vias += json.loads(r["via_json"])
-        fams: set[str] = set()
-        for v in set(vias):
-            row = self.conn.execute(
-                "SELECT kind, model_family FROM identities WHERE handle=?", (v,)
-            ).fetchone()
-            if row and row["kind"] == "llm" and row["model_family"]:
-                fams.add(row["model_family"])
-        return fams
-
-    def _traceable(self, claim: str) -> bool:
-        for r in self.conn.execute(
-            "SELECT l.rel, n.type, n.data_json FROM links l JOIN nodes n ON n.handle=l.dst "
-            "WHERE l.src=? AND l.state='active'", (claim,)
-        ):
-            if r["rel"] in vocab.EVIDENTIAL_RELATIONS and self._is_literature(r["type"],
-                                                                             r["data_json"]):
-                return True
-        return self.conn.execute(
-            "SELECT COUNT(*) FROM links l JOIN nodes n ON n.handle=l.dst WHERE l.src=? "
-            "AND l.rel='DERIVED_FROM' AND l.state='active' AND n.policy_state='sealed'",
-            (claim,),
-        ).fetchone()[0] > 0
-
-    def _is_literature(self, ntype: str, data_json: str) -> bool:
-        data = json.loads(data_json)
-        if ntype == "evidence":
-            src = self._node(data["source"])
-            data = json.loads(src["data_json"])
-        return data.get("kind") not in vocab.NON_LITERATURE_KINDS
-
-    def _op_flag(self, ctx: _Ctx) -> None:
-        node = self._node(_require(ctx.payload, "target"), "claim")
-        reason = _require(ctx.payload, "reason")
-        self._set(ctx, node["handle"], "policy_state", "flagged", reason)
-        self._prov(ctx, node["handle"], "flag")
-
-    def _op_unflag(self, ctx: _Ctx) -> None:
-        node = self._node(_require(ctx.payload, "target"), "claim")
-        reason = _require(ctx.payload, "reason")
-        if node["policy_state"] != "flagged":
-            raise OpError("bad_state", f"{node['handle']} is not flagged")
-        new = "contested" if self._active_conflicts(node["handle"]) else "pending"
-        self._set(ctx, node["handle"], "policy_state", new, reason)
-        self._prov(ctx, node["handle"], "unflag")
+        ctx.touched |= {row["src"], row["dst"]}
 
     def _branch(self, handle: str) -> sqlite3.Row:
         row = self.conn.execute("SELECT * FROM branches WHERE handle=?", (handle,)).fetchone()
@@ -1056,8 +1046,7 @@ class Layer9:
                 self._set(ctx, b["trigger"], "state", "retired", f"branch merged: {reason}")
             if self._node(other)["state"] not in ("deprecated", "superseded"):
                 self._new_link(ctx, kept, "REPLACES", other, {"reason": reason})
-            for end in (kept, other):
-                self._uncontest(ctx, end, f"branch {b['handle']} merged")
+            ctx.touched |= {kept, other}
         self.conn.execute(
             "UPDATE branches SET status=?, resolution=?, resolved_seq=? WHERE handle=?",
             (outcome, reason, ctx.seq, b["handle"]),
@@ -1066,3 +1055,507 @@ class Layer9:
             "INSERT INTO status_history (handle, field, old, new, seq, reason) "
             "VALUES (?, 'status', 'OPEN', ?, ?, ?)", (b["handle"], outcome, ctx.seq, reason)
         )
+
+    # ── review procedure (ADR-0001 §3) ───────────────────────────────────────────────────────
+
+    def _round(self, handle: Any) -> sqlite3.Row:
+        row = self.conn.execute("SELECT * FROM rounds WHERE handle=?", (handle,)).fetchone()
+        if row is None:
+            raise OpError("unknown_handle", f"{handle!r} is not a review round")
+        return row
+
+    def _current_ruleset(self) -> sqlite3.Row:
+        return self.conn.execute(
+            "SELECT * FROM rulesets ORDER BY created_seq DESC, version DESC LIMIT 1"
+        ).fetchone()
+
+    def _op_set_ruleset(self, ctx: _Ctx) -> None:
+        p = ctx.payload
+        version = _require(p, "version")
+        params = p.get("params") or {}
+        if not isinstance(params, dict):
+            raise OpError("bad_field", "params must be an object")
+        if self.conn.execute("SELECT 1 FROM rulesets WHERE version=?", (version,)).fetchone():
+            raise OpError("duplicate", f"rule set {version} exists; versions are immutable")
+        try:
+            merged = rules.validate_params(params)
+        except ValueError as exc:
+            raise OpError("bad_field", str(exc)) from exc
+        self.conn.execute(
+            "INSERT INTO rulesets VALUES (?,?,?,?)",
+            (version, canonical_json(merged), rules.ruleset_hash(merged), ctx.seq),
+        )
+        ctx.notes.append(f"rule set {version} applies to rounds opened from now on")
+
+    def _op_open_review(self, ctx: _Ctx) -> None:
+        p = ctx.payload
+        claim = self._node(_require(p, "target"), "claim")
+        if claim["state"] != "active":
+            raise OpError("bad_state", f"{claim['handle']} is {claim['state']}; only an accepted "
+                          "claim can be reviewed")
+        running = self.conn.execute(
+            "SELECT handle FROM rounds WHERE claim=? AND phase!='closed'", (claim["handle"],)
+        ).fetchone()
+        if running is not None:
+            raise OpError("bad_state", f"round {running['handle']} is still open")
+        rs = self._current_ruleset()
+        packet = packets.build_packet(
+            self.conn, claim["handle"], ruleset=rs["version"], ruleset_hash=rs["hash"],
+            task=p.get("task"), inputs=p.get("inputs"),
+        )
+        phash = packets.packet_hash(packet)
+        h = self._next("R")
+        self.conn.execute(
+            "INSERT INTO rounds (handle, claim, phase, ruleset, packet_json, packet_hash, auth, "
+            "created_seq) VALUES (?,?, 'blind', ?,?,?,?,?)",
+            (h, claim["handle"], rs["version"], canonical_json(packet), phash,
+             ctx.rec.get("auth", {}).get("level", "declared"), ctx.seq),
+        )
+        ctx.handles.append(h)
+        ctx.touched.add(h)
+        ctx.notes.append(f"blind phase open; packet_hash {phash}")
+
+    def _op_advance_review(self, ctx: _Ctx) -> None:
+        p = ctx.payload
+        r = self._round(_require(p, "round"))
+        to = _require(p, "to")
+        if (r["phase"], to) == ("blind", "anti_delphi"):
+            n = self.conn.execute(
+                "SELECT COUNT(*) FROM reviews WHERE round=?", (r["handle"],)
+            ).fetchone()[0]
+            if n == 0:
+                raise OpError("bad_state", "no initial review yet; nothing to disclose")
+            self.conn.execute(
+                "UPDATE rounds SET phase='anti_delphi', blind_closed_seq=? WHERE handle=?",
+                (ctx.seq, r["handle"]),
+            )
+        elif (r["phase"], to) == ("anti_delphi", "closed"):
+            missing = self._revision_missing(r["handle"])
+            if missing:
+                ctx.notes.append("closed although these initial reviewers did not revise: "
+                                 + ", ".join(missing) + " (ANTI_DELPHI_COMPLETED will be absent)")
+            self.conn.execute(
+                "UPDATE rounds SET phase='closed', anti_delphi_held=1, closed_seq=? "
+                "WHERE handle=?", (ctx.seq, r["handle"]),
+            )
+        else:
+            raise OpError("bad_transition",
+                          f"{r['handle']}: {r['phase']} → {to} is not allowed (blind → "
+                          "anti_delphi → closed; the anti-Delphi phase is never skipped)")
+        self.conn.execute(
+            "INSERT INTO status_history (handle, field, old, new, seq, reason) "
+            "VALUES (?, 'phase', ?, ?, ?, ?)", (r["handle"], r["phase"], to, ctx.seq,
+                                                p.get("reason")),
+        )
+        ctx.touched.add(r["handle"])
+
+    def _revision_missing(self, rnd: str) -> list[str]:
+        initial = {x[0] for x in self.conn.execute(
+            "SELECT reviewer FROM reviews WHERE round=? AND stage='initial'", (rnd,))}
+        revised = {x[0] for x in self.conn.execute(
+            "SELECT reviewer FROM reviews WHERE round=? AND stage='revision'", (rnd,))}
+        return sorted(initial - revised)
+
+    def _review_author(self, ctx: _Ctx) -> tuple[sqlite3.Row, str]:
+        author = ctx.author
+        if author is None:
+            raise OpError("no_actor", "a review needs an author identity")
+        if author["kind"] == "human":
+            if not ctx.human_only:
+                raise OpError("bad_chain", "a human-authored review cannot pass through an LLM")
+            family = "human"
+        elif author["kind"] == "llm":
+            family = author["model_family"]
+        else:
+            family = f"tool:{author['label'].lower()}"
+        return author, family
+
+    def _independence(self, ctx: _Ctx, contaminated: bool) -> str:
+        if contaminated:
+            return "contaminated"
+        for ident in ctx.chain:
+            if ident["kind"] == "tool" and json.loads(ident["data_json"] or "{}").get("harness"):
+                return "enforced"
+        return "declared"
+
+    _HANDLE_RE = re.compile(r"\bV-\d+\b")
+
+    def _op_submit_review(self, ctx: _Ctx) -> None:
+        p = ctx.payload
+        rnd = self._round(_require(p, "round"))
+        stage = p.get("stage", "initial")
+        if stage not in vocab.REVIEW_STAGES:
+            raise OpError("bad_field", f"stage must be one of {vocab.REVIEW_STAGES}")
+        author, family = self._review_author(ctx)
+        me = author["handle"]
+        verdict = _require(p, "verdict")
+        if verdict not in vocab.VERDICTS:
+            raise OpError("bad_field", f"verdict must be one of {vocab.VERDICTS}")
+        deriv = p.get("derivation") or {"kind": "none"}
+        if not isinstance(deriv, dict) or deriv.get("kind") not in vocab.DERIVATION_KINDS:
+            raise OpError("bad_field", f"derivation.kind must be one of {vocab.DERIVATION_KINDS}")
+        if deriv["kind"] == "adopted" and not deriv.get("from"):
+            raise OpError("missing_field", "an adopted derivation must name its origin (from)")
+        mine = self.conn.execute(
+            "SELECT * FROM reviews WHERE round=? AND reviewer=? ORDER BY seq", (rnd["handle"], me)
+        ).fetchall()
+        others = {x[0] for x in self.conn.execute(
+            "SELECT handle FROM reviews WHERE round=? AND reviewer!=?", (rnd["handle"], me))}
+        contaminated = bool(p.get("prior_exposure"))
+        revises = None
+
+        if stage == "initial":
+            if rnd["phase"] != "blind":
+                raise OpError("bad_state", f"{rnd['handle']} is in phase {rnd['phase']}; initial "
+                              "reviews are only accepted in the blind phase")
+            if mine:
+                raise OpError("duplicate", f"{me} already reviewed in {rnd['handle']} "
+                              f"({mine[0]['handle']}); an initial review is immutable")
+            if p.get("packet_hash") != rnd["packet_hash"]:
+                raise OpError("packet_mismatch", "the review must cite the round's packet_hash "
+                              f"{rnd['packet_hash']}")
+            cited = set(self._HANDLE_RE.findall(canonical_json(p))) & others
+            if cited:
+                raise OpError("blind_violation", "an initial review cannot refer to other reviews "
+                              f"of the same round ({', '.join(sorted(cited))})")
+        else:
+            if rnd["phase"] != "anti_delphi":
+                raise OpError("bad_state", f"{rnd['handle']} is in phase {rnd['phase']}; "
+                              "revisions belong to the anti-Delphi phase")
+            if not mine:
+                raise OpError("bad_state", "only reviewers with an initial review can revise")
+            revises = _require(p, "revises")
+            if revises != mine[-1]["handle"]:
+                raise OpError("bad_field", f"revises must name your latest review "
+                              f"{mine[-1]['handle']}")
+            prev = mine[-1]
+            prev_body = json.loads(prev["body_json"])
+            changed = (verdict != prev["verdict"]
+                       or (p.get("rationale") or "") != (prev_body.get("rationale") or ""))
+            if changed and not (p.get("change_reason") or "").strip():
+                raise OpError("change_reason_required",
+                              f"verdict or rationale differs from {prev['handle']}; give "
+                              "change_reason (the earlier review stays on record)")
+            if any(m["independence"] == "contaminated" for m in mine):
+                contaminated = True
+
+        objs = p.get("objections") or []
+        cexs = p.get("counterexamples") or []
+        if not isinstance(objs, list) or not isinstance(cexs, list):
+            raise OpError("bad_field", "objections and counterexamples must be lists")
+        if verdict == "refute" and not (objs or cexs):
+            own_live = [o for o in self.conn.execute(
+                "SELECT handle FROM objections WHERE round=? AND raised_by=?",
+                (rnd["handle"], me)) if rules.objection_state(self.conn, o[0]) != "withdrawn"]
+            conceded = any(isinstance(x, dict) and x.get("stance") == "concede"
+                           for x in (p.get("responses") or []))
+            conceded = conceded or self.conn.execute(
+                "SELECT 1 FROM objection_responses r JOIN objections o ON o.handle=r.objection "
+                "WHERE o.round=? AND r.responder=? AND r.stance='concede'", (rnd["handle"], me)
+            ).fetchone() is not None
+            if not (own_live or conceded):
+                raise OpError("unreasoned_dissent", "refute needs at least one objection or "
+                              "counterexample, own or conceded (Alexandria V.6)")
+
+        # duty to respond (anti-Delphi): every open objection of others not yet answered by me
+        responses = p.get("responses") or []
+        if not isinstance(responses, list):
+            raise OpError("bad_field", "responses must be a list")
+        answered = {x.get("objection") for x in responses if isinstance(x, dict)}
+        if stage == "revision":
+            owed = [
+                o["handle"] for o in self.conn.execute(
+                    "SELECT handle, raised_by FROM objections WHERE round=? AND raised_by!=? "
+                    "ORDER BY seq", (rnd["handle"], me))
+                if rules.objection_state(self.conn, o["handle"]) == "open"
+                and self.conn.execute(
+                    "SELECT 1 FROM objection_responses WHERE objection=? AND responder=?",
+                    (o["handle"], me)).fetchone() is None
+                and o["handle"] not in answered
+            ]
+            if owed:
+                raise OpError("response_required", "a revision must rebut or concede every open "
+                              "objection of the others: " + ", ".join(owed))
+
+        basis: list[str] = []
+        for b in p.get("basis") or []:
+            n = self._node(b, "source", "evidence")
+            for h in (n["handle"], _jdata(n).get("source") if n["type"] == "evidence" else None):
+                if h and h not in basis:
+                    basis.append(h)
+
+        comp = p.get("computation")
+        if comp is not None and (not isinstance(comp, dict) or not comp.get("reproduces")):
+            raise OpError("bad_field", "computation needs {reproduces: V-n, matches: bool}")
+
+        body = {k: v for k, v in p.items() if k not in ("round", "stage", "packet_hash")}
+        body_json = canonical_json(body)
+        h = self._next("V")
+        self.conn.execute(
+            "INSERT INTO reviews (handle, round, claim, reviewer, reviewer_kind, family, stage, "
+            "revises, verdict, derivation_kind, derivation_from, independence, body_json, "
+            "body_hash, seq) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            (h, rnd["handle"], rnd["claim"], me, author["kind"], family, stage, revises, verdict,
+             deriv["kind"], deriv.get("from"), self._independence(ctx, contaminated), body_json,
+             "sha256:" + sha256_hex(body_json), ctx.seq),
+        )
+        for b in basis:
+            self.conn.execute("INSERT INTO review_basis VALUES (?, ?)", (h, b))
+        ctx.handles.append(h)
+        ctx.touched.add(rnd["claim"])
+        ostage = "initial" if stage == "initial" else "anti_delphi"
+        for c in cexs:
+            text = c.get("text") if isinstance(c, dict) else c
+            sev = (c.get("severity") if isinstance(c, dict) else None) or "critical"
+            self._objection(ctx, rnd["claim"], kind="counterexample", severity=sev,
+                            text=_nonempty(text, "counterexample"), rnd=rnd["handle"], review=h,
+                            stage=ostage, raised_by=me)
+        for o in objs:
+            if not isinstance(o, dict):
+                raise OpError("bad_field", "an objection is {kind, severity, text}")
+            self._objection(ctx, rnd["claim"], kind=o.get("kind", "other"),
+                            severity=o.get("severity", "major"),
+                            text=_nonempty(o.get("text"), "objection"), rnd=rnd["handle"],
+                            review=h, stage=ostage, raised_by=me)
+        for x in responses:
+            if not isinstance(x, dict):
+                raise OpError("bad_field", "a response is {objection, stance, reason}")
+            self._respond(ctx, x.get("objection"), x.get("stance"), x.get("reason"), me, h)
+        if ctx.rec.get("stripped"):
+            ctx.notes.append("review provenance comes from the identity chain only")
+
+    # ── objections ───────────────────────────────────────────────────────────────────────────
+
+    def _objection(self, ctx: _Ctx, claim: str, *, kind: str, severity: str, text: str,
+                   rnd: str | None = None, review: str | None = None, stage: str = "free",
+                   raised_by: str | None = None) -> str:
+        if kind not in vocab.OBJECTION_KINDS:
+            raise OpError("bad_field", f"objection kind must be one of {vocab.OBJECTION_KINDS}")
+        if severity not in vocab.SEVERITIES:
+            raise OpError("bad_field", f"severity must be one of {vocab.SEVERITIES}")
+        raiser = raised_by or (ctx.author["handle"] if ctx.author else "-")
+        h = self._next("O")
+        self.conn.execute(
+            "INSERT INTO objections (handle, claim, round, review, stage, raised_by, kind, "
+            "severity, text, seq) VALUES (?,?,?,?,?,?,?,?,?,?)",
+            (h, claim, rnd, review, stage, raiser, kind, severity, text, ctx.seq),
+        )
+        ctx.handles.append(h)
+        ctx.touched.add(claim)
+        return h
+
+    def _respond(self, ctx: _Ctx, objection: Any, stance: Any, reason: Any, responder: str,
+                 review: str | None) -> None:
+        o = self.conn.execute("SELECT * FROM objections WHERE handle=?", (objection,)).fetchone()
+        if o is None:
+            raise OpError("unknown_handle", f"{objection!r} is not an objection")
+        if stance not in vocab.STANCES:
+            raise OpError("bad_field", f"stance must be one of {vocab.STANCES}")
+        reason = _nonempty(reason, "response reason")
+        if stance == "withdraw" and responder != o["raised_by"]:
+            raise OpError("forbidden", "only the raiser can withdraw an objection")
+        if stance != "withdraw" and responder == o["raised_by"]:
+            raise OpError("bad_field", "the raiser can only withdraw their own objection")
+        if o["round"]:
+            phase = self._round(o["round"])["phase"]
+            if phase == "blind":
+                raise OpError("blind_violation", "objections of a blind round are not disclosed "
+                              "yet; respond in the anti-Delphi phase")
+        self.conn.execute(
+            "INSERT INTO objection_responses (objection, responder, stance, reason, review, seq) "
+            "VALUES (?,?,?,?,?,?)", (o["handle"], responder, stance, reason, review, ctx.seq),
+        )
+        ctx.touched.add(o["claim"])
+
+    def _op_raise_objection(self, ctx: _Ctx) -> None:
+        p = ctx.payload
+        claim = self._node(_require(p, "target"), "claim")
+        rnd = p.get("round")
+        stage = "free"
+        if rnd is not None:
+            r = self._round(rnd)
+            if r["claim"] != claim["handle"]:
+                raise OpError("bad_field", f"{rnd} reviews {r['claim']}")
+            if r["phase"] != "anti_delphi":
+                raise OpError("bad_state", "inside a round, objections are raised in a review "
+                              "(blind phase) or during the anti-Delphi phase")
+            stage = "anti_delphi"
+        self._objection(ctx, claim["handle"], kind=_require(p, "kind"),
+                        severity=p.get("severity", "major"), text=_require(p, "text"), rnd=rnd,
+                        stage=stage)
+
+    def _op_respond_objection(self, ctx: _Ctx) -> None:
+        p = ctx.payload
+        if ctx.author is None:
+            raise OpError("no_actor", "a response needs an author")
+        self._respond(ctx, _require(p, "objection"), _require(p, "stance"), p.get("reason"),
+                      ctx.author["handle"], None)
+
+    def _op_dismiss_objection(self, ctx: _Ctx) -> None:
+        p = ctx.payload
+        o = self.conn.execute(
+            "SELECT * FROM objections WHERE handle=?", (_require(p, "objection"),)
+        ).fetchone()
+        if o is None:
+            raise OpError("unknown_handle", "unknown objection")
+        if o["dismissed"]:
+            raise OpError("bad_state", f"{o['handle']} is already dismissed")
+        reason = _require(p, "reason")
+        self.conn.execute("UPDATE objections SET dismissed=? WHERE handle=?",
+                          (reason, o["handle"]))
+        self.conn.execute(
+            "INSERT INTO status_history (handle, field, old, new, seq, reason) "
+            "VALUES (?, 'objection', NULL, 'dismissed', ?, ?)", (o["handle"], ctx.seq, reason),
+        )
+        ctx.touched.add(o["claim"])
+        ctx.notes.append("dismissal is administrative (inadmissible), not a scientific rebuttal")
+
+    # ── assurance outside reviews ────────────────────────────────────────────────────────────
+
+    def _assurance(self, ctx: _Ctx, claim: str, kind: str, subject: str | None, verdict: str,
+                   data: dict[str, Any]) -> None:
+        self.conn.execute(
+            "INSERT INTO assurance_events (claim, kind, actor, subject, verdict, data_json, seq) "
+            "VALUES (?,?,?,?,?,?,?)",
+            (claim, kind, ctx.author["handle"] if ctx.author else "-", subject, verdict,
+             canonical_json(data), ctx.seq),
+        )
+        ctx.touched.add(claim)
+
+    def _op_check_extraction(self, ctx: _Ctx) -> None:
+        p = ctx.payload
+        link = self._link_row(_require(p, "link"))
+        if link["rel"] != "HAS_EVIDENCE":
+            raise OpError("bad_field", "check_extraction applies to a HAS_EVIDENCE link")
+        verdict = _require(p, "verdict")
+        if verdict not in ("faithful", "unfaithful"):
+            raise OpError("bad_field", "verdict must be faithful | unfaithful")
+        extractor = json.loads(link["data_json"]).get("extracted_by")
+        checker = ctx.author["handle"] if ctx.author else None
+        if checker is None or checker == extractor:
+            raise OpError("forbidden", "the extraction must be checked by a different identity "
+                          f"than the extractor ({extractor})")
+        note = p.get("note") or ""
+        self._assurance(ctx, link["src"], "extraction_check", link["handle"], verdict,
+                        {"note": note, "extractor": extractor})
+        if verdict == "unfaithful":
+            self._objection(ctx, link["src"], kind="extraction", severity="major",
+                            text=f"extraction via {link['handle']} judged unfaithful: {note}")
+
+    def _op_record_external_confirmation(self, ctx: _Ctx) -> None:
+        p = ctx.payload
+        claim = self._node(_require(p, "target"), "claim")
+        verdict = _require(p, "verdict")
+        if verdict not in ("confirm", "reject"):
+            raise OpError("bad_field", "verdict must be confirm | reject")
+        expert = _require(p, "expert")
+        evidence = _require(p, "evidence")  # where the confirmation can be checked
+        self._assurance(ctx, claim["handle"], "external_confirmation", expert, verdict,
+                        {"evidence": evidence, "note": p.get("note")})
+        if verdict == "reject":
+            self._objection(ctx, claim["handle"], kind="external_rejection", severity="major",
+                            text=f"external expert {expert} rejects: {p.get('note') or evidence}")
+
+    # ── sources ──────────────────────────────────────────────────────────────────────────────
+
+    def _op_amend_source(self, ctx: _Ctx) -> None:
+        p = ctx.payload
+        src = self._node(_require(p, "target"), "source")
+        kind = _require(p, "kind")
+        if kind not in vocab.AMENDMENT_KINDS:
+            raise OpError("bad_field", f"kind must be one of {vocab.AMENDMENT_KINDS}")
+        note = _require(p, "note")
+        affects = p.get("affects") or []
+        for a in affects:
+            e = self._node(a, "evidence")
+            if _jdata(e).get("source") != src["handle"]:
+                raise OpError("bad_field", f"{a} is not a passage of {src['handle']}")
+        self.conn.execute(
+            "INSERT INTO source_amendments (source, kind, affects_json, note, seq) "
+            "VALUES (?,?,?,?,?)", (src["handle"], kind, canonical_json(affects), note, ctx.seq),
+        )
+        if kind == "retraction":
+            data = {**_jdata(src), "publication_status": "retracted"}
+            self.conn.execute("UPDATE nodes SET data_json=?, updated_seq=? WHERE handle=?",
+                              (canonical_json(data), ctx.seq, src["handle"]))
+            self.conn.execute(
+                "INSERT INTO status_history (handle, field, old, new, seq, reason) "
+                "VALUES (?, 'publication_status', ?, 'retracted', ?, ?)",
+                (src["handle"], _jdata(src).get("publication_status"), ctx.seq, note),
+            )
+        self._prov(ctx, src["handle"], f"amend:{kind}")
+
+    # ── release (administrative, never a review) ─────────────────────────────────────────────
+
+    def _op_release(self, ctx: _Ctx) -> None:
+        p = ctx.payload
+        claim = self._node(_require(p, "target"), "claim")
+        level = _require(p, "level")
+        if level not in vocab.RELEASE_STATES or level == "none":
+            raise OpError("bad_field", "level must be internal | publication")
+        status = claim["epistemic_status"]
+        override = p.get("override_reason")
+        if level == "publication" and status != "validated" and not override:
+            raise OpError("override_required", f"{claim['handle']} is {status}, not validated; "
+                          "publication needs a written override_reason")
+        self.conn.execute(
+            "INSERT INTO releases (claim, level, status_at_release, override_reason, actor, "
+            "auth, seq) VALUES (?,?,?,?,?,?,?)",
+            (claim["handle"], level, status, override, ctx.rec.get("actor"),
+             ctx.rec.get("auth", {}).get("level", "declared"), ctx.seq),
+        )
+        self._set(ctx, claim["handle"], "release_state", level,
+                  f"released at status {status}" + (f"; override: {override}" if override
+                                                     else ""))
+        if status != "validated":
+            ctx.notes.append(f"released without validation (status {status}); this stays "
+                             "visible and is no review")
+
+    # ── solution attempts (ADR-0001 §7) ──────────────────────────────────────────────────────
+
+    def _op_record_attempt(self, ctx: _Ctx) -> None:
+        p = ctx.payload
+        target = self._node(_require(p, "target"), "claim", "question")
+        result = _require(p, "result")
+        if result not in vocab.ATTEMPT_RESULTS:
+            raise OpError("bad_field", f"result must be one of {vocab.ATTEMPT_RESULTS}")
+        method = self._node(p["method"], "method")["handle"] if p.get("method") else None
+        if result == "failure" and not p.get("failure_cause"):
+            raise OpError("missing_field", "a failed attempt needs failure_cause")
+        prior = [
+            r[0] for r in self.conn.execute(
+                "SELECT n.handle FROM nodes n JOIN links l ON l.src=n.handle AND "
+                "l.rel='ATTEMPTS' AND l.dst=? WHERE n.type='attempt' "
+                "AND json_extract(n.data_json, '$.result')='failure' "
+                "AND json_extract(n.data_json, '$.method') IS ? ORDER BY n.created_seq",
+                (target["handle"], method))
+        ]
+        data = {
+            "target": target["handle"], "method": method, "result": result,
+            "failure_cause": p.get("failure_cause"), "negative_scope": p.get("negative_scope"),
+            "alternatives": p.get("alternatives") or [], "assumptions": p.get("assumptions") or [],
+            "repeats": prior,
+        }
+        h = self._insert_node(ctx, "attempt", _require(p, "description").strip(),
+                              data_json=canonical_json(data))
+        self._prov(ctx, h, "attempt")
+        ctx.handles.append(h)
+        self._new_link(ctx, h, "ATTEMPTS", target["handle"])
+        if method:
+            self._new_link(ctx, h, "USES_METHOD", method)
+        if prior:
+            ctx.notes.append(f"repeats documented failure(s) {', '.join(prior)} with the same "
+                             "target and method")
+        if result == "failure":
+            ctx.notes.append(f"a failed attempt does not refute {target['handle']}; it is "
+                             "recorded as a reusable negative result")
+
+
+def _jdata(row: sqlite3.Row) -> dict[str, Any]:
+    return json.loads(row["data_json"] or "{}")
+
+
+def _nonempty(val: Any, what: str) -> str:
+    if not isinstance(val, str) or not val.strip():
+        raise OpError("missing_field", f"{what} needs text")
+    return val.strip()
