@@ -1,0 +1,4 @@
+{
+  "E nummerierte Schritte": "Beweisversuch für die Formel, in Schritten:\n(1) Für n = 1 gilt 1 = 1².\n(2) Für den Induktionsschritt wird vorausgesetzt, dass 1 + 3 + … + (2n − 1) = n² für alle n gilt.\n(3) Daraus wird gefolgert, dass die Formel insbesondere für n + 1 gilt, also 1 + 3 + … + (2n + 1) = (n + 1)².\n(4) Daraus wird geschlossen, dass die Formel für alle n ≥ 1 bewiesen ist.",
+  "F indirekte Rede": "Ein Beweisversuch argumentiert so: Für n = 1 stimme die Formel, denn 1 = 1². Im Induktionsschritt nehme man an, die Formel 1 + 3 + … + (2n − 1) = n² gelte für alle n; dann gelte sie insbesondere auch für n + 1, also 1 + 3 + … + (2n + 1) = (n + 1)². Damit sei die Formel für alle n ≥ 1 bewiesen."
+}

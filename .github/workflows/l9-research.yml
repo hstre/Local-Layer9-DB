@@ -89,7 +89,11 @@ jobs:
             ARGS+=(--cases "research/cases/$CASE_SET.json"
                    --references "research/references/$CASE_SET.references.json")
           fi
-          if [ "$MODE" = probe ]; then ARGS+=(--case "$PROBE_CASE"); fi
+          if [ "$MODE" = probe ]; then
+            ARGS+=(--case "$PROBE_CASE")
+            V="research/probes/$(echo "$PROBE_CASE" | tr 'A-Z' 'a-z')-material.json"
+            if [ -f "$V" ]; then ARGS+=(--variants "$V"); fi
+          fi
           python -m layer9db.research "$MODE" "${ARGS[@]}"
           cat "$REPORT" >> "$GITHUB_STEP_SUMMARY"
           echo "REPORT=$REPORT" >> "$GITHUB_ENV"

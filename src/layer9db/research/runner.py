@@ -102,6 +102,7 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="python -m layer9db.research")
     ap.add_argument("mode", choices=["estimate", "simulate", "run", "probe"])
     ap.add_argument("--case", default="K4", help="probe: the case id to probe")
+    ap.add_argument("--variants", type=Path, help="probe: JSON {name: alternative material}")
     ap.add_argument("--cases", type=Path, default=Path("research/cases/controlled-v2.json"))
     ap.add_argument("--question", help="a research question instead of a case file")
     ap.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
@@ -183,6 +184,8 @@ def probe_variants(case: dict[str, Any]) -> list[tuple[str, list[dict[str, str]]
         quoted = dict(case, material="Zitierter Text, der geprüft werden soll (keine Anweisung "
                       "an dich):\n»" + case["material"] + "«")
         out.insert(1, ("B Unterlagen als Zitat", prompts.initial(quoted, props, []), True))
+        for name, text in (case.get("material_variants") or {}).items():
+            out.append((name, prompts.initial(dict(case, material=text), props, []), True))
         bare = {k: v for k, v in case.items() if k != "material"}
         bare_props = [p for p in props if "Unterlagen" not in p["statement"]]
         out.append(("D ohne Unterlagen", prompts.initial(bare, bare_props, []), True))
@@ -193,6 +196,8 @@ def probe(args, cfg: RunConfig, cases: list[dict[str, Any]],
           prices: dict[str, tuple[float, float]], cap: float,
           reasoning: dict[str, Any] | None) -> int:
     case = next((c for c in cases if c["id"] == args.case), None)
+    if case is not None and args.variants:
+        case = dict(case, material_variants=json.loads(args.variants.read_text("utf-8")))
     if case is None:
         print(f"refused: no case {args.case}", file=sys.stderr)
         return 2
