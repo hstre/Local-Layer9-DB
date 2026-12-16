@@ -1,6 +1,6 @@
 # Local Layer-9 DB — Architekturentwurf (v0.2, Entwurf zur Abstimmung)
 
-> Status: **Entwurf, noch kein Code.** v0.2 arbeitet das Working Paper *„Layer 9 — The Missing
+> Status: **Phase 1 umgesetzt** (siehe README), Phasen 2–6 offen. v0.2 arbeitet das Working Paper *„Layer 9 — The Missing
 > Top Layer of the Internet“* (SSRN 6694758) ein. Offene Punkte sind mit **[OFFEN]** markiert und
 > in §12 gesammelt.
 
@@ -69,8 +69,7 @@ formuliert, extrahiert und schlägt vor, mehr nicht.
 Jede Operation hasht nur sich selbst plus `prev_hash`. Ein Gesamt-Snapshot-Hash entsteht nur an
 Checkpoints. Damit entfällt das O(n²)-Problem, das Jonis JSON-Store lahmgelegt hat.
 
-**[OFFEN]** Wo das Journal liegt: in Git (synchronisierbar, auch in Cloud-Sitzungen nutzbar) oder
-nur lokal. Achtung: Das Repo `Local-Layer9-DB` ist derzeit **öffentlich**.
+**Entschieden:** Das Journal liegt in `data/journal/ops.jsonl` in diesem (öffentlichen) Repo.
 
 ## 4. Datenmodell
 
@@ -319,11 +318,29 @@ gemischt), Material für den Erstimport.
 
 Nach Phase 1–2 ist die DB im Alltag nutzbar.
 
+## 11a. Umsetzungsnotizen Phase 1 (Abweichungen und Präzisierungen)
+
+- **Operationen im Code:** `claim, create, link, support, challenge, fork, refine, annotate`
+  (Vorschläge) sowie `register_identity, accept, reject, deprecate, unlink, validate, seal, flag,
+  unflag, resolve_branch` (nur Mensch). `merge` ist als `resolve_branch outcome=MERGED kept=…`
+  umgesetzt: Der andere Claim wird über `REPLACES` superseded.
+- **Mensch direkt ⇒ `active`, sonst `proposed`.** Auch Links eines Menschen bleiben `proposed`,
+  solange ein Endpunkt noch `proposed` ist. Ein Konflikt-Link wirkt (contested + BranchNode) erst,
+  wenn er aktiv ist.
+- **Annehmen als Einheit:** `accept` auf einen Claim aktiviert auch seine neu vorgeschlagenen
+  Annahmen und `DEPENDS_ON`-Links. Andere vorgeschlagene Links werden nur gemeldet.
+- **Einwände ohne Gegenclaim** (`challenge` ohne `against`) werden zu einer offenen Annotation
+  `X-n`. Sie blockiert `validate`, bis ein Mensch sie mit `annotate … answers=X-n` schließt.
+- **Konflikt entfernt ⇒ `pending`**, nie direkt zurück auf `validated`/`sealed`.
+- **Diversitätsregel** zählt derzeit jede LLM-Beteiligung an Provenienz oder Support,
+  einschließlich sozialer Stützung. Das ist schwächer als Paper §10.18 („Validierungskette“).
+  Verschärfung ist für Phase 5 vorgesehen.
+- **Identität `soft`/`strong`** wird abgelehnt, solange keine echte Attestation implementiert
+  ist. Es gibt keine vorgetäuschten Prüfstufen.
+
 ## 12. Offene Fragen
 
 1. **Klein-Flaschen-Modell:** Worum geht es inhaltlich, und wo liegen die bisherigen Claims?
 2. **Arbeitsumgebung:** Claude Desktop/Code (dann MCP) oder claude.ai Browser/Handy (dann
    Kontextpaket + Intake per Copy-Paste) oder beides/andere LLMs?
 3. **Statushoheit:** Nur du setzt `validated`/`sealed`/`merge`/`deprecate`, LLMs nur Vorschläge?
-4. **Speicherort und Sichtbarkeit:** Das Repo ist öffentlich. Soll es auf privat, oder sollen die
-   Daten nur lokal liegen und im Repo nur der Code?

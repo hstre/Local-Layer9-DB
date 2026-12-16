@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+build/
+dist/
+# materialised SQLite cache: always rebuildable from data/journal/ops.jsonl
+data/.cache/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
