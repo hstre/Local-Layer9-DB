@@ -223,6 +223,9 @@ class OpenRouterClient(Client):
             self.budget.settle(reserved, call)
             if not empty:
                 return Completion(text, call)
+            if finish == "content_filter":
+                # the provider refused this content; repeating the same request changes nothing
+                raise ModelError(f"{model}: {err}")
             if finish == "length":
                 # an identical retry would hit the same limit again: one retry with a doubled
                 # limit (the budget guard reserves its worst case), otherwise give up

@@ -433,3 +433,13 @@ def test_controlled_v2_differs_from_v1_only_in_k5():
     assert [k for k in v1 if v1[k] != v2[k]] == ["K5"]
     refs = evaluate.load_references(ROOT / "research/references/controlled-v2.references.json")
     assert set(refs["K5-a"]["accept"]) == {"insufficient_evidence", "undecided"}
+
+
+def test_openrouter_content_filter_is_not_retried():
+    b = Budget(1.0, {"m/a": (1e-6, 1e-6)})
+    resp = {"choices": [{"finish_reason": "content_filter", "message": {"content": ""}}],
+            "usage": {"prompt_tokens": 10, "completion_tokens": 0, "cost": 0.0001}}
+    c = _Fake(b, [resp, _ok("{}")])
+    with pytest.raises(ModelError, match="content_filter"):
+        c.complete("m/a", [{"role": "user", "content": "hi"}], 100, "initial")
+    assert len(c.bodies) == 1

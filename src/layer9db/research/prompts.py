@@ -92,7 +92,11 @@ def revision(case: dict[str, Any], items: list[dict[str, Any]], iteration: int) 
               "benenne gemeinsame unberechtigte Annahmen aller Gutachten (auch deiner eigenen), "
               "prüfe alternative Lösungswege. Ändere dein Urteil nur mit Begründung; eine Einigung"
               " ist nicht verlangt. Beantworte jeden offenen Einwand der anderen: \"rebut\" "
-              "(widersprechen, mit Grund) oder \"concede\" (zustimmen, dass er zutrifft).",
+              "(widersprechen, mit Grund) oder \"concede\" (zustimmen, dass er die Aussage in der "
+              "angegebenen Schwere trifft). Ein kritischer Einwand, dem alle anderen zustimmen, "
+              "gilt als Widerlegung der Aussage. Ist nur die Rechnung des Einwands richtig, trifft "
+              "er die Aussage aber nicht (etwa weil er eine andere Lesart voraussetzt), dann "
+              "\"rebut\" mit diesem Grund.",
               VERDICT_HELP, OBJECTION_HELP]
     tmpl = []
     for it in items:
