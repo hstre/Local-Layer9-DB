@@ -100,7 +100,12 @@ def main(argv: list[str] | None = None) -> int:
                 if not args.ref:
                     print("task show needs W-n or a task_key", file=sys.stderr)
                     return 1
-                out = tasks.task_pack(db.conn, args.ref)
+                try:
+                    out = tasks.task_pack(db.conn, args.ref, reader=args.reader)
+                except KeyError:
+                    print(f"no task {args.ref!r} visible to "
+                          f"{args.reader or 'an anonymous reader'}", file=sys.stderr)
+                    return 1
             print(json.dumps(out, ensure_ascii=False, indent=2))
         elif args.cmd == "op":
             try:

@@ -295,6 +295,17 @@ def _row_view(conn: sqlite3.Connection, t: sqlite3.Row, now: str,
     }
 
 
+def embargoed(conn: sqlite3.Connection, t: sqlite3.Row, reader: str | None,
+              frozen: dict[str, int] | None = None) -> bool:
+    """A task proposed about a frozen basis after its freeze is embargoed (ADR-0003 §2): it does
+    not exist for anyone but its author until the freeze ends. One rule for every read path —
+    the list, the single task pack and the task operations (F-8)."""
+    if t["origin"] != "proposed" or not t["target_claim"] or reader == t["created_by"]:
+        return False
+    frozen = access.frozen_basis(conn) if frozen is None else frozen
+    return access.touches_frozen(frozen, (t["target_claim"],), t["created_seq"])
+
+
 def list_tasks(conn: sqlite3.Connection, *, reader: str | None = None,
                status: str | None = None) -> list[dict[str, Any]]:
     """All tasks: materialised ones with their derived state, plus derived tasks not yet
@@ -308,9 +319,7 @@ def list_tasks(conn: sqlite3.Connection, *, reader: str | None = None,
     seen = set()
     for t in conn.execute("SELECT * FROM tasks ORDER BY created_seq"):
         seen.add(t["task_key"])
-        if (t["origin"] == "proposed" and t["target_claim"]
-                and access.touches_frozen(frozen, (t["target_claim"],), t["created_seq"])
-                and reader != t["created_by"]):
+        if embargoed(conn, t, reader, frozen):
             continue
         out.append(_row_view(conn, t, now, keys))
     for d in derived:
@@ -335,9 +344,14 @@ def find(conn: sqlite3.Connection, ref: str) -> sqlite3.Row | None:
                         (ref, ref)).fetchone()
 
 
-def task_pack(conn: sqlite3.Connection, ref: str) -> dict[str, Any]:
-    """What an agent receives: the frozen input plus the answer contract (ADR-0004 §4.1)."""
+def task_pack(conn: sqlite3.Connection, ref: str, *, reader: str | None = None) -> dict[str, Any]:
+    """What an agent receives: the frozen input plus the answer contract (ADR-0004 §4.1).
+
+    An embargoed task is reported exactly like an unknown one (``KeyError``), so a direct lookup
+    reveals neither its content nor its existence (F-8)."""
     t = find(conn, ref)
+    if t is not None and embargoed(conn, t, reader):
+        raise KeyError(ref)
     if t is not None:
         pack, ttype, key, handle = (json.loads(t["input_json"]), t["task_type"], t["task_key"],
                                     t["handle"])

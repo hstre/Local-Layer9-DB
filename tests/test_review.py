@@ -74,8 +74,10 @@ def test_shared_source_blocks_validation(w):
     assert any(s in r and "independent of it" in r for r in view["status_reasons"])
     assert c in query.open_items(w.db.conn)["shared_dependency"]
 
-    # a new round in which one derivation does not rest on S validates
-    run_round(w, c, {w.claude: {"basis": [s]}, w.gpt: {"basis": [s]}, w.gemini: {}})
+    # a new round in which one derivation does not rest on S validates; it needs reviewers
+    # without prior involvement (F-6: the first round's reviewers count as contaminated)
+    run_round(w, c, {w.llm("anthropic"): {"basis": [s]}, w.llm("openai"): {"basis": [s]},
+                     w.llm("google"): {}})
     view = query.get(w.db.conn, c)
     assert view["epistemic_status"] == "validated"
     assert "SHARED_DEPENDENCY" not in view["flags"]

@@ -1,0 +1,10 @@
+== F-6: the author of a claim reviews it directly, outside task management ==
+refused: [self_review] I-2 asserted C-1 and cannot be planned as its reviewer
+
+== F-7: a task for C-1 is completed by a result about C-2 ==
+refused: [wrong_target] the result is about C-3, but W-1 is about C-2
+
+== F-8: an embargoed task is readable via task_pack() ==
+W-2 in task list for anonymous reader: False
+task_pack refused: KeyError 'W-2'
+status of C-4 in_review

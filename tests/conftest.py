@@ -44,6 +44,16 @@ class World:
             "register_identity", {"kind": "human", "label": "reviewer-b"}, actor=self.human
         ).handle
 
+    def llm(self, family, label=None):
+        """Register a fresh LLM identity of ``family`` (a reviewer without prior involvement)."""
+        n = self.db.conn.execute("SELECT COUNT(*) FROM identities").fetchone()[0] + 1
+        return self.db.submit(
+            "register_identity",
+            {"kind": "llm", "label": label or f"{family} reviewer #{n}", "model_family": family,
+             "declared_model": f"{family}-synthetic"},
+            actor=self.human,
+        ).handle
+
     def op(self, op, payload=None, *, via=()):
         return self.db.submit(op, payload or {}, actor=self.human, via=via)
 

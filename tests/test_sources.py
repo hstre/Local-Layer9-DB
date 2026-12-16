@@ -108,8 +108,8 @@ def test_correction_triggers_rereview(w):
     view = query.get(w.db.conn, c)
     assert view["epistemic_status"] == "needs_rereview"
     assert any(s1 in r and "correction" in r for r in view["status_reasons"])
-    # a new round on the corrected basis can restore it
-    run_round(w, c, {w.claude: {}, w.gpt: {}})
+    # a new round on the corrected basis, by reviewers without prior involvement, restores it
+    run_round(w, c, {w.llm("anthropic"): {}, w.llm("openai"): {}})
     assert w.status(c) == "validated"
 
 

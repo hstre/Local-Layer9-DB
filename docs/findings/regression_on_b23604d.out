@@ -1,0 +1,19 @@
+# tests/test_review_corrections3.py (+ conftest.py with World.llm) run against b23604d
+PASSED tests/test_review_corrections3.py::test_f7_untargeted_task_keeps_creation_results
+PASSED tests/test_review_corrections3.py::test_f8_task_becomes_visible_after_the_freeze
+PASSED tests/test_review_corrections3.py::test_status_is_unaffected_by_the_fixes
+FAILED tests/test_review_corrections3.py::test_f6_author_cannot_be_planned_as_reviewer
+FAILED tests/test_review_corrections3.py::test_f6_human_author_is_excluded_too
+FAILED tests/test_review_corrections3.py::test_f6_co_asserter_is_excluded
+FAILED tests/test_review_corrections3.py::test_f6_direct_submit_review_rechecks_authorship
+FAILED tests/test_review_corrections3.py::test_f6_prior_reviewers_are_recorded_as_contaminated
+FAILED tests/test_review_corrections3.py::test_f6_objection_raiser_is_contaminated_but_own_round_work_is_not
+FAILED tests/test_review_corrections3.py::test_f6_checking_task_excludes_a_later_co_asserter
+FAILED tests/test_review_corrections3.py::test_f6_old_journals_replay_unchanged
+FAILED tests/test_review_corrections3.py::test_f7_result_about_another_claim_is_refused
+FAILED tests/test_review_corrections3.py::test_f7_targets_are_resolved_through_records
+FAILED tests/test_review_corrections3.py::test_f7_targeted_task_refuses_untargeted_results
+FAILED tests/test_review_corrections3.py::test_f8_task_pack_hides_embargoed_task
+FAILED tests/test_review_corrections3.py::test_f8_task_ops_answer_like_for_an_unknown_task
+FAILED tests/test_review_corrections3.py::test_f8_cli_task_show_respects_the_embargo
+# 14 failed (every F-6/F-7/F-8 regression), 3 passed (controls: untargeted creation, visibility after the freeze, ordinary round)

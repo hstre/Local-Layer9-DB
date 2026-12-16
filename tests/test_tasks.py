@@ -282,8 +282,8 @@ def test_proposed_task_on_a_frozen_claim_is_embargoed(tw, claim):
 
 def test_task_state_is_rebuilt_deterministically(tw, claim):
     accept(tw, claim)
+    t = proposed(tw, target_claim=claim)    # before the freeze: not embargoed
     tw.open(claim, [tw.gpt, tw.gemini])
-    t = proposed(tw, target_claim=claim)
     as_(tw, tw.expert, "task_claim", {"task": t})
     before = tasks.list_tasks(tw.db.conn)
     tw.db.rebuild()

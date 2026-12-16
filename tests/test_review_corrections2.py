@@ -10,7 +10,7 @@ import json
 
 import pytest
 
-from layer9db import Layer9, OpError, metrics, packets, query
+from layer9db import Layer9, OpError, engine, metrics, packets, query
 from layer9db.canonical import spl_compat_id
 from layer9db.journal import Journal, seal_record
 
@@ -170,7 +170,7 @@ def test_f4_existing_journal_events_replay_unchanged_under_the_legacy_function(t
         assert r.handle == "C-2"
         assert any("possible duplicate of C-1" in n for n in r.notes)
         last = json.loads(j.path.read_text().splitlines()[-1])
-        assert (last["idv"], last["gen"]) == ("l9-claim-2", 3)
+        assert (last["idv"], last["gen"]) == ("l9-claim-2", engine.ENGINE_GENERATION)
         db.rebuild()
         assert [x[0] for x in db.conn.execute(
             "SELECT handle FROM nodes WHERE type='claim' ORDER BY handle")] == ["C-1", "C-2"]

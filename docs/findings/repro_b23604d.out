@@ -1,0 +1,11 @@
+== F-6: the author of a claim reviews it directly, outside task management ==
+author I-2 accepted as planned reviewer of C-1 and submitted ['V-1']
+independence recorded: declared
+
+== F-7: a task for C-1 is completed by a result about C-2 ==
+W-1 (target C-2) status done, result O-1 is about ['C-3']
+
+== F-8: an embargoed task is readable via task_pack() ==
+W-2 in task list for anonymous reader: False
+task_pack() returns: LEAK: the author suspects a sign error
+status of C-4 in_review

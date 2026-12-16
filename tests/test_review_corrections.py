@@ -171,7 +171,8 @@ def test_derivation_levels_documented_verified_reproduced(w):
     w.revise(rnd, w.claude)
     w.op("advance_review", {"round": rnd, "to": "closed"})
     assert w.status(c) == "cross_model_checked"  # one documented line only
-    run_round(w, c, {w.claude: {}, w.gemini: {}})
+    # a second line by reviewers without prior involvement (gemini is new; claude is not)
+    run_round(w, c, {w.llm("anthropic"): {}, w.gemini: {}})
     assert _levels(w, c)["INDEPENDENT_DERIVATION"] == "reproduced"
     assert w.status(c) == "validated"
 

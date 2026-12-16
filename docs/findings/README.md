@@ -12,6 +12,9 @@ eigene Testsuite nicht fand?
 | F-3 Claim-Identität ohne Annahmen | `e9d856c` | ChatGPT | kritisch | Annahmen nicht Teil von `claim_id`; Mitbehauptung verwarf neue Annahmen | ADR-0002 §3 | `test_f3_*` |
 | F-4 Groß-/Kleinschreibung zerstört Claim-Identität | `8cb1416` | ChatGPT | kritisch | SPL-Kanonisierung (Kleinschreibung, Klammern entfernt) für wissenschaftliche Aussagen übernommen; eigene Tests schrieben das Zusammenführen sogar fest | ADR-0003 §1 | `test_review_corrections2.py::test_f4_*` |
 | F-5 Informationsleck während der Blindphase | `8cb1416` | ChatGPT | kritisch | Versiegelt war nur der Runden-Inhalt; freie Einwände, Links, Quellenänderungen und der Status zum selben Claim wirkten sofort | ADR-0003 §2 | `test_review_corrections2.py::test_f5_*` |
+| F-6 Selbstbestätigung durch Autor oder Mitbehaupter | `b23604d` | ChatGPT (früher gemeldet, hier erneut geprüft) | kritisch | Der Ausschluss der Autoren lebte nur in der Aufgabenverwaltung; `open_review`/`submit_review` prüften ihn nicht. Vorbefasste Gutachter galten als unabhängig. | ADR-0005 §1 (ab `gen` 4) | `test_review_corrections3.py::test_f6_*` |
+| F-7 Aufgabe durch Ergebnis zu anderem Claim erledigt | `b23604d` | ChatGPT | hoch | `task_submit` prüfte Typ und Runde des Ergebnisses, aber nicht dessen Ziel | ADR-0005 §2 | `test_f7_*` |
+| F-8 Gesperrte Aufgabe über `task_pack()` lesbar | `b23604d` | ChatGPT | hoch | Die Sperre lag nur in `list_tasks`; Einzelabruf, CLI und Aufgaben-Operationen hatten sie nicht | ADR-0005 §2 | `test_f8_*` |
 
 Dateien:
 - `repro_e9d856c.py` / `.out`: Reproduktion auf dem alten Stand, vor jeder Änderung. Das
@@ -23,6 +26,11 @@ Dateien:
 - `regression_on_8cb1416.out`: die neuen Regressionstests gegen `8cb1416`. 26 schlagen fehl.
   8 Kontrollen bestehen: Paare ohne reine Schreibweisen-Differenz und die Rebuild-Probe.
 - `test_results_adr0003.txt`: vollständige Testergebnisse nach ADR-0003.
+- `repro_b23604d.py` / `.out`: Reproduktion von F-6, F-7 und F-8 auf `b23604d`, vor jeder
+  Änderung. `repro_fixed.out`: dasselbe Skript auf dem korrigierten Stand. Alle drei Fälle werden
+  dort abgewiesen.
+- `regression_on_b23604d.out`: die neuen Regressionstests gegen `b23604d`. 14 schlagen fehl.
+  3 Kontrollen bestehen.
 
 Beobachtung für die Protokollforschung: Alle drei Fehler lagen in Bereichen, die die eigene
 Testsuite mit „positiven“ Beispielen abdeckte. Die eigenen Tests prüften, dass Korrektes
@@ -35,3 +43,17 @@ Beobachtung zur zweiten Runde:
 - F-5 lag an der Grenze zweier Begriffe (Runde und Claim). Die Korrektur von F-2 hatte genau den
   geprüften Begriff abgedichtet, nicht den benachbarten. Wieder fand die unabhängige Prüfung den
   Fall, indem sie einen Nebenweg wählte (freier Einwand statt Runden-Einwand).
+
+Beobachtung zur dritten Runde:
+- F-6 und F-8 haben dieselbe Form wie F-2 und F-5: Eine Regel wurde an *einem* Zugangsweg
+  durchgesetzt (Aufgabenliste, Aufgabenverwaltung), nicht an der Stelle, die alle Wege teilen.
+  Die Korrektur setzt die Regel deshalb in der Engine bzw. in einer gemeinsamen Funktion durch
+  (`conflicts.claim_authors`, `tasks.embargoed`). Die Funktion gilt für Liste, Einzelabruf,
+  CLI und Operationen gleich.
+- F-7 ist ein Bindungsfehler: Der Auftrag kannte sein Ziel, das Ergebnis wurde aber nur nach
+  seiner Art geprüft. Gegenprobe ist jetzt ein Ergebnis zu einem anderen Claim, auch indirekt
+  über ein Einwand- oder Link-Handle.
+- Folge von F-6, bewusst in Kauf genommen: Eine Wiederholungsrunde mit denselben Gutachtern
+  kann nicht mehr validieren. Diese Gutachter haben die anderen Gutachten in der
+  Anti-Delphi-Phase gesehen und sind nicht mehr blind. Drei bestehende Tests wurden deshalb auf
+  neue Gutachter umgestellt (`test_review.py`, `test_review_corrections.py`, `test_sources.py`).

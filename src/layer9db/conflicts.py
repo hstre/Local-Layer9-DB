@@ -1,0 +1,77 @@
+"""Authorship and prior involvement (ADR-0005 §1, finding F-6).
+
+No self-review may yield independent confirmation (ADR-0003 §3.5). This module answers, from the
+journal-derived tables only, two questions about a claim:
+
+* :func:`claim_authors` — who asserted it: the author of the first assertion and every
+  co-asserter (identity chains, last element). Authors are **excluded** from reviewing it.
+* :func:`prior_involvement` — who has already worked on it in a way that ends blindness:
+  reviewers of earlier rounds (they saw the other reviews in the anti-Delphi phase), raisers of
+  objections, providers of evidential support, challengers. They may review, but their reviews
+  are recorded as ``contaminated`` (not independent), never as declared-independent.
+
+Both are rules over recorded facts; neither is an estimate.
+"""
+
+from __future__ import annotations
+
+import json
+import sqlite3
+
+
+def _last(actor: str | None, via_json: str | None) -> str | None:
+    via = json.loads(via_json or "[]")
+    return via[-1] if via else actor
+
+
+AUTHOR_ROLES = ("claim", "co-assert", "fork", "refine")
+
+
+def claim_authors(conn: sqlite3.Connection, claim: str) -> set[str]:
+    out = set()
+    for r in conn.execute(
+        "SELECT actor, via_json FROM provenance WHERE handle=? AND role IN "
+        f"({','.join('?' * len(AUTHOR_ROLES))})", (claim, *AUTHOR_ROLES)
+    ):
+        who = _last(r["actor"], r["via_json"])
+        if who and who != "-":
+            out.add(who)
+    return out
+
+
+def prior_involvement(conn: sqlite3.Connection, claim: str,
+                      before_seq: int | None = None) -> dict[str, list[str]]:
+    """Identity → sorted reasons (authors are reported by :func:`claim_authors`, not here).
+
+    ``before_seq`` limits the facts to those journaled before a round opened, so a reviewer's own
+    contributions to the current round never count as prior involvement.
+    """
+    lim = before_seq if before_seq is not None else 1 << 62
+    reasons: dict[str, set[str]] = {}
+
+    def add(who: str | None, why: str) -> None:
+        if who and who != "-":
+            reasons.setdefault(who, set()).add(why)
+
+    for r in conn.execute(
+        "SELECT v.reviewer, v.round FROM reviews v JOIN rounds r ON r.handle=v.round "
+        "WHERE r.claim=? AND v.seq<?", (claim, lim)
+    ):
+        add(r["reviewer"], f"reviewed in {r['round']}")
+    for o in conn.execute(
+        "SELECT raised_by, handle FROM objections WHERE claim=? AND seq<?", (claim, lim)
+    ):
+        add(o["raised_by"], f"raised {o['handle']}")
+    for s in conn.execute(
+        "SELECT actor, via_json FROM support_events WHERE claim=? AND evidential=1 AND seq<?",
+        (claim, lim)
+    ):
+        add(_last(s["actor"], s["via_json"]), "provided evidential support")
+    for p in conn.execute(
+        "SELECT actor, via_json FROM provenance WHERE handle=? AND role='challenge' AND seq<?",
+        (claim, lim)
+    ):
+        add(_last(p["actor"], p["via_json"]), "challenged the claim")
+    for a in claim_authors(conn, claim):
+        reasons.pop(a, None)
+    return {k: sorted(v) for k, v in sorted(reasons.items())}

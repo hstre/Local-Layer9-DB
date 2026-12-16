@@ -17,7 +17,7 @@ from importlib import resources
 from pathlib import Path
 from typing import Any
 
-from . import access, mivp, packets, policy, rules, tasks, vocab
+from . import access, conflicts, mivp, packets, policy, rules, tasks, vocab
 from .canonical import (
     GENESIS_HASH,
     IDENTITY_VERSION,
@@ -34,7 +34,7 @@ from .journal import Journal, JournalError, seal_record
 # Engine generation stamped on every new journal record. Validation behaviour that would refuse
 # or reshape operations differently is gated on it, so records written by an older engine replay
 # to exactly the state they produced (records without ``gen`` are generation 2 = ADR-0002).
-ENGINE_GENERATION = 3
+ENGINE_GENERATION = 4
 
 
 class OpError(Exception):
@@ -1291,6 +1291,12 @@ class Layer9:
             if ident is None:
                 raise OpError("unknown_identity", f"reviewer {h!r} is not registered")
             families[h] = _family(ident)
+        if ctx.gen >= 4:
+            # F-6 / ADR-0005 §1: no self-review, whoever opens the round and however it is reached
+            own = sorted(set(planned) & conflicts.claim_authors(self.conn, claim["handle"]))
+            if own:
+                raise OpError("self_review", f"{', '.join(own)} asserted {claim['handle']} and "
+                              "cannot be planned as its reviewer")
         required = p.get("required_families")
         if required is None:
             required = sorted(set(families.values()))
@@ -1452,6 +1458,9 @@ class Layer9:
             raise OpError("bad_field", f"stage must be one of {vocab.REVIEW_STAGES}")
         author, family = self._review_author(ctx)
         me = author["handle"]
+        if ctx.gen >= 4 and me in conflicts.claim_authors(self.conn, rnd["claim"]):
+            # F-6: also catches a co-assertion made after the round was opened
+            raise OpError("self_review", f"{me} asserted {rnd['claim']} and cannot review it")
         verdict = _require(p, "verdict")
         if verdict not in vocab.VERDICTS:
             raise OpError("bad_field", f"verdict must be one of {vocab.VERDICTS}")
@@ -1497,6 +1506,13 @@ class Layer9:
             if cited:
                 raise OpError("blind_violation", "an initial review cannot refer to other reviews "
                               f"of the same round ({', '.join(sorted(cited))})")
+            if ctx.gen >= 4:
+                prior = conflicts.prior_involvement(self.conn, rnd["claim"], rnd["created_seq"])
+                if me in prior:
+                    contaminated = True
+                    ctx.notes.append(f"{me} was involved before {rnd['handle']} opened ("
+                                     + "; ".join(prior[me]) + "): independence recorded as "
+                                     "contaminated")
         else:
             if rnd["phase"] != "anti_delphi":
                 raise OpError("bad_state", f"{rnd['handle']} is in phase {rnd['phase']}; "
@@ -1915,6 +1931,10 @@ class Layer9:
         if not isinstance(ref, str) or not ref:
             raise OpError("missing_field", "field 'task' is required (W-n or a task_key)")
         row = tasks.find(self.conn, ref)
+        if row is not None and ctx.gen >= 4 and tasks.embargoed(
+                self.conn, row, ctx.author["handle"] if ctx.author is not None else None):
+            # F-8: same answer as for an unknown task, so the refusal does not leak existence
+            raise OpError("unknown_handle", f"{ref!r} is neither a task nor a derived task key")
         if row is not None:
             return row
         d = next((x for x in tasks.derived_tasks(self.conn) if x["task_key"] == ref), None)
@@ -2040,7 +2060,11 @@ class Layer9:
         fams = json.loads(t["eligible_families_json"])
         if fams and _family(agent) not in fams:
             raise OpError("not_eligible", f"{t['handle']} needs a model family in {fams}")
-        if who in json.loads(t["excluded_json"]):
+        excluded = set(json.loads(t["excluded_json"]))
+        if (ctx.gen >= 4 and t["task_type"] in tasks.CHECKING_TYPES and t["target_claim"]):
+            # F-6: authorship is checked now, not only when the task was made (co-assertions)
+            excluded |= conflicts.claim_authors(self.conn, t["target_claim"])
+        if who in excluded:
             raise OpError("excluded", f"{who} may not take {t['handle']} (own content or "
                           "conflict of interest; no self-review)")
         for dep in json.loads(t["dependencies_json"]):
@@ -2130,6 +2154,16 @@ class Layer9:
         stripped = sorted(vocab.CONTROLLED_FIELDS & rpayload.keys())
         for k in stripped:
             del rpayload[k]
+        if ctx.gen >= 4 and t["target_claim"]:
+            # F-7 / ADR-0005 §2: a result must be about the task's target, not any claim
+            wanted = {t["target_claim"]} | {pack[k] for k in ("claim_a", "claim_b") if pack.get(k)}
+            about = self._result_targets(rop, rpayload)
+            if about is None:
+                raise OpError("bad_result", f"a {rop} result has no determinable target; "
+                              f"{t['handle']} is about {t['target_claim']}")
+            if not about & wanted:
+                raise OpError("wrong_target", f"the result is about {', '.join(sorted(about))}"
+                              f", but {t['handle']} is about {', '.join(sorted(wanted))}")
         sub = _Ctx({**ctx.rec, "op": rop, "payload": rpayload}, human_only=ctx.human_only,
                    chain=ctx.chain)
         getattr(self, f"_op_{rop}")(sub)
@@ -2141,6 +2175,33 @@ class Layer9:
         self._task_event(ctx, t["handle"], "submit", who, result_ref=result_ref,
                          result_hash=result_hash, request_id=request_id)
         ctx.handles += [t["handle"], *sub.handles]
+
+    def _result_targets(self, rop: str, p: dict[str, Any]) -> set[str] | None:
+        """The claims a result operation is about, resolved through the stored records.
+        ``None`` for operations that create something new (claim, create)."""
+
+        def one(ref: Any) -> set[str]:
+            if not isinstance(ref, str):
+                return set()
+            table = {"L": ("links", "src, dst"), "B": ("branches", "claim_a, claim_b"),
+                     "R": ("rounds", "claim"), "V": ("reviews", "claim"),
+                     "O": ("objections", "claim")}.get(ref.split("-", 1)[0])
+            if table is None:
+                return {ref}
+            row = self.conn.execute(
+                f"SELECT {table[1]} FROM {table[0]} WHERE handle=?", (ref,)).fetchone()
+            return {x for x in row if x} if row is not None else set()
+
+        keys = {"support": ("target",), "annotate": ("target",), "raise_objection": ("target",),
+                "record_attempt": ("target",), "challenge": ("target", "against"),
+                "link": ("src", "dst"), "submit_review": ("round",),
+                "respond_objection": ("objection",)}.get(rop)
+        if keys is None:
+            return None
+        out: set[str] = set()
+        for k in keys:
+            out |= one(p.get(k))
+        return out
 
     def _op_task_cancel(self, ctx: _Ctx) -> None:
         p = ctx.payload
