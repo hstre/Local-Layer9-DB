@@ -345,7 +345,8 @@ def test_f3_original_reproduction_different_premises_are_different_claims(w):
 def test_f3_identical_statement_and_premises_is_a_co_assertion(w):
     p = w.assumption("x > 0")
     a = w.claim("f(x) is positive", assumptions=[p])
-    b = w.claim("F(x)  is positive", assumptions=[{"new": "X > 0"}])
+    # ADR-0003 (F-4): only typography is normalised; case is significant ("X" ≠ "x")
+    b = w.claim("f(x)  is  positive", assumptions=[{"new": "x>0"}])
     assert b.handle == a.handle
     assert any("co-assertion" in n for n in b.notes)
 
@@ -364,7 +365,7 @@ def test_f3_order_and_duplicates_of_premises_do_not_matter(w):
     a = w.claim("h is smooth", assumptions=[p, q]).handle
     assert w.claim("h is smooth", assumptions=[q, p]).handle == a
     assert w.claim("h is smooth", assumptions=[q, p, q]).handle == a
-    assert w.claim("h is smooth", assumptions=[{"new": "Q  holds"}, p]).handle == a
+    assert w.claim("h is smooth", assumptions=[{"new": "q  holds"}, p]).handle == a
 
 
 def test_f3_additional_restriction_is_a_separate_claim(w):

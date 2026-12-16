@@ -265,6 +265,8 @@ CONTROLLED_FIELDS = frozenset(
         "handle",
         "canonical_form",
         "spl_version",
+        "similarity_key",
+        "idv",
         "canonicalization_lineage",
         "branch_parent",
         "branch_depth",

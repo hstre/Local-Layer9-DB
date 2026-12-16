@@ -17,20 +17,24 @@ from importlib import resources
 from pathlib import Path
 from typing import Any
 
-from . import mivp, packets, policy, rules, vocab
+from . import access, mivp, packets, policy, rules, vocab
 from .canonical import (
     GENESIS_HASH,
     IDENTITY_VERSION,
-    SPL_VERSION,
-    canonical_form,
+    IdentityFunction,
     canonical_json,
     canonicalize_text,
     claim_id,
-    claim_identity,
-    proposition_form,
+    identity_function,
     sha256_hex,
+    similarity_key,
 )
 from .journal import Journal, JournalError, seal_record
+
+# Engine generation stamped on every new journal record. Validation behaviour that would refuse
+# or reshape operations differently is gated on it, so records written by an older engine replay
+# to exactly the state they produced (records without ``gen`` are generation 2 = ADR-0002).
+ENGINE_GENERATION = 3
 
 
 class OpError(Exception):
@@ -82,6 +86,16 @@ class _Ctx:
     @property
     def payload(self) -> dict[str, Any]:
         return self.rec["payload"]
+
+    @property
+    def idf(self) -> IdentityFunction:
+        """The identity function this record was written under (ADR-0003 §1): ``idv`` on the
+        record; records written before ADR-0003 have none and replay under l9-claim-1."""
+        return identity_function(self.rec.get("idv"))
+
+    @property
+    def gen(self) -> int:
+        return int(self.rec.get("gen", 2))
 
     @property
     def new_state(self) -> str:
@@ -243,6 +257,8 @@ class Layer9:
             "auth": auth,
             "payload": payload,
             "stripped": stripped,
+            "idv": IDENTITY_VERSION,
+            "gen": ENGINE_GENERATION,
         }
         rec = seal_record(rec, head)
 
@@ -263,6 +279,7 @@ class Layer9:
         if handler is None:
             raise OpError("unknown_op", f"unknown operation {rec['op']!r}")
         handler(ctx)
+        self._embargo_note(ctx)
         self._recompute(ctx)
         self.conn.execute("INSERT OR REPLACE INTO meta VALUES ('ts', ?)", (rec["ts"],))
         if rec.get("stripped"):
@@ -299,6 +316,60 @@ class Layer9:
                 "(LLMs and tools may only propose)",
             )
         return _Ctx(rec, human_only=human_only, chain=chain)
+
+    # ── frozen information state (ADR-0003 §2) ───────────────────────────────────────────────
+
+    def _embargo_note(self, ctx: _Ctx) -> None:
+        """Tell the submitter that what they recorded is embargoed (only they see the note)."""
+        basis = access.frozen_basis(self.conn)
+        if not basis:
+            return
+        hit: set[str] = set()
+        for h in ctx.touched:
+            if h.startswith(vocab.LINK_PREFIX + "-"):
+                row = self.conn.execute("SELECT src, dst FROM links WHERE handle=?",
+                                        (h,)).fetchone()
+                hit |= {x for x in (row["src"], row["dst"]) if x in basis} if row else set()
+            elif h in basis:
+                hit.add(h)
+        if ctx.rec["op"] in ("advance_review", "abort_review", "open_review", "submit_review"):
+            return
+        hit = {h for h in hit if ctx.seq > basis[h]}
+        if hit:
+            ctx.notes.append(
+                "recorded, but embargoed: " + ", ".join(sorted(hit)) + " belong(s) to the frozen "
+                "basis of a review round in its blind phase; this contribution becomes visible "
+                "and effective at disclosure (ADR-0003 §2). If it changes the basis "
+                "substantially, the administration may abort the round and reopen it with a new "
+                "packet.")
+
+    def _basis_lock(self, ctx: _Ctx, handles: Iterable[str], what: str) -> None:
+        """Administrative changes to a frozen basis are refused: abort the round first."""
+        if ctx.gen < 3:
+            return
+        basis = access.frozen_basis(self.conn)
+        locked = sorted(h for h in handles if h in basis)
+        if locked:
+            rounds = [r[0] for r in self.conn.execute(
+                "SELECT handle FROM rounds WHERE phase='blind' AND blind_closed_seq IS NULL "
+                "ORDER BY created_seq")]
+            raise OpError("basis_frozen", f"{what} would change the frozen basis "
+                          f"({', '.join(locked)}) of a round in its blind phase "
+                          f"({', '.join(rounds)}); abort the round with a documented reason "
+                          "(abort_review) and reopen it with a new packet, or wait for "
+                          "disclosure")
+
+    def _end_of_freeze(self, ctx: _Ctx) -> None:
+        """A blind phase ended (disclosure or abort): apply deferred source amendments whose
+        source is no longer frozen, and re-derive every claim (embargoed links may touch any)."""
+        basis = access.frozen_basis(self.conn)
+        for a in self.conn.execute(
+            "SELECT * FROM source_amendments WHERE applied_seq IS NULL ORDER BY seq, id"
+        ).fetchall():
+            if a["source"] not in basis:
+                self._effect_amendment(ctx, a["id"])
+        ctx.touched |= {r[0] for r in self.conn.execute(
+            "SELECT handle FROM nodes WHERE type='claim'")}
 
     # ── low-level helpers ────────────────────────────────────────────────────────────────────
 
@@ -513,23 +584,30 @@ class Layer9:
             "conditions": conditions or {},
         }
 
-    def _assumption_keys(self, items: list[Any]) -> list[str]:
-        """Canonical texts of the assumptions, before any node is created (identity input)."""
+    def _assumption_keys(self, ctx: _Ctx, items: list[Any]) -> list[str]:
+        """Canonical texts of the assumptions, before any node is created (identity input).
+        Existing assumptions are re-canonicalised from their text under the record's identity
+        function, so a legacy (lowercased) dedupe key never leaks into a new identity."""
+        fn = ctx.idf
         keys = []
         for item in items:
             if isinstance(item, dict) and "new" in item:
                 if not isinstance(item["new"], str) or not item["new"].strip():
                     raise OpError("bad_field", "a new assumption needs text")
-                keys.append(canonicalize_text(item["new"]))
+                keys.append(fn.text(item["new"]))
             else:
-                keys.append(self._node(item, "assumption")["dedupe_key"].split(":", 1)[1])
+                n = self._node(item, "assumption")
+                keys.append(n["dedupe_key"].split(":", 1)[1] if fn.key_tag == ""
+                            else fn.text(n["text"]))
         return keys
 
-    def _definition_keys(self, items: list[Any]) -> list[str]:
+    def _definition_keys(self, ctx: _Ctx, items: list[Any]) -> list[str]:
+        fn = ctx.idf
         keys = []
         for item in items:
             n = self._node(item, "concept", "entity")
-            keys.append(n["dedupe_key"] + "|" + canonicalize_text(
+            head = n["dedupe_key"] if fn.key_tag == "" else fn.key(n["type"], n["text"])
+            keys.append(head + "|" + fn.text(
                 str(json.loads(n["data_json"]).get("definition") or "")))
         return keys
 
@@ -549,18 +627,22 @@ class Layer9:
     ) -> tuple[str, bool]:
         f = self._check_claim_fields(p)
         pos = len(ctx.handles)
-        # two-level identity (ADR-0002 §3): the proposition, and the claim under its premises
-        prop = proposition_form(f["statement"], subject=f["subject"], predicate=f["predicate"],
-                                obj=f["object"])
+        # two-level identity (ADR-0002 §3): the proposition, and the claim under its premises,
+        # under the identity function the record was written with (ADR-0003 §1)
+        fn = ctx.idf
+        prop = fn.proposition_form(f["statement"], subject=f["subject"],
+                                   predicate=f["predicate"], obj=f["object"])
         prop_id = claim_id(prop)
-        form = canonical_form(
+        form = fn.canonical_form(
             f["statement"], subject=f["subject"], predicate=f["predicate"], obj=f["object"],
             scope=f["scope"],
         )
-        identity = claim_identity(
-            prop_id, scope=f["scope"], assumptions=self._assumption_keys(f["assumptions"]),
-            definitions=self._definition_keys(f["definitions"]), conditions=f["conditions"],
+        identity = fn.claim_identity(
+            prop_id, scope=f["scope"], assumptions=self._assumption_keys(ctx, f["assumptions"]),
+            definitions=self._definition_keys(ctx, f["definitions"]), conditions=f["conditions"],
         )
+        sim = similarity_key(f["statement"], subject=f["subject"], predicate=f["predicate"],
+                             obj=f["object"])
         cid = claim_id(identity)
         existing = self.conn.execute(
             "SELECT handle, category FROM nodes WHERE claim_id=?", (cid,)
@@ -591,6 +673,14 @@ class Layer9:
             ctx.notes.append("same proposition under different premises/scope/conditions as "
                              + ", ".join(siblings) + "; registered as a separate claim, no "
                              "review result is carried over")
+        lookalikes = [r[0] for r in self.conn.execute(
+            "SELECT handle FROM nodes WHERE similarity_key=? AND type='claim' AND "
+            "proposition_id!=? ORDER BY created_seq", (sim, prop_id))]
+        if lookalikes:
+            ctx.notes.append(
+                "possible duplicate of " + ", ".join(lookalikes) + " (differs only in case, "
+                "parentheses or spacing); NOT merged — identity is case- and symbol-sensitive "
+                "(ADR-0003). If it really is the same claim, withdraw one and link them.")
         depth = 0
         if branch_parent is not None:
             depth = self._node(branch_parent)["branch_depth"] + 1
@@ -604,7 +694,8 @@ class Layer9:
             proposition_id=prop_id,
             identity_json=identity,
             canonical_form=form,
-            spl_version=SPL_VERSION,
+            spl_version=fn.canon_version,
+            similarity_key=sim,
             category=f["category"],
             modality=f["modality"],
             predicate=f["predicate"],
@@ -621,7 +712,7 @@ class Layer9:
         )
         self.conn.execute(
             "INSERT INTO canon_lineage VALUES (?,?,?,?)",
-            (handle, f"{SPL_VERSION}+{IDENTITY_VERSION}", cid, ctx.seq),
+            (handle, fn.lineage, cid, ctx.seq),
         )
         self._prov(ctx, handle, role)
         ctx.handles.insert(pos, handle)
@@ -686,17 +777,27 @@ class Layer9:
         "method": "title",
     }
 
+    def _note_lookalikes(self, ctx: _Ctx, ntype: str, sim: str) -> None:
+        rows = [r[0] for r in self.conn.execute(
+            "SELECT handle FROM nodes WHERE similarity_key=? AND type=? ORDER BY created_seq",
+            (sim, ntype))]
+        if rows:
+            ctx.notes.append(f"possible duplicate {ntype}: " + ", ".join(rows) + " (differs only "
+                             "in case, parentheses or spacing); NOT merged (ADR-0003)")
+
     def _create_assumption(self, ctx: _Ctx, p: dict[str, Any]) -> str:
         statement = _require(p, "statement").strip()
-        key = "assumption:" + canonicalize_text(statement)
+        key = ctx.idf.key("assumption", statement)
         row = self.conn.execute("SELECT handle FROM nodes WHERE dedupe_key=?", (key,)).fetchone()
         if row is not None:
             ctx.notes.append(f"assumption already exists as {row['handle']}")
             if ctx.rec["op"] == "create":
                 ctx.handles.append(row["handle"])
             return row["handle"]
+        sim = similarity_key(statement)
+        self._note_lookalikes(ctx, "assumption", sim)
         data = {k: v for k, v in p.items() if k not in ("type", "statement", "genesis")}
-        h = self._insert_node(ctx, "assumption", statement, dedupe_key=key,
+        h = self._insert_node(ctx, "assumption", statement, dedupe_key=key, similarity_key=sim,
                               genesis=int(bool(p.get("genesis"))), data_json=canonical_json(data))
         self._prov(ctx, h, "create")
         ctx.handles.append(h)
@@ -739,7 +840,7 @@ class Layer9:
             elif p.get("arxiv"):
                 dedupe = "arxiv:" + str(p["arxiv"]).strip().lower()
         elif ntype in ("concept", "entity"):
-            dedupe = f"{ntype}:" + canonicalize_text(text)
+            dedupe = ctx.idf.key(ntype, text)
         if dedupe is not None:
             row = self.conn.execute(
                 "SELECT handle FROM nodes WHERE dedupe_key=?", (dedupe,)
@@ -748,9 +849,13 @@ class Layer9:
                 ctx.notes.append(f"{ntype} already exists as {row['handle']}")
                 ctx.handles.append(row["handle"])
                 return
+        sim = None
+        if ntype in ("concept", "entity"):
+            sim = similarity_key(str(text))
+            self._note_lookalikes(ctx, ntype, sim)
         data = {k: v for k, v in p.items() if k not in ("type", self._TEXT_FIELD.get(ntype))}
         h = self._insert_node(ctx, ntype, str(text).strip(), dedupe_key=dedupe,
-                              data_json=canonical_json(data))
+                              similarity_key=sim, data_json=canonical_json(data))
         self._prov(ctx, h, "create")
         ctx.handles.append(h)
 
@@ -1054,6 +1159,7 @@ class Layer9:
         p = ctx.payload
         node = self._node(_require(p, "target"))
         reason = _require(p, "reason")
+        self._basis_lock(ctx, [node["handle"]], f"deprecating {node['handle']}")
         if node["state"] in ("deprecated", "superseded"):
             raise OpError("bad_state", f"{node['handle']} is already {node['state']}")
         repl = p.get("replaced_by")
@@ -1077,6 +1183,8 @@ class Layer9:
         link = _require(ctx.payload, "target")
         reason = _require(ctx.payload, "reason")
         row = self._link_row(link)
+        if access.link_visible(self.conn, row):
+            self._basis_lock(ctx, [row["src"], row["dst"]], f"retiring {link}")
         if row["rel"] == "DEPENDS_ON":
             raise OpError("premise_change", "a premise cannot be removed from a claim; deprecate "
                           "the assumption (the claim then needs re-review) or state a new "
@@ -1100,6 +1208,8 @@ class Layer9:
         reason = _require(p, "reason")
         if b["status"] != "OPEN":
             raise OpError("bad_state", f"{b['handle']} is {b['status']}")
+        self._basis_lock(ctx, [h for h in (b["claim_a"], b["claim_b"]) if h],
+                         f"resolving {b['handle']}")
         if outcome not in policy.BRANCH_RESOLUTIONS:
             raise OpError("bad_field", f"outcome must be one of {policy.BRANCH_RESOLUTIONS}")
         if outcome == "MERGED":
@@ -1195,6 +1305,7 @@ class Layer9:
         packet = packets.build_packet(
             self.conn, claim["handle"], ruleset=rs["version"], ruleset_hash=rs["hash"],
             task=p.get("task"), inputs=p.get("inputs"),
+            frozen_at=(ctx.seq, ctx.rec["prev"]) if ctx.gen >= 3 else None,
         )
         phash = packets.packet_hash(packet)
         config = {
@@ -1214,6 +1325,11 @@ class Layer9:
             (h, claim["handle"], rs["version"], canonical_json(packet), phash,
              canonical_json(config), ctx.rec.get("auth", {}).get("level", "declared"), ctx.seq),
         )
+        # freeze the derived state as of opening (ADR-0003 §2)
+        d = rules.derive(self.conn, claim["handle"])
+        self.conn.execute("UPDATE rounds SET frozen_json=? WHERE handle=?", (canonical_json(
+            {"status": d.status, "flags": d.flags, "flag_evidence": d.flag_evidence,
+             "levels": d.levels, "reasons": d.reasons}), h))
         ctx.handles.append(h)
         ctx.touched.add(h)
         ctx.notes.append(f"blind phase open; packet_hash {phash}; planned reviewers "
@@ -1267,6 +1383,8 @@ class Layer9:
                           "anti_delphi → closed; the anti-Delphi phase is never skipped; "
                           "use abort_review to stop a round)")
         self._phase_history(ctx, r, to, p.get("reason"))
+        if r["phase"] == "blind":
+            self._end_of_freeze(ctx)
 
     def _op_abort_review(self, ctx: _Ctx) -> None:
         p = ctx.payload
@@ -1280,6 +1398,7 @@ class Layer9:
         )
         self._phase_history(ctx, r, "aborted", reason)
         if r["phase"] == "blind":
+            self._end_of_freeze(ctx)
             ctx.notes.append("aborted before disclosure: its reviews stay sealed and count "
                              "for nothing")
 
@@ -1605,8 +1724,8 @@ class Layer9:
         if o["dismissed"]:
             raise OpError("bad_state", f"{o['handle']} is already dismissed")
         reason = _require(p, "reason")
-        self.conn.execute("UPDATE objections SET dismissed=? WHERE handle=?",
-                          (reason, o["handle"]))
+        self.conn.execute("UPDATE objections SET dismissed=?, dismissed_seq=? WHERE handle=?",
+                          (reason, ctx.seq, o["handle"]))
         self.conn.execute(
             "INSERT INTO status_history (handle, field, old, new, seq, reason) "
             "VALUES (?, 'objection', NULL, 'dismissed', ?, ?)", (o["handle"], ctx.seq, reason),
@@ -1688,20 +1807,32 @@ class Layer9:
             e = self._node(a, "evidence")
             if _jdata(e).get("source") != src["handle"]:
                 raise OpError("bad_field", f"{a} is not a passage of {src['handle']}")
-        self.conn.execute(
+        cur = self.conn.execute(
             "INSERT INTO source_amendments (source, kind, affects_json, note, seq) "
             "VALUES (?,?,?,?,?)", (src["handle"], kind, canonical_json(affects), note, ctx.seq),
         )
-        if kind == "retraction":
+        self._prov(ctx, src["handle"], f"amend:{kind}")
+        if src["handle"] in access.frozen_basis(self.conn):
+            # ADR-0003 §2: recorded now, applied when no blind round has the source in its basis
+            return
+        self._effect_amendment(ctx, cur.lastrowid)
+
+    def _effect_amendment(self, ctx: _Ctx, amendment_id: int) -> None:
+        a = self.conn.execute("SELECT * FROM source_amendments WHERE id=?",
+                              (amendment_id,)).fetchone()
+        src = self._node(a["source"], "source")
+        self.conn.execute("UPDATE source_amendments SET applied_seq=? WHERE id=?",
+                          (ctx.seq, amendment_id))
+        if a["kind"] == "retraction" and _jdata(src).get("publication_status") != "retracted":
             data = {**_jdata(src), "publication_status": "retracted"}
             self.conn.execute("UPDATE nodes SET data_json=?, updated_seq=? WHERE handle=?",
                               (canonical_json(data), ctx.seq, src["handle"]))
             self.conn.execute(
                 "INSERT INTO status_history (handle, field, old, new, seq, reason) "
                 "VALUES (?, 'publication_status', ?, 'retracted', ?, ?)",
-                (src["handle"], _jdata(src).get("publication_status"), ctx.seq, note),
+                (src["handle"], _jdata(src).get("publication_status"), ctx.seq, a["note"]),
             )
-        self._prov(ctx, src["handle"], f"amend:{kind}")
+        ctx.touched.add(src["handle"])
 
     # ── release (administrative, never a review) ─────────────────────────────────────────────
 
@@ -1810,6 +1941,8 @@ def _work_product(obj: dict[str, Any], what: str) -> str | None:
     if steps is not None:
         if not isinstance(steps, list) or not steps:
             raise OpError("bad_field", f"{what}.steps must be a non-empty list")
+        # deliberately the coarse legacy canonicalisation: here a false *match* only merges two
+        # derivation lines (fewer independent lines — the conservative direction), ADR-0003 §1
         parts["steps"] = [canonicalize_text(_justification(x, f"{what} step")) for x in steps]
     if artifact is not None:
         if (not isinstance(artifact, dict) or not artifact.get("uri")

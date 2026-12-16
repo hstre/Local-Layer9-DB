@@ -29,12 +29,27 @@ MIVP 2.1.
   packets, metrics, CLI, future API/MCP) goes through `layer9db/access.py`; sealed rounds are
   invisible except to their author, and `rules.derive` ignores them. Never read `reviews` /
   `objections` directly in a new read path.
+- **Frozen information state (ADR-0003 §2).** While a round is blind, its packet basis is frozen:
+  anything later about it (objections from anyone, responses, dismissals, support, links,
+  annotations, provenance, branches, source amendments) is journaled but embargoed — invisible
+  except to its author, ignored by `rules.derive`; the claim's status is frozen. New read paths
+  must use `access.visible_links` / `claim_embargoed` / `frozen_basis` for links, annotations
+  and counts too. Administrative changes to a frozen basis are refused (`basis_frozen`):
+  abort and reopen instead.
 - **Claimed < documented < verified < reproduced (ADR-0002 §5).** A self-declaration never sets
   a flag bit; never derive a higher evidence level from a payload field alone. Justifications
   must not be empty or a bare verdict — but do not add length thresholds as fake quality checks.
-- **Identity (ADR-0002 §3):** `claim_id` covers proposition, scope, assumptions, definitions,
-  conditions; premises are immutable (new version instead). Version any change of the identity
-  function.
+- **Identity (ADR-0002 §3, ADR-0003 §1):** `claim_id` covers proposition, scope, assumptions,
+  definitions, conditions; premises are immutable (new version instead). Identity is case-,
+  symbol- and parenthesis-preserving (`l9-claim-2`); only typography is normalised. Similarity
+  (`similarity_key`) may *suggest* duplicates, never merge them — two separate claims are
+  preferable to a wrong merge. Any change of the identity function is a new version stamped on
+  the record (`idv`); behaviour that refuses or reshapes ops is gated on `gen`, so old journals
+  replay unchanged.
+- **Open research initiative (ADR-0003 §3).** Any participant, human or model, may propose
+  questions, hypotheses, doubts, alternatives, contradictions, and reopen questions. Origin never
+  decides admissibility or evaluation; no fixed roles. Administrative rights and independent-
+  review requirements stay; no self-review yields independent confirmation.
 - **Rules, not estimates.** lit_status, support counts, contest/branch effects are rule-derived.
   No LLM call belongs in the engine.
 - **Honest MIVP.** Hosted chat models get at most `declared` identity; never label it attested.

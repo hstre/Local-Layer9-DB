@@ -7,20 +7,22 @@ import hashlib
 import pytest
 
 from layer9db import OpError, mivp, query
-from layer9db.canonical import canonical_form, claim_id
+from layer9db.canonical import spl_compat_id
 
 
-def test_structured_claim_id_matches_spl_gateway_hash_claim():
+def test_structured_claim_spl_compat_id_matches_spl_gateway_hash_claim():
     # spl_gateway.hash_claim: sha256("subject|predicate|object|scope") after canonicalisation.
+    # Since ADR-0003 this is the documented SPL mapping, not the Layer-9 identity.
     expected = hashlib.sha256(b"paris|capital_of|france|").hexdigest()
-    form = canonical_form("Paris is the capital of France", subject="Paris (city)",
-                          predicate="capital_of", obj="  France ")
-    assert claim_id(form) == "sha256:" + expected
+    assert spl_compat_id("Paris is the capital of France", subject="Paris (city)",
+                         predicate="capital_of", obj="  France ") == "sha256:" + expected
 
 
 def test_same_proposition_is_a_co_assertion_not_a_new_claim(w):
+    # ADR-0003 (F-4): spacing is typography and is normalised; case is not (see
+    # test_review_corrections2 for the case-sensitive counterparts)
     c1 = w.claim("The Klein bottle   has NO inside").handle
-    r = w.claim("the klein bottle has no inside", via=[w.claude])
+    r = w.claim(" The Klein bottle has NO inside ", via=[w.claude])
     assert r.handle == c1
     assert any("co-assertion" in n for n in r.notes)
     assert w.db.conn.execute("SELECT COUNT(*) FROM nodes WHERE type='claim'").fetchone()[0] == 1
@@ -42,8 +44,8 @@ def test_handles_are_short_and_deterministic(w):
     view = query.get(w.db.conn, c)
     assert view["claim_id"].startswith("sha256:")
     assert view["canonicalization_lineage"] == [
-        # ADR-0002 §3: claim_id = proposition (spl-gw-1) under its premises (l9-claim-1)
-        {"spl_version": "spl-gw-1+l9-claim-1", "claim_id": view["claim_id"]}
+        # ADR-0003 §1: claim_id = proposition (l9-canon-2) under its premises (l9-claim-2)
+        {"spl_version": "l9-canon-2+l9-claim-2", "claim_id": view["claim_id"]}
     ]
 
 

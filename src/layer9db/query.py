@@ -31,9 +31,9 @@ def lit_status(conn: sqlite3.Connection, claim: str) -> str:
     Only active links to literature count; own chats and notes never do.
     """
     support = mention = contra = False
-    for r in conn.execute(
-        "SELECT l.rel, l.dst FROM links l WHERE l.src=? AND l.state='active'", (claim,)
-    ):
+    for r in access.visible_links(conn, conn.execute(
+        "SELECT * FROM links l WHERE l.src=? AND l.state='active'", (claim,)
+    ).fetchall()):
         if r["rel"] not in vocab.EVIDENTIAL_RELATIONS | {"MENTIONED_IN", "CONTRADICTED_BY"}:
             continue
         node = _row(conn, r["dst"])
@@ -60,7 +60,10 @@ def support_counts(conn: sqlite3.Connection, claim: str) -> tuple[int, int]:
     """(evidential, social) support (paper §10.12). Evidential support counts only while its
     evidence link is active."""
     evid = social = 0
-    for r in conn.execute("SELECT evidential, link FROM support_events WHERE claim=?", (claim,)):
+    for r in conn.execute("SELECT evidential, link, seq FROM support_events WHERE claim=?",
+                          (claim,)):
+        if access.claim_embargoed(conn, claim, r["seq"]):
+            continue  # recorded after the freeze of a blind round (ADR-0003 §2)
         if r["evidential"]:
             st = conn.execute("SELECT state FROM links WHERE handle=?", (r["link"],)).fetchone()
             if st and st["state"] == "active":
@@ -73,10 +76,10 @@ def support_counts(conn: sqlite3.Connection, claim: str) -> tuple[int, int]:
 def links_of(conn: sqlite3.Connection, handle: str, *, include_retired: bool = False
              ) -> list[dict[str, Any]]:
     cond = "" if include_retired else " AND state!='retired'"
-    rows = conn.execute(
+    rows = access.visible_links(conn, conn.execute(
         f"SELECT * FROM links WHERE (src=? OR dst=?){cond} ORDER BY created_seq",
         (handle, handle),
-    ).fetchall()
+    ).fetchall())
     return [
         {"handle": r["handle"], "src": r["src"], "rel": r["rel"], "dst": r["dst"],
          "state": r["state"], **json.loads(r["data_json"])}
@@ -84,13 +87,17 @@ def links_of(conn: sqlite3.Connection, handle: str, *, include_retired: bool = F
     ]
 
 
-def provenance(conn: sqlite3.Connection, handle: str) -> list[dict[str, Any]]:
+def provenance(conn: sqlite3.Connection, handle: str, *, reader: str | None = None
+               ) -> list[dict[str, Any]]:
+    basis = access.frozen_basis(conn)
     return [
         {"seq": r["seq"], "op": r["op"], "role": r["role"], "actor": r["actor"],
          "via": json.loads(r["via_json"]), "ts": r["ts"]}
         for r in conn.execute(
             "SELECT * FROM provenance WHERE handle=? ORDER BY seq, id", (handle,)
         )
+        if not access.touches_frozen(basis, (handle,), r["seq"])
+        or (reader is not None and reader == r["actor"])
     ]
 
 
@@ -129,6 +136,12 @@ def get(conn: sqlite3.Connection, handle: str, *, reader: str | None = None
                         "SELECT handle FROM nodes WHERE proposition_id=? AND handle!=? "
                         "ORDER BY created_seq", (row["proposition_id"], handle))
                 ],
+                "possible_duplicates": [
+                    r[0] for r in conn.execute(
+                        "SELECT handle FROM nodes WHERE similarity_key=? AND type='claim' AND "
+                        "proposition_id!=? ORDER BY created_seq",
+                        (row["similarity_key"], row["proposition_id"]))
+                ] if row["similarity_key"] else [],
                 "canonical_form": row["canonical_form"],
                 "spl_version": row["spl_version"],
                 "canonicalization_lineage": lineage,
@@ -173,7 +186,7 @@ def get(conn: sqlite3.Connection, handle: str, *, reader: str | None = None
                         "SELECT dst FROM links WHERE src=? AND rel='DEPENDS_ON' "
                         "AND state!='retired' ORDER BY created_seq", (handle,)
                     )
-                ],
+                ],  # premises are fixed at creation, never embargoed
                 "lit_status": lit_status(conn, handle),
                 "support_evidential": ev,
                 "support_social": so,
@@ -182,12 +195,15 @@ def get(conn: sqlite3.Connection, handle: str, *, reader: str | None = None
     elif row["genesis"]:
         out["genesis"] = True
     out["links"] = links_of(conn, handle)
-    out["provenance"] = provenance(conn, handle)
+    out["provenance"] = provenance(conn, handle, reader=reader)
+    basis = access.frozen_basis(conn)
     out["annotations"] = [
         {"handle": r["handle"], "kind": r["kind"], "text": r["text"]}
         for r in conn.execute(
             "SELECT * FROM annotations WHERE target=? ORDER BY seq", (handle,)
         )
+        if not access.touches_frozen(basis, (handle,), r["seq"])
+        or (reader is not None and reader == r["actor"])
     ]
     return out
 
@@ -258,18 +274,19 @@ def open_items(conn: sqlite3.Connection) -> dict[str, list[str]]:
     ]
     # Most depended-upon gaps first (a gap many claims rest on matters most).
     dep = {
-        h: conn.execute(
-            "SELECT COUNT(*) FROM links WHERE dst=? AND state='active' AND rel IN "
+        h: len(access.visible_links(conn, conn.execute(
+            "SELECT * FROM links WHERE dst=? AND state='active' AND rel IN "
             "('DERIVED_FROM','REFINES','EXTENDS')", (h,)
-        ).fetchone()[0]
+        ).fetchall()))
         for h in gaps
     }
     gaps.sort(key=lambda h: -dep[h])
+    basis = access.frozen_basis(conn)
     return {
-        "proposed": handles(
-            "SELECT handle FROM nodes WHERE state='proposed' "
-            "UNION ALL SELECT handle FROM links WHERE state='proposed'"
-        ),
+        "proposed": handles("SELECT handle FROM nodes WHERE state='proposed'") + [
+            r["handle"] for r in access.visible_links(conn, conn.execute(
+                "SELECT * FROM links WHERE state='proposed' ORDER BY created_seq").fetchall())
+        ],
         "contested": handles(
             "SELECT handle FROM nodes WHERE type='claim' AND epistemic_status='contested' "
             "ORDER BY created_seq"
@@ -289,7 +306,11 @@ def open_items(conn: sqlite3.Connection) -> dict[str, list[str]]:
             "SELECT handle FROM nodes WHERE type='claim' AND (flags & ?) != 0 "
             "ORDER BY created_seq", vocab.FLAG_BIT["SHARED_DEPENDENCY"]
         ),
-        "open_branches": handles("SELECT handle FROM branches WHERE status='OPEN'"),
+        "open_branches": [
+            r["handle"] for r in conn.execute(
+                "SELECT * FROM branches WHERE status='OPEN' ORDER BY created_seq")
+            if not access.touches_frozen(basis, (r["claim_a"], r["claim_b"]), r["created_seq"])
+        ],
         "unchecked": handles(
             "SELECT handle FROM nodes WHERE type='claim' AND state='active' "
             "AND epistemic_status='unchecked' ORDER BY created_seq"

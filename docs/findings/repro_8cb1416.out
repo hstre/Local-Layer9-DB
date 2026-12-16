@@ -1,0 +1,9 @@
+== F-4: case folding destroys scientific identity ==
+'1 mW = 0.001 W' -> C-1   '1 MW = 0.001 W' -> C-1   notes: ['co-assertion: the same claim under the same premises already exists as C-1']
+'x > 0' -> C-2   'X > 0' -> C-2   notes: ['co-assertion: the same claim under the same premises already exists as C-2']
+assumption 'x > 0' -> A-2, 'X > 0' -> A-2 notes ['assumption already exists as A-2']
+
+== F-5: free objection during a blind round ==
+status before: in_review
+free objection O-2 visible to everyone: ['LEAK: the same case, raised outside the round']
+status after: contested flags: ['OPEN_OBJECTION']

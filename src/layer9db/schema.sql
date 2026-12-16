@@ -46,6 +46,7 @@ CREATE TABLE nodes (
     canonical_form  TEXT,
     spl_version     TEXT,
     dedupe_key      TEXT UNIQUE,              -- e.g. doi for sources, canonical text for assumptions
+    similarity_key  TEXT,                     -- coarse look-alike key: hints only, never merges
     category        TEXT,
     modality        TEXT,
     predicate       TEXT,
@@ -65,6 +66,7 @@ CREATE TABLE nodes (
 );
 CREATE INDEX ix_nodes_type_state ON nodes (type, state, epistemic_status);
 CREATE INDEX ix_nodes_proposition ON nodes (proposition_id);
+CREATE INDEX ix_nodes_similarity ON nodes (similarity_key);
 
 CREATE TABLE links (
     handle       TEXT PRIMARY KEY,            -- L-7
@@ -170,6 +172,7 @@ CREATE TABLE rounds (
     premature_reason TEXT,                    -- documented premature disclosure
     aborted_reason TEXT,
     anti_delphi_held INTEGER NOT NULL DEFAULT 0,
+    frozen_json   TEXT,                       -- derived state frozen at opening (ADR-0003 §2)
     auth          TEXT NOT NULL DEFAULT 'declared',   -- auth level of the opening op
     created_seq   INTEGER NOT NULL,
     closed_seq    INTEGER
@@ -217,6 +220,7 @@ CREATE TABLE objections (
     severity    TEXT NOT NULL,
     text        TEXT NOT NULL,
     dismissed   TEXT,                         -- administrative inadmissibility reason
+    dismissed_seq INTEGER,
     seq         INTEGER NOT NULL
 );
 CREATE INDEX ix_objections_claim ON objections (claim);
@@ -251,7 +255,8 @@ CREATE TABLE source_amendments (
     kind      TEXT NOT NULL,
     affects_json TEXT NOT NULL,
     note      TEXT NOT NULL,
-    seq       INTEGER NOT NULL
+    seq       INTEGER NOT NULL,
+    applied_seq INTEGER                   -- NULL while deferred by a frozen basis (ADR-0003 §2)
 );
 CREATE INDEX ix_amendments_source ON source_amendments (source);
 

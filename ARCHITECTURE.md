@@ -2,7 +2,9 @@
 
 > Status: **Phase 1 und ADR-0001 (Begutachtung) umgesetzt** (siehe README), Phasen 2–6 offen.
 > Wo dieses Dokument und [ADR-0001](docs/ADR-0001-review-governance.md) /
-> [ADR-0002](docs/ADR-0002-review-corrections.md) abweichen, gelten die ADRs (ADR-0002 zuletzt).
+> [ADR-0002](docs/ADR-0002-review-corrections.md) / [ADR-0003](docs/ADR-0003-identity-blinding-open-initiative.md)
+> abweichen, gelten die ADRs (die jüngste zuletzt). Seit ADR-0003 ist die Identität
+> groß-/kleinschreibungs- und symbolerhaltend (`l9-claim-2`).
 > Insbesondere ist `claim_id` seit ADR-0002 die Aussage **unter ihren Voraussetzungen**
 > (Annahmen, Scope, Definitionen, Bedingungen); `proposition_id` ist der reine Aussageinhalt. v0.2 arbeitet das Working Paper *„Layer 9 — The Missing
 > Top Layer of the Internet“* (SSRN 6694758) ein. Offene Punkte sind mit **[OFFEN]** markiert und

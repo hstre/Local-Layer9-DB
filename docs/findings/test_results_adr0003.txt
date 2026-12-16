@@ -1,0 +1,157 @@
+# Full test results after ADR-0003 (2026-12-16, synthetic data only)
+
+$ python -m ruff check .
+All checks passed!
+
+$ python -m pytest -o addopts="" -q -rA
+PASSED tests/test_alexandria_rules.py::test_normative_causes_is_a_formal_error
+PASSED tests/test_alexandria_rules.py::test_uncertainty_required_by_h24
+PASSED tests/test_alexandria_rules.py::test_model_causes_needs_no_uncertainty
+PASSED tests/test_alexandria_rules.py::test_contradiction_contests_both_and_opens_branch
+PASSED tests/test_alexandria_rules.py::test_contradiction_needs_same_scope
+PASSED tests/test_alexandria_rules.py::test_contradiction_needs_shared_assumptions
+PASSED tests/test_alexandria_rules.py::test_llm_contradiction_has_no_effect_until_accepted
+PASSED tests/test_alexandria_rules.py::test_removing_the_conflict_returns_to_derived_status
+PASSED tests/test_alexandria_rules.py::test_challenge_without_counterpart_is_an_objection
+PASSED tests/test_alexandria_rules.py::test_chats_never_count_as_literature
+PASSED tests/test_alexandria_rules.py::test_deprecate_with_replacement_supersedes
+PASSED tests/test_alexandria_rules.py::test_fork_depth_is_limited
+PASSED tests/test_alexandria_rules.py::test_resolve_branch_merged_keeps_one_claim
+PASSED tests/test_attempts.py::test_failed_attempt_leaves_hypothesis_open
+PASSED tests/test_governance.py::test_llm_mediated_claim_is_only_proposed
+PASSED tests/test_governance.py::test_status_fields_from_llm_are_stripped_and_journalled
+PASSED tests/test_governance.py::test_llm_cannot_govern[accept]
+PASSED tests/test_governance.py::test_llm_cannot_govern[deprecate]
+PASSED tests/test_governance.py::test_llm_cannot_govern[open_review]
+PASSED tests/test_governance.py::test_llm_cannot_govern[release]
+PASSED tests/test_governance.py::test_llm_cannot_govern[record_external_confirmation]
+PASSED tests/test_governance.py::test_llm_cannot_govern[amend_source]
+PASSED tests/test_governance.py::test_llm_cannot_govern[set_ruleset]
+PASSED tests/test_governance.py::test_llm_cannot_be_the_actor
+PASSED tests/test_governance.py::test_unknown_identity_is_refused
+PASSED tests/test_governance.py::test_accept_activates_claim_with_its_new_assumption
+PASSED tests/test_governance.py::test_reject_deprecates_proposal_and_retires_its_links
+PASSED tests/test_governance.py::test_reject_only_applies_to_proposals
+PASSED tests/test_governance.py::test_status_setting_ops_no_longer_exist[validate]
+PASSED tests/test_governance.py::test_status_setting_ops_no_longer_exist[seal]
+PASSED tests/test_governance.py::test_status_setting_ops_no_longer_exist[flag]
+PASSED tests/test_governance.py::test_status_setting_ops_no_longer_exist[unflag]
+PASSED tests/test_identity.py::test_structured_claim_spl_compat_id_matches_spl_gateway_hash_claim
+PASSED tests/test_identity.py::test_same_proposition_is_a_co_assertion_not_a_new_claim
+PASSED tests/test_identity.py::test_same_proposition_with_other_category_is_refused
+PASSED tests/test_identity.py::test_handles_are_short_and_deterministic
+PASSED tests/test_identity.py::test_declared_identity_follows_mivp_layout
+PASSED tests/test_identity.py::test_configuration_change_creates_new_identity_same_config_reuses
+PASSED tests/test_identity.py::test_first_identity_must_be_human
+PASSED tests/test_identity.py::test_attested_levels_are_not_faked
+PASSED tests/test_journal.py::test_chain_verifies_and_counts
+PASSED tests/test_journal.py::test_tampering_is_detected
+PASSED tests/test_journal.py::test_rebuild_reproduces_identical_state
+PASSED tests/test_journal.py::test_deleted_cache_is_rebuilt_on_open
+PASSED tests/test_journal.py::test_stale_cache_is_rebuilt_when_journal_moved_on
+PASSED tests/test_journal.py::test_refused_operation_writes_nothing
+PASSED tests/test_journal.py::test_timestamps_must_be_monotonic
+PASSED tests/test_journal.py::test_rebuild_reproduces_flags_and_status
+PASSED tests/test_literature.py::test_lit_status_derivation
+PASSED tests/test_literature.py::test_evidential_and_social_support_are_counted_apart
+PASSED tests/test_literature.py::test_source_dedupes_on_doi
+PASSED tests/test_literature.py::test_search_finds_claims
+PASSED tests/test_metrics.py::test_no_reference_no_error_rate
+PASSED tests/test_metrics.py::test_procedure_outcome_is_not_a_reference
+PASSED tests/test_metrics.py::test_error_rate_against_external_reference
+PASSED tests/test_review.py::test_three_families_own_derivations_validate
+PASSED tests/test_review.py::test_unanimity_of_one_family_is_not_enough
+PASSED tests/test_review.py::test_majority_does_not_validate
+PASSED tests/test_review.py::test_claim_without_assumption_cannot_validate
+PASSED tests/test_review.py::test_shared_source_blocks_validation
+PASSED tests/test_review.py::test_adopted_derivation_is_not_an_independent_line
+PASSED tests/test_review.py::test_counterexample_conceded_refutes
+PASSED tests/test_review.py::test_counterexample_rebutted_stays_contested
+PASSED tests/test_review.py::test_refute_without_reason_is_inadmissible
+PASSED tests/test_review.py::test_revision_must_answer_every_open_objection
+PASSED tests/test_review.py::test_blind_phase_read_and_write_guards
+PASSED tests/test_review.py::test_revision_requires_change_reason_and_keeps_history
+PASSED tests/test_review.py::test_release_is_not_a_review
+PASSED tests/test_review.py::test_human_review_is_a_review_with_a_human_author
+PASSED tests/test_review.py::test_llm_cannot_declare_human_or_external_review
+PASSED tests/test_review.py::test_harness_registration_does_not_fake_enforcement
+PASSED tests/test_review.py::test_lost_assumption_triggers_rereview
+PASSED tests/test_review.py::test_refuted_premise_propagates
+PASSED tests/test_review.py::test_dismissal_is_administrative
+PASSED tests/test_review.py::test_rule_set_is_versioned_and_bound_per_round
+PASSED tests/test_review.py::test_views_render
+PASSED tests/test_review_corrections.py::test_f1_original_reproduction_is_refused
+PASSED tests/test_review_corrections.py::test_f1_rationale_must_be_a_justification[-missing_justification]
+PASSED tests/test_review_corrections.py::test_f1_rationale_must_be_a_justification[   \n\t -missing_justification]
+PASSED tests/test_review_corrections.py::test_f1_rationale_must_be_a_justification[stimmt-bare_justification]
+PASSED tests/test_review_corrections.py::test_f1_rationale_must_be_a_justification[Stimmt.-bare_justification]
+PASSED tests/test_review_corrections.py::test_f1_rationale_must_be_a_justification[LGTM!-bare_justification]
+PASSED tests/test_review_corrections.py::test_f1_rationale_must_be_a_justification[support-bare_justification]
+PASSED tests/test_review_corrections.py::test_f1_short_but_real_reason_is_not_rejected_by_length
+PASSED tests/test_review_corrections.py::test_f1_claimed_own_derivation_does_not_validate
+PASSED tests/test_review_corrections.py::test_f1_derivation_steps_must_not_be_bare
+PASSED tests/test_review_corrections.py::test_f1_two_families_with_identical_documented_argument_are_one_line
+PASSED tests/test_review_corrections.py::test_f1_two_families_adopting_the_same_argument_are_one_line
+PASSED tests/test_review_corrections.py::test_unchanged_agreement_without_cross_examination_is_refused
+PASSED tests/test_review_corrections.py::test_cross_examination_must_cover_every_other_review_and_every_field
+PASSED tests/test_review_corrections.py::test_anti_delphi_level_needs_every_reviewer
+PASSED tests/test_review_corrections.py::test_derivation_levels_documented_verified_reproduced
+PASSED tests/test_review_corrections.py::test_computation_levels
+PASSED tests/test_review_corrections.py::test_human_review_and_external_confirmation_levels
+PASSED tests/test_review_corrections.py::test_f2_original_reproduction_nothing_leaks
+PASSED tests/test_review_corrections.py::test_f2_disclosure_after_single_review_is_refused
+PASSED tests/test_review_corrections.py::test_f2_premature_disclosure_is_documented_and_not_a_complete_blind_review
+PASSED tests/test_review_corrections.py::test_f2_round_configuration_is_binding
+PASSED tests/test_review_corrections.py::test_f2_independence_levels
+PASSED tests/test_review_corrections.py::test_f3_original_reproduction_different_premises_are_different_claims
+PASSED tests/test_review_corrections.py::test_f3_identical_statement_and_premises_is_a_co_assertion
+PASSED tests/test_review_corrections.py::test_f3_contradictory_premises_stay_separate
+PASSED tests/test_review_corrections.py::test_f3_order_and_duplicates_of_premises_do_not_matter
+PASSED tests/test_review_corrections.py::test_f3_additional_restriction_is_a_separate_claim
+PASSED tests/test_review_corrections.py::test_f3_different_approximations_and_definitions
+PASSED tests/test_review_corrections.py::test_f3_changing_a_premise_needs_a_new_version
+PASSED tests/test_review_corrections.py::test_rebuild_reproduces_levels_sealed_and_aborted_rounds
+PASSED tests/test_review_corrections2.py::test_f4_scientifically_different_statements_are_different_claims[1 mW = 0.001 W-1 MW = 0.001 W]
+PASSED tests/test_review_corrections2.py::test_f4_scientifically_different_statements_are_different_claims[the mass is 2 m-the mass is 2 M]
+PASSED tests/test_review_corrections2.py::test_f4_scientifically_different_statements_are_different_claims[p < 0.05 for the effect-P < 0.05 for the effect]
+PASSED tests/test_review_corrections2.py::test_f4_scientifically_different_statements_are_different_claims[G = 6.674e-11 in SI units-g = 6.674e-11 in SI units]
+PASSED tests/test_review_corrections2.py::test_f4_scientifically_different_statements_are_different_claims[Co binds to the site-CO binds to the site]
+PASSED tests/test_review_corrections2.py::test_f4_scientifically_different_statements_are_different_claims[f(x) is continuous-f(y) is continuous]
+PASSED tests/test_review_corrections2.py::test_f4_scientifically_different_statements_are_different_claims[x\u2081 > 0-x\u2082 > 0]
+PASSED tests/test_review_corrections2.py::test_f4_scientifically_different_statements_are_different_claims[a_{ij} = a_{ji}-a_{ii} = a_{ji}]
+PASSED tests/test_review_corrections2.py::test_f4_scientifically_different_statements_are_different_claims[x^2 > 0-x_2 > 0]
+PASSED tests/test_review_corrections2.py::test_f4_scientifically_different_statements_are_different_claims[x\xb2 > 0-x2 > 0]
+PASSED tests/test_review_corrections2.py::test_f4_scientifically_different_statements_are_different_claims[the bound holds (for n > 2)-the bound holds]
+PASSED tests/test_review_corrections2.py::test_f4_scientifically_different_statements_are_different_claims[a
+PASSED tests/test_review_corrections2.py::test_f4_original_reproduction
+PASSED tests/test_review_corrections2.py::test_f4_case_only_difference_is_reported_as_possible_duplicate_but_not_merged
+PASSED tests/test_review_corrections2.py::test_f4_assumptions_with_meaningful_capitalisation_stay_separate
+PASSED tests/test_review_corrections2.py::test_f4_definitions_and_scope_keep_case
+PASSED tests/test_review_corrections2.py::test_f4_purely_typographic_variants_are_the_same_claim[f(x) > 0-variants0]
+PASSED tests/test_review_corrections2.py::test_f4_purely_typographic_variants_are_the_same_claim[-1 < x-variants1]
+PASSED tests/test_review_corrections2.py::test_f4_purely_typographic_variants_are_the_same_claim[say 'yes'-variants2]
+PASSED tests/test_review_corrections2.py::test_f4_purely_typographic_variants_are_the_same_claim[1 \u03bcm is small-variants3]
+PASSED tests/test_review_corrections2.py::test_f4_purely_typographic_variants_are_the_same_claim[the field is finite-variants4]
+PASSED tests/test_review_corrections2.py::test_f4_purely_typographic_variants_are_the_same_claim[g(x, y) = g(y, x)-variants5]
+PASSED tests/test_review_corrections2.py::test_f4_typographic_variants_of_assumptions_are_the_same_assumption
+PASSED tests/test_review_corrections2.py::test_f4_spl_mapping_is_kept_and_documented
+PASSED tests/test_review_corrections2.py::test_f4_existing_journal_events_replay_unchanged_under_the_legacy_function
+PASSED tests/test_review_corrections2.py::test_f5_original_reproduction_free_objection_by_participant
+PASSED tests/test_review_corrections2.py::test_f5_free_objection_by_non_participant
+PASSED tests/test_review_corrections2.py::test_f5_later_source_change_is_embargoed_and_applied_at_disclosure
+PASSED tests/test_review_corrections2.py::test_f5_new_contradicting_claims_and_links_are_embargoed
+PASSED tests/test_review_corrections2.py::test_f5_no_indirect_disclosure_via_status_or_statistics
+PASSED tests/test_review_corrections2.py::test_f5_two_parallel_rounds
+PASSED tests/test_review_corrections2.py::test_f5_all_planned_reviewers_get_the_identical_information_state
+PASSED tests/test_review_corrections2.py::test_f5_basis_change_needs_documented_abort_and_reopen
+PASSED tests/test_review_corrections2.py::test_f5_embargo_is_rebuilt_deterministically
+PASSED tests/test_sources.py::test_source_fields_are_checked
+PASSED tests/test_sources.py::test_peer_reviewed_source_can_still_be_wrong
+PASSED tests/test_sources.py::test_unfaithful_extraction_becomes_an_objection
+PASSED tests/test_sources.py::test_correction_triggers_rereview
+PASSED tests/test_sources.py::test_retraction_removes_experimental_support
+PASSED tests/test_sources.py::test_same_statement_different_scope
+147 passed in 3.13s
+
+$ python -m layer9db verify
+ok: 0 operations, head 0000000000000000…

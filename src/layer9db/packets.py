@@ -41,14 +41,22 @@ def build_packet(
     ruleset_hash: str,
     task: str | None = None,
     inputs: Any = None,
+    frozen_at: tuple[int, str] | None = None,
 ) -> dict[str, Any]:
-    """Everything a reviewer may see in the blind phase, and nothing about other reviews."""
+    """Everything a reviewer may see in the blind phase, and nothing about other reviews.
+
+    With ``frozen_at`` = (seq, journal head before it) the packet is version 2 (ADR-0003 §2): it
+    also records the complete information state the round freezes — claim version, the status
+    and flags at opening, the known objections with their state — and the journal position. All
+    planned reviewers get exactly this packet; nothing recorded later changes it."""
     c = conn.execute("SELECT * FROM nodes WHERE handle=?", (claim,)).fetchone()
     links = conn.execute(
-        "SELECT l.handle AS link, l.rel, l.state AS link_state, n.* FROM links l "
-        "JOIN nodes n ON n.handle=l.dst WHERE l.src=? AND l.state!='retired' "
+        "SELECT l.handle AS link, l.rel, l.state AS link_state, l.src, l.dst, l.created_seq, "
+        "n.* FROM links l JOIN nodes n ON n.handle=l.dst WHERE l.src=? AND l.state!='retired' "
         "ORDER BY l.handle", (claim,)
     ).fetchall()
+    if frozen_at is not None:
+        links = access.visible_links(conn, links)
     assumptions, definitions, sources, evidence, premises = [], [], {}, [], []
 
     def add_source(s: sqlite3.Row) -> None:
@@ -86,7 +94,7 @@ def build_packet(
             })
         elif lk["type"] == "source":
             add_source(lk)
-    return {
+    packet = {
         "packet_version": 1,
         "claim": {
             "handle": c["handle"],
@@ -111,6 +119,30 @@ def build_packet(
                         "Gegenbeispiele, Unsicherheiten, Basis angeben.",
         "ruleset": {"version": ruleset, "hash": ruleset_hash},
     }
+    if frozen_at is None:
+        return packet
+    from .rules import objection_state
+
+    seq, head = frozen_at
+    packet["packet_version"] = 2
+    packet["information_state"] = {
+        "frozen_at_seq": seq,
+        "journal_head": head,
+        "claim_version": c["claim_id"],
+        "identity_version": json.loads(c["identity_json"] or "{}").get("v"),
+        "status_at_opening": c["epistemic_status"],
+        "flags_at_opening": c["flags"] or 0,
+        "known_objections": [
+            {"handle": o["handle"], "kind": o["kind"], "severity": o["severity"],
+             "raised_by": o["raised_by"], "text": o["text"],
+             "state": objection_state(conn, o["handle"])}
+            for o in access.visible_objections(conn, "claim=?", (claim,))
+        ],
+        "dependent_claims": [r["src"] for r in access.visible_links(conn, conn.execute(
+            "SELECT * FROM links WHERE dst=? AND rel='DERIVED_FROM' AND state!='retired' "
+            "ORDER BY src", (claim,)).fetchall())],
+    }
+    return packet
 
 
 def packet_hash(packet: dict[str, Any]) -> str:
@@ -264,20 +296,20 @@ def dependencies_md(conn: sqlite3.Connection, claim: str) -> str:
     out = [f"# Abhängigkeiten von {claim}", ""]
     for rel, title in (("DEPENDS_ON", "Annahmen"), ("DERIVED_FROM", "Prämissen")):
         out.append(f"## {title}")
-        for r in conn.execute(
-            "SELECT l.handle, l.state AS ls, n.handle AS h, n.text, n.state, n.epistemic_status "
-            "FROM links l JOIN nodes n ON n.handle=l.dst WHERE l.src=? AND l.rel=? "
-            "AND l.state!='retired' ORDER BY l.handle", (claim, rel)
-        ):
+        for r in access.visible_links(conn, conn.execute(
+            "SELECT l.handle, l.src, l.dst, l.created_seq, l.state AS ls, n.handle AS h, n.text, "
+            "n.state, n.epistemic_status FROM links l JOIN nodes n ON n.handle=l.dst "
+            "WHERE l.src=? AND l.rel=? AND l.state!='retired' ORDER BY l.handle", (claim, rel)
+        ).fetchall()):
             status = r["epistemic_status"] or r["state"]
             out.append(f"- {r['h']} ({status}, Link {r['handle']} {r['ls']}): {r['text']}")
         out.append("")
     out.append("## Abhängige Claims")
-    for r in conn.execute(
-        "SELECT src FROM links WHERE dst=? AND rel='DERIVED_FROM' AND state!='retired' "
+    for r in access.visible_links(conn, conn.execute(
+        "SELECT * FROM links WHERE dst=? AND rel='DERIVED_FROM' AND state!='retired' "
         "ORDER BY src", (claim,)
-    ):
-        out.append(f"- {r[0]}")
+    ).fetchall()):
+        out.append(f"- {r['src']}")
     return "\n".join(out) + "\n"
 
 

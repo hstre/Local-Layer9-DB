@@ -1,0 +1,37 @@
+# New regression tests (tests/test_review_corrections2.py) run against commit 8cb1416
+# Only change to the test file: a 3-line shim for spl_compat_id (absent at 8cb1416, same legacy computation).
+PASSED tests/test_review_corrections2.py::test_f4_scientifically_different_statements_are_different_claims[f(x) is continuous-f(y) is continuous]
+PASSED tests/test_review_corrections2.py::test_f4_scientifically_different_statements_are_different_claims[x\u2081 > 0-x\u2082 > 0]
+PASSED tests/test_review_corrections2.py::test_f4_scientifically_different_statements_are_different_claims[a_{ij} = a_{ji}-a_{ii} = a_{ji}]
+PASSED tests/test_review_corrections2.py::test_f4_scientifically_different_statements_are_different_claims[x^2 > 0-x_2 > 0]
+PASSED tests/test_review_corrections2.py::test_f4_scientifically_different_statements_are_different_claims[x\xb2 > 0-x2 > 0]
+PASSED tests/test_review_corrections2.py::test_f4_scientifically_different_statements_are_different_claims[the bound holds (for n > 2)-the bound holds]
+PASSED tests/test_review_corrections2.py::test_f4_scientifically_different_statements_are_different_claims[a
+PASSED tests/test_review_corrections2.py::test_f5_embargo_is_rebuilt_deterministically
+FAILED tests/test_review_corrections2.py::test_f4_scientifically_different_statements_are_different_claims[1 mW = 0.001 W-1 MW = 0.001 W]
+FAILED tests/test_review_corrections2.py::test_f4_scientifically_different_statements_are_different_claims[the mass is 2 m-the mass is 2 M]
+FAILED tests/test_review_corrections2.py::test_f4_scientifically_different_statements_are_different_claims[p < 0.05 for the effect-P < 0.05 for the effect]
+FAILED tests/test_review_corrections2.py::test_f4_scientifically_different_statements_are_different_claims[G = 6.674e-11 in SI units-g = 6.674e-11 in SI units]
+FAILED tests/test_review_corrections2.py::test_f4_scientifically_different_statements_are_different_claims[Co binds to the site-CO binds to the site]
+FAILED tests/test_review_corrections2.py::test_f4_original_reproduction
+FAILED tests/test_review_corrections2.py::test_f4_case_only_difference_is_reported_as_possible_duplicate_but_not_merged
+FAILED tests/test_review_corrections2.py::test_f4_assumptions_with_meaningful_capitalisation_stay_separate
+FAILED tests/test_review_corrections2.py::test_f4_definitions_and_scope_keep_case
+FAILED tests/test_review_corrections2.py::test_f4_purely_typographic_variants_are_the_same_claim[f(x) > 0-variants0]
+FAILED tests/test_review_corrections2.py::test_f4_purely_typographic_variants_are_the_same_claim[-1 < x-variants1]
+FAILED tests/test_review_corrections2.py::test_f4_purely_typographic_variants_are_the_same_claim[say 'yes'-variants2]
+FAILED tests/test_review_corrections2.py::test_f4_purely_typographic_variants_are_the_same_claim[1 \u03bcm is small-variants3]
+FAILED tests/test_review_corrections2.py::test_f4_purely_typographic_variants_are_the_same_claim[the field is finite-variants4]
+FAILED tests/test_review_corrections2.py::test_f4_purely_typographic_variants_are_the_same_claim[g(x, y) = g(y, x)-variants5]
+FAILED tests/test_review_corrections2.py::test_f4_typographic_variants_of_assumptions_are_the_same_assumption
+FAILED tests/test_review_corrections2.py::test_f4_spl_mapping_is_kept_and_documented
+FAILED tests/test_review_corrections2.py::test_f4_existing_journal_events_replay_unchanged_under_the_legacy_function
+FAILED tests/test_review_corrections2.py::test_f5_original_reproduction_free_objection_by_participant
+FAILED tests/test_review_corrections2.py::test_f5_free_objection_by_non_participant
+FAILED tests/test_review_corrections2.py::test_f5_later_source_change_is_embargoed_and_applied_at_disclosure
+FAILED tests/test_review_corrections2.py::test_f5_new_contradicting_claims_and_links_are_embargoed
+FAILED tests/test_review_corrections2.py::test_f5_no_indirect_disclosure_via_status_or_statistics
+FAILED tests/test_review_corrections2.py::test_f5_two_parallel_rounds
+FAILED tests/test_review_corrections2.py::test_f5_all_planned_reviewers_get_the_identical_information_state
+FAILED tests/test_review_corrections2.py::test_f5_basis_change_needs_documented_abort_and_reopen
+26 failed, 8 passed in 0.90s

@@ -5,6 +5,10 @@ Status: **angenommen, umgesetzt**. Datum: 2026-12-16. Ergänzt und korrigiert
 Auftrag: „Korrekturen nach unabhängigem Review“ (Gegenprüfung durch ChatGPT auf Commit
 `e9d856c35df4b338967fc0bc08f8e131cee42798`). Ausschließlich synthetische Daten.
 
+> Nachtrag: §3 (Identität per SPL-Kanonisierung) und §2 (Versiegelung nur des Runden-Inhalts)
+> sind durch [ADR-0003](ADR-0003-identity-blinding-open-initiative.md) korrigiert
+> (Befunde F-4, F-5).
+
 Leitgedanke: Die Datenbank unterscheidet jederzeit, ob eine Prüfung **behauptet**, **formal
 abgewickelt**, **nachvollziehbar dokumentiert** oder **unabhängig reproduziert** wurde.
 

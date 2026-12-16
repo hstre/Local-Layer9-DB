@@ -19,6 +19,14 @@ Nachweisstufen (behauptet < dokumentiert < verifiziert < reproduziert), zentrale
 für die Blindphase mit verbindlicher Rundenkonfiguration, zweistufige Claim-Identität
 ([`docs/ADR-0002-review-corrections.md`](docs/ADR-0002-review-corrections.md),
 Befunde in [`docs/findings/`](docs/findings/README.md)).
+**ADR-0003 (zweite Korrekturrunde, Review von `8cb1416`)**: Claim-Identität mit
+Groß-/Kleinschreibung, Symbolen und Klammern (`l9-claim-2`; Ähnlichkeit nur als Hinweis),
+eingefrorener Informationsstand jeder Blindrunde mit Sperrfrist für spätere Beiträge, Grundsatz
+der offenen Forschungsinitiative
+([`docs/ADR-0003-identity-blinding-open-initiative.md`](docs/ADR-0003-identity-blinding-open-initiative.md)).
+**ADR-0004 (Entwurf, nicht umgesetzt)**: autonomer Forschungsbetrieb mit journalbasierter
+Aufgabenverwaltung, Agentenschnittstellen und GitHub Actions
+([`docs/ADR-0004-autonomous-research-operation.md`](docs/ADR-0004-autonomous-research-operation.md)).
 Es fehlen noch: Arbeits-CLI mit Kontextpaket und Intake (Phase 2), die signierte GitHub Action
 für Variante A, MCP-Server (Phase 3).
 

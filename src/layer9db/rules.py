@@ -71,14 +71,17 @@ def load_params(conn: sqlite3.Connection, version: str) -> dict[str, Any]:
 def objection_state(conn: sqlite3.Connection, handle: str) -> str:
     """withdrawn | dismissed | sustained | open (ADR-0001 §5.5). No majority rule."""
     o = conn.execute("SELECT * FROM objections WHERE handle=?", (handle,)).fetchone()
-    if o["dismissed"]:
+    # responses and dismissals recorded while the claim's information state is frozen are not
+    # effective before disclosure (ADR-0003 §2)
+    if o["dismissed"] and access.response_effective(conn, o, o["dismissed_seq"] or 0):
         return "dismissed"
     latest: dict[str, str] = {}
     for r in conn.execute(
-        "SELECT responder, stance FROM objection_responses WHERE objection=? ORDER BY seq, id",
-        (handle,),
+        "SELECT responder, stance, seq FROM objection_responses WHERE objection=? "
+        "ORDER BY seq, id", (handle,),
     ):
-        latest[r["responder"]] = r["stance"]
+        if access.response_effective(conn, o, r["seq"]):
+            latest[r["responder"]] = r["stance"]
     if latest.get(o["raised_by"]) == "withdraw":
         return "withdrawn"
     if o["round"]:
@@ -286,11 +289,11 @@ class Derived:
 
 
 def _active_links(conn: sqlite3.Connection, claim: str) -> list[sqlite3.Row]:
-    return conn.execute(
+    return access.visible_links(conn, conn.execute(
         "SELECT l.*, n.type AS dst_type, n.data_json AS dst_data, n.state AS dst_state, "
         "n.epistemic_status AS dst_status FROM links l JOIN nodes n ON n.handle=l.dst "
         "WHERE l.src=? AND l.state='active'", (claim,)
-    ).fetchall()
+    ).fetchall())
 
 
 def _source_of(conn: sqlite3.Connection, handle: str) -> sqlite3.Row | None:
@@ -328,6 +331,17 @@ def derive(conn: sqlite3.Connection, claim: str) -> Derived:
     from .query import lit_status  # local import: query imports nothing from here
 
     node = conn.execute("SELECT * FROM nodes WHERE handle=?", (claim,)).fetchone()
+    frozen = conn.execute(
+        "SELECT handle, created_seq, frozen_json FROM rounds WHERE claim=? AND phase='blind' "
+        "AND blind_closed_seq IS NULL AND frozen_json IS NOT NULL", (claim,)
+    ).fetchone()
+    if frozen is not None:
+        # ADR-0003 §2: while a round is blind, the claim's derived state is the one computed when
+        # the round opened. Nothing recorded later — by anyone — moves it before disclosure.
+        f = json.loads(frozen["frozen_json"])
+        return Derived(f["status"], f["flags"], f["flag_evidence"], f["levels"],
+                       [*f["reasons"], f"information state frozen at seq "
+                        f"{frozen['created_seq']} while {frozen['handle']} is blind"])
     ev: dict[str, list[str]] = defaultdict(list)
     reasons: list[str] = []
     lv = _Levels()
@@ -473,10 +487,10 @@ def derive(conn: sqlite3.Connection, claim: str) -> Derived:
     blocking = [o for o in open_obj if _SEVERITY_RANK[o["severity"]] >= 2]
     conflicts = [lk["handle"] for lk in links if lk["rel"] in vocab.CONFLICT_RELATIONS]
     conflicts += [
-        r["handle"] for r in conn.execute(
-            "SELECT handle FROM links WHERE dst=? AND rel='CONTRADICTS' AND state='active'",
+        r["handle"] for r in access.visible_links(conn, conn.execute(
+            "SELECT * FROM links WHERE dst=? AND rel='CONTRADICTS' AND state='active'",
             (claim,),
-        )
+        ).fetchall())
     ]
     if blocking or conflicts:
         if blocking:
@@ -553,7 +567,8 @@ def _lost_foundation(conn: sqlite3.Connection, claim: str, links: list[sqlite3.R
                     basis.add(s["handle"])
         for s in sorted(basis):
             for a in conn.execute(
-                "SELECT kind, seq FROM source_amendments WHERE source=? AND seq>? ORDER BY seq",
+                "SELECT kind, seq FROM source_amendments WHERE source=? AND seq>? "
+                "AND applied_seq IS NOT NULL ORDER BY seq",
                 (s, last["closed_seq"]),
             ):
                 out.append(f"source {s} received a {a['kind']} after {last['handle']} closed")
