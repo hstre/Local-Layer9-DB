@@ -67,3 +67,13 @@ ADR-0006 (erster autonomer Forschungsdurchlauf, noch ohne bezahlten Lauf):
   kontrollierten Fälle. Die Urteile stammen aus einem festen Testplan
   (`simulate.PLAN_CONTROLLED_V1`), nicht von Modellen. Der Bericht zeigt nur, dass das Verfahren
   und der Bericht funktionieren.
+
+ADR-0007 (Statuslogik 2):
+- `repro_aac0a80.py` / `.out`: Statusableitung von `aac0a80` in sieben synthetischen
+  Szenarien. Belegt: Eine Informationslücke wurde zur Widerlegung (2), ein fehlerhafter Beweis
+  einer wahren Aussage widerlegte die Aussage (4), einstimmig „nicht entscheidbar“ wurde
+  „strittig“ (1), und ein technischer Ausfall hielt die Runde endlos blind (7).
+- `reevaluation_adr0007.md`: die vier bezahlten Läufe, nur lesend unter Logik 2 neu abgeleitet.
+- Beobachtung: Dieselbe Form wie F-4: Eine Regel band eine Folge an ein Merkmal (Schwere), das
+  diese Bedeutung nicht trägt. Und eine Korrektur (Logik 2 ohne Regel 2b) hätte einen bis dahin
+  richtigen Fall (K4-b) verschlechtert; erst die Neuauswertung der echten Läufe hat das gezeigt.

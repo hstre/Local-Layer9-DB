@@ -18,7 +18,7 @@ import json
 import sqlite3
 from typing import Any
 
-from . import sealing, tasks
+from . import rules, sealing, tasks
 from .engine import Layer9, OpError
 
 ROUND_ATTENTION_HOURS = 72      # a blind or anti-Delphi phase older than this is reported
@@ -38,7 +38,11 @@ def ready(conn: sqlite3.Connection) -> list[dict[str, Any]]:
         initial = {x[0] for x in conn.execute(
             "SELECT reviewer FROM reviews WHERE round=? AND stage='initial'", (r["handle"],))}
         if r["phase"] == "blind" and not cfg.get("sealed"):
-            if planned <= initial:
+            failed = {x[0] for x in conn.execute(
+                "SELECT reviewer FROM review_failures WHERE round=?", (r["handle"],))}
+            logic = int(rules.load_params(conn, r["ruleset"]).get("status_logic", 1))
+            if planned <= initial or (logic >= 2 and planned <= initial | failed
+                                      and len(initial) >= cfg["min_reviews"]):
                 out.append({"round": r["handle"], "action": "auto_advance", "to": "anti_delphi"})
         elif r["phase"] == "blind":
             com = _commitments(conn, r["handle"])

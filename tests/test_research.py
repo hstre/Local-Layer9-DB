@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import io
 import json
+import re
 import sqlite3
 import urllib.error
 from pathlib import Path
@@ -140,7 +141,7 @@ def test_initial_prompts_contain_no_other_review_and_no_model_name(tmp_path):
     assert len(initial) == 3 * 5
     for _m, msgs in initial:
         text = "\n".join(x["content"] for x in msgs)
-        assert "V-" not in text
+        assert not re.search(r"V-\d", text)
         for other in REVIEWERS:
             assert other not in text
             assert other.split("/")[0] not in text.lower().replace("openrouter", "")
@@ -204,9 +205,11 @@ def test_unusable_answer_after_repair_is_reported_not_invented(tmp_path):
     assert calls[:2] == ["K1 Erstbeitrag", "K1 Erstbeitrag (Korrektur)"]
     (claim,) = result.claims
     assert claim["per_model"][REVIEWERS[2]]["initial"] is None
-    assert claim["phase"] != "closed"
+    # ADR-0007: the failure is recorded (no review, no verdict); the others go on
+    assert claim["phase"] == "closed"
     assert any(REVIEWERS[2] in p for p in result.problems)
-    assert claim["status"] != "validated"
+    assert claim["status"] == "incomplete_review"
+    assert db.conn.execute("SELECT COUNT(*) FROM review_failures").fetchone()[0] == 1
     db.close()
 
 

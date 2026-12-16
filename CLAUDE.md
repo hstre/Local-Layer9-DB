@@ -75,6 +75,13 @@ MIVP 2.1.
   cap. Never invent a missing model contribution; report it. Reference solutions
   (`research/references/`) must never reach a prompt; only `evaluate.py` reads them, after the
   run. Counts on a handful of cases are counts, never error rates.
+- **Status logic 2 (ADR-0007).** An objection's meaning comes from its kind
+  (`vocab.OBJECTION_MEANING`), never its severity: only a confirmed `counterexample` (or a
+  confirmed reason against the claim with unanimous final refute) refutes; an `evidence_gap`
+  never refutes; a failed derivation never refutes the claim. Logic is a rule-set parameter
+  (`status_logic`), not in `DEFAULT_PARAMS`, so `rs-2` and journaled packet hashes stay
+  byte-identical. A technical failure (`report_review_failure`) is no review and no position.
+  `force_logic` is for read-only re-evaluation only, never inside the engine.
 - **Honest MIVP.** Hosted chat models get at most `declared` identity; never label it attested.
 
 ## Commands

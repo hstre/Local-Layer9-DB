@@ -66,6 +66,7 @@ EPISTEMIC_STATUSES = (
     "open_insufficient_evidence",
     "needs_rereview",
     "withdrawn",
+    "incomplete_review",        # ADR-0007: a planned review failed technically
 )
 
 # Mapping to Alexandria protocol status classes (ADR-0001 §5.3). SEALED is never issued.
@@ -128,6 +129,19 @@ OBJECTION_KINDS = (
     "other",
 )
 SEVERITIES = ("minor", "major", "critical")
+# ADR-0007: the logical meaning of an objection depends on its kind, never on its severity.
+# Severity only says how much it matters; it cannot turn an information gap into a refutation.
+OBJECTION_MEANING = {
+    "counterexample": "refuting",        # the claim, as stated, fails in an admissible case
+    "evidence_gap": "information",       # needed information is missing
+    "logical_gap": "derivation",         # a derivation fails; the claim is judged separately
+    "formal_error": "derivation",
+    "shared_dependency": "procedural",   # independence / provenance problems
+    "extraction": "procedural",
+    "scope": "substantive",              # unresolved factual or scope dispute
+    "external_rejection": "substantive",
+    "other": "substantive",
+}
 STANCES = ("rebut", "concede", "withdraw")
 
 # Assurance flags (bit positions are permanent; append only).
@@ -145,6 +159,7 @@ FLAGS = (
     "OPEN_OBJECTION",
     "SHARED_DEPENDENCY",
     "EXTRACTION_VERIFIED",
+    "VERDICT_OBJECTION_CONFLICT",   # ADR-0007: final verdicts and objection states disagree
 )
 FLAG_BIT = {name: 1 << i for i, name in enumerate(FLAGS)}
 CROSS_EXAMINATION_FIELDS = (

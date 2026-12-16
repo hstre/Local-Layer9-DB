@@ -15,6 +15,7 @@ STATUS_DE = {
     "geprüft, nicht validiert", "provisionally_supported": "vorläufig gestützt",
     "contested": "strittig", "refuted": "widerlegt", "open_insufficient_evidence":
     "offen, Informationen unzureichend", "in_review": "in Prüfung", "unchecked": "ungeprüft",
+    "incomplete_review": "unvollständig geprüft (technischer Ausfall)",
     "needs_rereview": "Neuprüfung nötig"}
 STATE_DE = {"open": "offen", "sustained": "bestätigt", "withdrawn": "zurückgezogen",
             "dismissed": "verworfen"}

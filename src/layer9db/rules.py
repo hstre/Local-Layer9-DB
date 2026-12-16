@@ -38,6 +38,11 @@ DEFAULT_PARAMS: dict[str, Any] = {
     "non_empirical_needs": ["independent_derivation"],
     "min_derivation_level": "reproduced",    # for independent_derivation (ADR-0002 §1)
 }
+# Optional parameters: absent from DEFAULT_PARAMS, so that existing rule sets (and their hashes,
+# which are part of journaled packet hashes) stay byte-identical. ADR-0007.
+OPTIONAL_PARAMS: dict[str, Any] = {
+    "status_logic": 1,   # 1: ADR-0001/0002 precedence; 2: ADR-0007 (meaning by objection kind)
+}
 _SEVERITY_RANK = {"minor": 1, "major": 2, "critical": 3}
 _RANK = vocab.LEVEL_RANK
 
@@ -48,7 +53,7 @@ def ruleset_hash(params: dict[str, Any]) -> str:
 
 def validate_params(params: dict[str, Any]) -> dict[str, Any]:
     merged = {**DEFAULT_PARAMS, **params}
-    unknown = set(params) - set(DEFAULT_PARAMS)
+    unknown = set(params) - set(DEFAULT_PARAMS) - set(OPTIONAL_PARAMS)
     if unknown:
         raise ValueError(f"unknown rule parameters: {sorted(unknown)}")
     for key in ("min_blind_reviews", "min_families", "min_independent_lines"):
@@ -58,7 +63,13 @@ def validate_params(params: dict[str, Any]) -> dict[str, Any]:
         raise ValueError("max_open_objection_severity must be minor | major | critical")
     if merged["min_derivation_level"] not in ("documented", "reproduced"):
         raise ValueError("min_derivation_level must be documented | reproduced")
+    if "status_logic" in merged and merged["status_logic"] not in (1, 2):
+        raise ValueError("status_logic must be 1 or 2")
     return merged
+
+
+def status_logic(params: dict[str, Any]) -> int:
+    return int(params.get("status_logic", OPTIONAL_PARAMS["status_logic"]))
 
 
 def load_params(conn: sqlite3.Connection, version: str) -> dict[str, Any]:
@@ -327,7 +338,10 @@ def _review_documented(r: sqlite3.Row) -> bool:
             or bool(body.get("cross_examination")))
 
 
-def derive(conn: sqlite3.Connection, claim: str) -> Derived:
+def derive(conn: sqlite3.Connection, claim: str, *, force_logic: int | None = None) -> Derived:
+    """``force_logic`` is for read-only what-if evaluation only (ADR-0007 §5): it never runs
+    inside the engine, so the stored status stays a function of the journal and its rule sets.
+    """
     from .query import lit_status  # local import: query imports nothing from here
 
     node = conn.execute("SELECT * FROM nodes WHERE handle=?", (claim,)).fetchone()
@@ -397,6 +411,13 @@ def derive(conn: sqlite3.Connection, claim: str) -> Derived:
                 lv.raise_to("HUMAN_REVIEWED", "documented", r["handle"])
 
     params_by_round = {r["handle"]: load_params(conn, r["ruleset"]) for r in rounds}
+    logic = status_logic(params_by_round[rounds[-1]["handle"]]) if rounds else 1
+    if force_logic is not None:
+        logic = force_logic
+    # ADR-0007: a review whose derivation was shown to fail does not carry a derivation line
+    failed_derivations = {o["against"] for o in objections
+                          if o["state"] == "sustained" and o["against"]
+                          and vocab.OBJECTION_MEANING[o["kind"]] in ("derivation", "substantive")}
     round_lines: dict[str, Lines | None] = {}
     for rnd in rounds:
         p = params_by_round[rnd["handle"]]
@@ -408,7 +429,9 @@ def derive(conn: sqlite3.Connection, claim: str) -> Derived:
             lv.raise_to("ANTI_DELPHI_COMPLETED", a, rnd["handle"])
         if rnd["phase"] == "closed":
             supporters = [r for r in final_reviews(conn, rnd["handle"])
-                          if r["verdict"] == "support"]
+                          if r["verdict"] == "support"
+                          and not ((force_logic or status_logic(p)) >= 2 and _review_line_failed(
+                              conn, rnd["handle"], r, failed_derivations))]
             lines = derivation_lines(conn, supporters) if supporters else None
             round_lines[rnd["handle"]] = lines
             if lines is not None and lines.independent >= 2:
@@ -453,6 +476,11 @@ def derive(conn: sqlite3.Connection, claim: str) -> Derived:
                 h for g in lines.groups if len(g) > 1 for h in g
             ]
 
+    if logic >= 2:
+        conflict = _verdict_objection_conflict(conn, finals, objections)
+        if conflict:
+            ev["VERDICT_OBJECTION_CONFLICT"] = conflict
+
     for feature, min_level in vocab.FLAG_MIN_LEVEL.items():
         if _RANK[lv.level.get(feature, "none")] >= _RANK[min_level]:
             ev[feature] = lv.evidence[feature]
@@ -471,6 +499,10 @@ def derive(conn: sqlite3.Connection, claim: str) -> Derived:
         return done("superseded")
     if node["state"] == "deprecated":
         return done("withdrawn")
+
+    if logic >= 2:
+        return _status_v2(conn, node, claim, rounds, objections, open_obj, links, last, finals,
+                          lines, ev, params_by_round, failed_derivations, reasons, done)
 
     sustained_crit = [o for o in objections
                       if o["state"] == "sustained" and o["severity"] == "critical"]
@@ -534,7 +566,178 @@ def derive(conn: sqlite3.Connection, claim: str) -> Derived:
     return done("unchecked")
 
 
-def _sustained_evidence_gap(objections: list[dict[str, Any]]) -> bool:
+# ── status logic 2 (ADR-0007) ───────────────────────────────────────────────────────────────
+
+def _meaning(o: dict[str, Any]) -> str:
+    return vocab.OBJECTION_MEANING[o["kind"]]
+
+
+def _review_line_failed(conn: sqlite3.Connection, rnd: str, r: sqlite3.Row,
+                        failed: set[str]) -> bool:
+    """True if this reviewer's derivation in the round (initial or any revision) was shown to
+    fail by a sustained objection targeting it."""
+    mine = {x[0] for x in conn.execute(
+        "SELECT handle FROM reviews WHERE round=? AND reviewer=?", (rnd, r["reviewer"]))}
+    return bool(mine & failed)
+
+
+def _final_verdict_of(finals: list[sqlite3.Row], identity: str) -> str | None:
+    return next((r["verdict"] for r in finals if r["reviewer"] == identity), None)
+
+
+def _verdict_objection_conflict(conn: sqlite3.Connection, finals: list[sqlite3.Row],
+                                objections: list[dict[str, Any]]) -> list[str]:
+    """Final verdicts and objection states that contradict each other (reported, not resolved):
+    a confirmed counterexample while not every final verdict is refute; an objection kept alive
+    by someone whose own final verdict says the opposite; unanimous refute without any confirmed
+    counterexample."""
+    if not finals:
+        return []
+    out: list[str] = []
+    verdicts = [r["verdict"] for r in finals]
+    live = [o for o in objections if o["state"] in ("open", "sustained")]
+    for o in live:
+        own = _final_verdict_of(finals, o["raised_by"])
+        if _meaning(o) == "refuting":
+            confirmed_but_not_refuted = (o["state"] == "sustained"
+                                         and any(v != "refute" for v in verdicts))
+            raiser_disagrees = own is not None and own != "refute"
+            if confirmed_but_not_refuted or raiser_disagrees:
+                out.append(o["handle"])
+        elif _meaning(o) == "information" and own == "support":
+            out.append(o["handle"])
+    refuting_sustained = [o for o in live if o["state"] == "sustained" and (
+        _meaning(o) == "refuting"
+        or (not o["against"] and _meaning(o) in ("derivation", "substantive")))]
+    if all(v == "refute" for v in verdicts) and not refuting_sustained:
+        out += [r["handle"] for r in finals]
+    return sorted(set(out))
+
+
+def _status_v2(conn, node, claim, rounds, objections, open_obj, links, last, finals, lines, ev,
+               params_by_round, failed_derivations, reasons, done) -> Derived:
+    """Precedence of ADR-0007. The meaning of an objection comes from its kind; severity only
+    decides whether an open objection blocks. A technical non-answer is no position."""
+    from .query import lit_status
+
+    if node["state"] == "superseded":
+        return done("superseded")
+    if node["state"] == "deprecated":
+        return done("withdrawn")
+    if ev.get("VERDICT_OBJECTION_CONFLICT"):
+        reasons.append("final verdicts and objections disagree: "
+                       + ", ".join(ev["VERDICT_OBJECTION_CONFLICT"]))
+
+    counterproof = [o for o in objections
+                    if o["state"] == "sustained" and _meaning(o) == "refuting"]
+    if counterproof:
+        # a confirmed counterexample is not undone by unanimous verdicts
+        reasons.append("confirmed counterexample: " + ", ".join(o["handle"] for o in counterproof))
+        return done("refuted")
+    verdicts = [r["verdict"] for r in finals]
+    if verdicts and all(v == "refute" for v in verdicts):
+        # every reviewer concludes "fails as stated" and a reason aimed at the claim itself (not
+        # at one review, not an information gap) is confirmed: that reason is the counterproof
+        # (e.g. the gap in a proof, when the claim asserts the proof is valid)
+        confirmed = [o for o in objections if o["state"] == "sustained" and not o["against"]
+                     and _meaning(o) in ("derivation", "substantive")]
+        if confirmed:
+            reasons.append("every final verdict is refute and a reason against the claim itself "
+                           "is confirmed: " + ", ".join(o["handle"] for o in confirmed))
+            return done("refuted")
+
+    lost = _lost_foundation(conn, claim, links, last)
+    if lost:
+        reasons += lost
+        return done("needs_rereview")
+
+    agree_insufficient = bool(verdicts) and all(v == "insufficient_evidence" for v in verdicts)
+    blocking = []
+    for o in open_obj:
+        if _SEVERITY_RANK[o["severity"]] < 2:
+            continue
+        m = _meaning(o)
+        if m in ("refuting", "substantive") or (m == "information" and not agree_insufficient):
+            blocking.append(o)
+    blocking += [o for o in objections if o["state"] == "sustained"
+                 and _meaning(o) == "substantive" and _SEVERITY_RANK[o["severity"]] >= 2]
+    conflicts = [lk["handle"] for lk in links if lk["rel"] in vocab.CONFLICT_RELATIONS]
+    conflicts += [
+        r["handle"] for r in access.visible_links(conn, conn.execute(
+            "SELECT * FROM links WHERE dst=? AND rel='CONTRADICTS' AND state='active'",
+            (claim,),
+        ).fetchall())
+    ]
+    if blocking or conflicts:
+        if blocking:
+            reasons.append("unresolved objection(s): "
+                           + ", ".join(sorted({o["handle"] for o in blocking})))
+        if conflicts:
+            reasons.append("active contradiction link(s): " + ", ".join(sorted(conflicts)))
+        return done("contested")
+
+    running = [r for r in rounds if r["phase"] in ("blind", "anti_delphi")]
+    if running:
+        reasons.append(f"review round {running[-1]['handle']} in phase {running[-1]['phase']}")
+        return done("in_review")
+
+    failed_paths = [o["handle"] for o in objections
+                    if o["state"] == "sustained" and _meaning(o) == "derivation"]
+    if failed_paths:
+        reasons.append("failed derivation path(s), claim judged separately: "
+                       + ", ".join(failed_paths))
+
+    lit = lit_status(conn, claim)
+    if last is not None:
+        failures = conn.execute("SELECT reviewer FROM review_failures WHERE round=?",
+                                (last["handle"],)).fetchall()
+        if failures:
+            reasons.append("technical failure, no review: "
+                           + ", ".join(f[0] for f in failures)
+                           + f"; remaining final verdicts: {', '.join(verdicts) or 'none'}")
+            return done("incomplete_review")
+        p = params_by_round[last["handle"]]
+        if "refute" in verdicts:
+            reasons.append("final verdicts include refute without a confirmed counterexample")
+            return done("contested")
+        if agree_insufficient:
+            reasons.append("every final verdict: information insufficient")
+            return done("open_insufficient_evidence")
+        gate = [o for o in open_obj
+                if _meaning(o) != "derivation" or o["against"] in {r["handle"] for r in finals}]
+        missing = _validation_gaps(conn, node, last, finals, lines, ev, lit, p, gate)
+        for o in objections:
+            if o["state"] == "sustained" and _meaning(o) == "procedural":
+                missing.append(f"sustained procedural objection {o['handle']}")
+        if not missing:
+            reasons.append(f"all conditions of {last['ruleset']} met in {last['handle']}")
+            return done("validated")
+        reasons += [f"not validated: {m}" for m in missing]
+        n_insuff = verdicts.count("insufficient_evidence")
+        if n_insuff * 2 >= len(verdicts) or _sustained_evidence_gap(objections, any_severity=True):
+            return done("open_insufficient_evidence")
+        support_fams = {r["family"] for r in finals if r["verdict"] == "support"
+                        and not _review_line_failed(conn, last["handle"], r,
+                                                    failed_derivations)}
+        if len(support_fams) >= 2:
+            return done("cross_model_checked")
+        if support_fams:
+            return done("provisionally_supported")
+        return done("open_insufficient_evidence")
+
+    if _sustained_evidence_gap(objections, any_severity=True):
+        reasons.append("sustained evidence-gap objection")
+        return done("open_insufficient_evidence")
+    if lit == "supported" or any(r["verdict"] == "support" for r in
+                                 access.visible_reviews(conn, "claim=?", (claim,))):
+        return done("provisionally_supported")
+    return done("unchecked")
+
+
+def _sustained_evidence_gap(objections: list[dict[str, Any]], any_severity: bool = False) -> bool:
+    if any_severity:
+        return any(o["state"] == "sustained" and o["kind"] == "evidence_gap"
+                   for o in objections)
     return any(o["state"] == "sustained" and o["kind"] == "evidence_gap"
                and o["severity"] != "minor" for o in objections)
 

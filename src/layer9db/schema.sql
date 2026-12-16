@@ -292,7 +292,8 @@ CREATE TABLE objections (
     text        TEXT NOT NULL,
     dismissed   TEXT,                         -- administrative inadmissibility reason
     dismissed_seq INTEGER,
-    seq         INTEGER NOT NULL
+    seq         INTEGER NOT NULL,
+    against     TEXT                          -- optional: the review (V-n) the objection targets
 );
 CREATE INDEX ix_objections_claim ON objections (claim);
 
@@ -343,3 +344,14 @@ CREATE TABLE releases (
 );
 
 CREATE VIRTUAL TABLE nodes_fts USING fts5 (handle UNINDEXED, text);
+
+-- ADR-0007: a planned initial review that failed for technical reasons (no answer, refused by the
+-- provider). A record of logistics, never a review and never a verdict.
+CREATE TABLE review_failures (
+    round       TEXT NOT NULL,
+    reviewer    TEXT NOT NULL,
+    reason      TEXT NOT NULL,
+    reported_by TEXT NOT NULL,
+    seq         INTEGER NOT NULL,
+    PRIMARY KEY (round, reviewer)
+);

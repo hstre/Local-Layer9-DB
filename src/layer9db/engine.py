@@ -1395,6 +1395,15 @@ class Layer9:
                     "UPDATE rounds SET phase='anti_delphi', blind_closed_seq=?, blind_complete=1 "
                     "WHERE handle=?", (ctx.seq, r["handle"]),
                 )
+            elif self._failures_account_for(r, outstanding, len(submitted), cfg):
+                # ADR-0007: every missing review is a recorded technical failure. Disclosure is
+                # regular, but the round does not count as a completed blind review.
+                self.conn.execute(
+                    "UPDATE rounds SET phase='anti_delphi', blind_closed_seq=?, blind_complete=0 "
+                    "WHERE handle=?", (ctx.seq, r["handle"]),
+                )
+                ctx.notes.append("disclosed with technical failures (no review, no verdict): "
+                                 + ", ".join(outstanding))
             elif p.get("premature"):
                 reason = _require(p, "reason")
                 if cfg["dropout_rule"] != "premature_disclosure":
@@ -1621,6 +1630,46 @@ class Layer9:
             f"{len(verified)} sealed review(s) verified and disclosed"
             + ("" if regular else "; premature: the round does not count as a completed blind "
                "review (not verified: " + ", ".join(missing + unverified) + ")"))
+
+    def _status_logic(self, r: sqlite3.Row) -> int:
+        return int(rules.load_params(self.conn, r["ruleset"]).get("status_logic", 1))
+
+    def _failures_account_for(self, r: sqlite3.Row, outstanding: list[str], n_submitted: int,
+                              cfg: dict[str, Any]) -> bool:
+        if self._status_logic(r) < 2 or n_submitted < cfg["min_reviews"]:
+            return False
+        failed = {x[0] for x in self.conn.execute(
+            "SELECT reviewer FROM review_failures WHERE round=?", (r["handle"],))}
+        return all(h in failed for h in outstanding)
+
+    def _op_report_review_failure(self, ctx: _Ctx) -> None:
+        """ADR-0007: record that a planned initial review failed for technical reasons. Logistics
+        only: it is no review, carries no verdict and never counts as dissent or support."""
+        p = ctx.payload
+        r = self._round(_require(p, "round"))
+        reviewer = _require(p, "reviewer")
+        reason = _justification(p.get("reason"), "failure reason")
+        if self._status_logic(r) < 2:
+            raise OpError("bad_state", f"{r['handle']} uses rule set {r['ruleset']}, which has "
+                          "no technical-failure handling (status_logic 2 needed)")
+        if r["phase"] != "blind":
+            raise OpError("bad_state", f"{r['handle']} is {r['phase']}; failures are recorded "
+                          "for missing initial reviews in the blind phase")
+        cfg = json.loads(r["config_json"])
+        if reviewer not in cfg["reviewers"]:
+            raise OpError("bad_field", f"{reviewer} is not a planned reviewer of {r['handle']}")
+        if self.conn.execute("SELECT 1 FROM reviews WHERE round=? AND reviewer=? AND "
+                             "stage='initial'", (r["handle"], reviewer)).fetchone():
+            raise OpError("bad_state", f"{reviewer} has submitted an initial review")
+        if self.conn.execute("SELECT 1 FROM review_failures WHERE round=? AND reviewer=?",
+                             (r["handle"], reviewer)).fetchone():
+            raise OpError("duplicate", f"failure of {reviewer} in {r['handle']} is recorded")
+        self.conn.execute(
+            "INSERT INTO review_failures (round, reviewer, reason, reported_by, seq) "
+            "VALUES (?,?,?,?,?)", (r["handle"], reviewer, reason, ctx.author["handle"], ctx.seq))
+        ctx.handles.append(r["handle"])
+        ctx.touched.add(r["handle"])
+        ctx.touched.add(r["claim"])
 
     def _op_auto_advance(self, ctx: _Ctx) -> None:
         """A regular transition whose conditions all hold (ADR-0005 §4). Every exception —
@@ -1855,7 +1904,7 @@ class Layer9:
             self._objection(ctx, rnd["claim"], kind=o.get("kind", "other"),
                             severity=o.get("severity", "major"),
                             text=_justification(o.get("text"), "objection"), rnd=rnd["handle"],
-                            review=h, stage=ostage, raised_by=me)
+                            review=h, stage=ostage, raised_by=me, against=o.get("against"))
         for x in responses:
             if not isinstance(x, dict):
                 raise OpError("bad_field", "a response is {objection, stance, reason}")
@@ -1910,17 +1959,23 @@ class Layer9:
 
     def _objection(self, ctx: _Ctx, claim: str, *, kind: str, severity: str, text: str,
                    rnd: str | None = None, review: str | None = None, stage: str = "free",
-                   raised_by: str | None = None) -> str:
+                   raised_by: str | None = None, against: Any = None) -> str:
         if kind not in vocab.OBJECTION_KINDS:
             raise OpError("bad_field", f"objection kind must be one of {vocab.OBJECTION_KINDS}")
         if severity not in vocab.SEVERITIES:
             raise OpError("bad_field", f"severity must be one of {vocab.SEVERITIES}")
         raiser = raised_by or (ctx.author["handle"] if ctx.author else "-")
+        if against is not None:
+            # ADR-0007: the objection targets one review's reasoning, not the claim as a whole
+            t = self.conn.execute("SELECT claim FROM reviews WHERE handle=?",
+                                  (against,)).fetchone()
+            if t is None or t["claim"] != claim:
+                raise OpError("bad_field", f"against must name a review of {claim}")
         h = self._next("O")
         self.conn.execute(
             "INSERT INTO objections (handle, claim, round, review, stage, raised_by, kind, "
-            "severity, text, seq) VALUES (?,?,?,?,?,?,?,?,?,?)",
-            (h, claim, rnd, review, stage, raiser, kind, severity, text, ctx.seq),
+            "severity, text, seq, against) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+            (h, claim, rnd, review, stage, raiser, kind, severity, text, ctx.seq, against),
         )
         ctx.handles.append(h)
         ctx.touched.add(claim)
@@ -1965,7 +2020,7 @@ class Layer9:
         self._objection(ctx, claim["handle"], kind=_require(p, "kind"),
                         severity=p.get("severity", "major"),
                         text=_justification(p.get("text"), "objection"), rnd=rnd,
-                        stage=stage)
+                        stage=stage, against=p.get("against"))
 
     def _op_respond_objection(self, ctx: _Ctx) -> None:
         p = ctx.payload

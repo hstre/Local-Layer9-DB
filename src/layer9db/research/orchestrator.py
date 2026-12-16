@@ -83,6 +83,7 @@ class ResearchRun:
         self.bot = self._identity("tool", "research automation", automation=True)
         for m in config.reviewers:
             self._model(m)
+        self._ensure_status_logic()
         self.items: list[dict[str, Any]] = []      # per proposition: case, label, handle, round
         self.outputs: dict[tuple[str, str], dict[str, Any]] = {}
 
@@ -95,6 +96,21 @@ class ResearchRun:
             return row[0]
         return self.db.submit("register_identity", {"kind": "human", "label": "operator"},
                               actor=None).handle
+
+    def _ensure_status_logic(self) -> None:
+        """Rounds of this run use status logic 2 (ADR-0007). If the node's current rule set is
+        older, the operator adds one: an administrative step authorised by starting the run."""
+        cur = self.conn.execute("SELECT version, params_json FROM rulesets ORDER BY "
+                                "created_seq DESC, version DESC LIMIT 1").fetchone()
+        if rules.status_logic(json.loads(cur["params_json"])) >= 2:
+            return
+        taken = {r[0] for r in self.conn.execute("SELECT version FROM rulesets")}
+        n = 3
+        while f"rs-{n}" in taken:
+            n += 1
+        self.admin("set_ruleset", {"version": f"rs-{n}",
+                                   "params": {**json.loads(cur["params_json"]),
+                                              "status_logic": 2}})
 
     def _model(self, m: str) -> str:
         """The model's identity (registered on first use: the formulator only when needed)."""
@@ -286,8 +302,16 @@ class ResearchRun:
                 keys.append((case["id"], m))
         answers = self._parallel(jobs)
         self._note_errors([f"{c} {m} Erstbeitrag" for c, m in keys], answers)
-        for (cid, m), (parsed, _) in zip(keys, answers, strict=True):
+        for (cid, m), (parsed, err) in zip(keys, answers, strict=True):
             if parsed is None:
+                # no answer is no position: recorded as a technical failure (ADR-0007), so the
+                # round can go on with the others and is marked incomplete
+                for it in self.items:
+                    if it["case"]["id"] == cid and it["round"]:
+                        self._try(f"{it['label']} {m} Ausfall", self.auto,
+                                  "report_review_failure",
+                                  {"round": it["round"], "reviewer": self.result.models[m],
+                                   "reason": err or "no usable answer"})
                 continue
             self.outputs[(cid, m, "initial")] = parsed
             for it in self.items:
@@ -298,7 +322,8 @@ class ResearchRun:
                                f"{it['label']} {m} Erstgutachten")
 
     def _initial_payload(self, it: dict[str, Any], a: dict[str, Any]) -> dict[str, Any]:
-        objections = list(a["objections"])
+        # in the blind phase there is no other review to aim at
+        objections = [{k: v for k, v in o.items() if k != "against"} for o in a["objections"]]
         if a["verdict"] == "refute" and not objections and not a["counterexamples"]:
             # the model's own reason, filed as its objection (no content is added)
             objections = [{"kind": "other", "severity": "major",
@@ -365,7 +390,8 @@ class ResearchRun:
                                   {"round": it["round"], "to": "anti_delphi"}) is None):
                     self.result.problems.append(
                         f"{it['label']}: Erstbeiträge unvollständig; Runde {it['round']} bleibt "
-                        "blind (menschliche Entscheidung: Abbruch oder vorzeitige Offenlegung)")
+                        "blind (zu wenige verwertbare Erstgutachten; menschliche Entscheidung: "
+                        "Abbruch oder vorzeitige Offenlegung)")
         active = list(cases)
         for n in range(1, self.cfg.anti_delphi_passes + 1):
             if self.result.stopped:
@@ -456,6 +482,14 @@ class ResearchRun:
                 new_objections += [(m, item["handle"], rnd, o) for o in r["new_objections"]]
         # raised after the pass, so that they bind the next pass rather than this one
         for m, claim, rnd, o in new_objections:
+            o = dict(o)
+            if o.get("against") and not self.conn.execute(
+                    "SELECT 1 FROM reviews WHERE handle=? AND round=?",
+                    (o["against"], rnd)).fetchone():
+                # a handle the model made up or took from elsewhere: the objection stays, aimed
+                # at the claim; the report says so
+                self.result.problems.append(f"{claim} {m}: Einwand nannte unbekanntes Gutachten "
+                                            f"{o.pop('against')}; gegen die Aussage erhoben")
             self._try(f"{claim} {m} neuer Einwand", self.as_model, m, "raise_objection",
                       {"target": claim, "round": rnd, **o})
 

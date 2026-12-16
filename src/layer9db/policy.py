@@ -33,7 +33,7 @@ PROPOSAL_OPS = frozenset(
 # Regular procedure steps that may run without a human (ADR-0005 §4): a human-only chain, or a
 # tool identity a human registered with ``automation: true`` acting alone. They only carry out
 # transitions whose conditions the engine checks itself; exceptions stay governance.
-AUTOMATION_OPS = frozenset({"auto_advance", "disclose_round"})
+AUTOMATION_OPS = frozenset({"auto_advance", "disclose_round", "report_review_failure"})
 GOVERNANCE_OPS = frozenset(
     {
         "register_identity", "accept", "reject", "deprecate", "unlink", "resolve_branch",

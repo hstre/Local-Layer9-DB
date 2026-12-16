@@ -30,9 +30,16 @@ SYSTEM = (
 VERDICT_HELP = ("verdict: \"support\" (gilt wie formuliert), \"refute\" (gilt nicht wie "
                 "formuliert; nenne Gegenbeispiel oder Einwand), \"insufficient_evidence\" (aus den "
                 "Angaben nicht entscheidbar), \"undecided\" (du kommst zu keinem Urteil)")
-OBJECTION_HELP = ("Einwand: {\"kind\": eines von " + ", ".join(vocab.OBJECTION_KINDS)
-                  + ", \"severity\": minor|major|critical, \"text\": Begründung}. critical heißt: "
-                  "die Aussage ist damit widerlegt.")
+OBJECTION_HELP = (
+    "Einwand: {\"kind\": eines von " + ", ".join(vocab.OBJECTION_KINDS)
+    + ", \"severity\": minor|major|critical, \"text\": Begründung, \"against\": optional V-n}. "
+    "Die Bedeutung ergibt sich aus kind, nicht aus severity: counterexample = Gegenbeweis gegen "
+    "die Aussage wie formuliert (ein Fall, der alle Annahmen, Quantoren und den "
+    "Geltungsbereich erfüllt und die Aussage verletzt); evidence_gap = nötige Angaben fehlen "
+    "(widerlegt nie); logical_gap / formal_error = Fehler in einer Herleitung, die Aussage wird "
+    "davon getrennt beurteilt; scope = Streit über Geltungsbereich oder Lesart. Mit "
+    "\"against\": \"V-n\" richtet sich ein Einwand gegen die Herleitung eines einzelnen "
+    "Gutachtens statt gegen die Aussage. severity sagt nur, wie stark der Einwand wiegt.")
 
 
 def _template(obj: Any) -> str:
@@ -230,7 +237,10 @@ def _objections(x: Any) -> list[dict[str, str]]:
             continue
         kind = o.get("kind") if o.get("kind") in vocab.OBJECTION_KINDS else "other"
         sev = o.get("severity") if o.get("severity") in vocab.SEVERITIES else "major"
-        out.append({"kind": kind, "severity": sev, "text": _text(o["text"])})
+        item = {"kind": kind, "severity": sev, "text": _text(o["text"])}
+        if isinstance(o.get("against"), str) and re.fullmatch(r"V-\d+", o["against"].strip()):
+            item["against"] = o["against"].strip()
+        out.append(item)
     return out[:6]
 
 
