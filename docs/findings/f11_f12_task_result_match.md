@@ -69,7 +69,7 @@ Fehlt in der Eingabe einer *vorgeschlagenen* Aufgabe ein Schlüssel, wird er nic
 ## Tests
 
 `tests/test_task_result_match.py` enthält 11 Tests, positiv und negativ, jeweils mit Rebuild.
-Die Gesamtsuite: 374 grün, `ruff` sauber.
+Die Gesamtsuite: 378 grün, `ruff` sauber.
 
 ## Offener Nebenbefund (nicht geändert)
 
