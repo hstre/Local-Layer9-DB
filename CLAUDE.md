@@ -128,6 +128,10 @@ MIVP 2.1.
   The journal keeps the past; the queue reads the present (F-15): a relation counts only while
   it is live (`tasks._link_live` / `_node_live`: link not retired, ends and an evidence's source
   neither deprecated nor superseded; objections only while open or sustained).
+  Since generation 9 (F-15b) the same holds for status: a withdrawn (deprecated) source or
+  evidence no longer counts in `query.lit_status` / `support_counts`; the rest is evaluated as it
+  stands; if it carried the status the claim is `needs_rereview` (`rules._withdrawn_basis`),
+  never refuted. Only withdrawals journaled at gen ≥ 9 are recorded (`withdrawals` table).
 - **Honest MIVP.** Hosted chat models get at most `declared` identity; never label it attested.
 
 ## Working rules

@@ -59,17 +59,66 @@ schlugen vor der Korrektur fehl. Gesamt: 391 grün, `ruff` sauber (auch mit der 
 Klassifikationsvorschlag auf einer Kopie: Die Verteilung ist unverändert gegenüber F-14 (keine
 der Kleinflaschen-Daten enthält abgelehnte oder zurückgezogene Beziehungen).
 
-## Offener Befund F-15b · Statusregel (nicht geändert)
+## F-15b · Statusregel (Generation 9, umgesetzt)
 
-Derselbe Grundsatz ist in der **Statusableitung** verletzt. `query.lit_status` und
-`query.support_counts` prüfen den Link, nicht aber den Zustand der Quelle bzw. Belegstelle.
+**Befund:** Derselbe Grundsatz war in der **Statusableitung** verletzt. `query.lit_status` und
+`query.support_counts` prüften den Link, nicht aber den Zustand der Quelle bzw. Belegstelle.
 
 - **Probe:** Ein Claim stützt sich auf ein Paper, das danach zurückgezogen wird (`deprecate`).
-  Er bleibt `supported` / `provisionally_supported`.
-- **Warum nicht direkt geändert:** Das ändert abgeleitete Status (`rules.derive`). Historische
-  Journale müssen byte-gleich nachlaufen (ADR-0007, ADR-0009). Die Änderung braucht deshalb eine
-  Versionsschranke. Am saubersten wäre sie eine Regel nur für Zurückziehungen, die ab einer
-  neuen Generation journalisiert wurden, oder ein Regelsatz-Parameter wie `status_logic`.
-- **Vorschlag:** Ab Generation 9 zählt eine zurückgezogene oder ersetzte Quelle nicht mehr. Ein
-  zuvor gestützter Claim wird `needs_rereview`, nicht automatisch herabgestuft. Das entspricht
-  der Regel für entzogene Prüfgrundlagen in ADR-0009. **Braucht eine Entscheidung.**
+  Er blieb `supported` / `provisionally_supported`.
+
+**Freigabe des Nutzers (mit Präzisierung):**
+1. Zurückgezogene Belege zählen grundsätzlich nicht mehr.
+2. Verbleibende gültige Belege werden neu bewertet.
+3. Entfällt die tragende Prüfgrundlage, erhält der Claim `needs_rereview`.
+4. Der Verlust eines Belegs widerlegt keine Hypothese.
+5. Historische Journale bleiben reproduzierbar.
+
+Betroffen: `query.support_counts`, `query.lit_status`, `rules.derive`.
+
+**Umsetzung:**
+- **Aufzeichnung.** Eine neue Cache-Tabelle `withdrawals` hält jede Zurückziehung eines Knotens
+  (`state → deprecated`) fest, aber nur, wenn sie mit Generation ≥ 9 journalisiert wurde
+  (`engine._set`). Ältere Zurückziehungen werden nicht eingetragen. Deshalb laufen historische
+  Journale unverändert nach (Punkt 5). Der Cache bleibt eine deterministische Funktion des
+  Journals, auch beim Neuaufbau.
+- **Zählung.** `query.withdrawal(conn, handle)` meldet die Zurückziehung eines Knotens, bei einer
+  Belegstelle auch die ihrer Quelle.
+  - `lit_status` überspringt zurückgezogene Ziele, in beide Richtungen. Auch ein
+    zurückgezogenes widersprechendes Paper (`CONTRADICTED_BY`) zählt nicht mehr.
+  - `support_counts` zählt belegende Unterstützung nur bei aktivem Link und nicht
+    zurückgezogenem Ziel (Punkt 1).
+  - Was bleibt, wird nach den bestehenden Regeln bewertet (Punkt 2). Ein Claim mit zwei Papers,
+    von denen eines zurückgezogen wird, bleibt `supported` / `provisionally_supported`.
+- **Tragende Grundlage.** `rules._withdrawn_basis` hängt an `_lost_foundation`, derselben Stelle
+  wie bei entzogenen Prüfgrundlagen nach ADR-0009 (Punkt 3).
+  - *Mit abgeschlossener Runde:* Jeder Beleg aus den belegenden Links oder der Gutachtenbasis
+    der letzten Runde, der *nach* deren Abschluss zurückgezogen wurde, ergibt `needs_rereview`.
+  - *Ohne Runde:* Stützte sich `lit_status = supported` nur auf zurückgezogene Belege, ergibt das
+    `needs_rereview` mit Grund „literature support rested on withdrawn evidence“.
+- **Keine Widerlegung.** Das Ergebnis ist immer nur `needs_rereview`, nie `refuted` und nie
+  `contradicted` (Punkt 4). Ein Urteil wird nicht umgekehrt.
+
+**Grenzen, bewusst so:**
+- Nur `deprecated` gilt als Zurückziehung. Ersetzte oder geänderte Quellen (`superseded`,
+  `source_amendments`) behandelt weiter die bestehende Regel für Quellenänderungen.
+- Eine Zurückziehung *vor* dem Abschluss einer Runde löst keine Neubegutachtung aus. Die Runde
+  hat dann schon auf dem verkleinerten Bestand geurteilt.
+- Wird der Link zu einem zurückgezogenen Paper selbst abgelehnt (`reject`), entfällt der Grund
+  „literature support rested on withdrawn evidence“. Die Ablehnung ist dann der aktuelle Stand.
+- Die Unterstützungshistorie in `conflicts.py` bleibt historisch (wie bei F-15).
+
+**Tests:** `tests/test_withdrawn_evidence.py` (7), jeweils auch nach Neuaufbau:
+- einzige Quelle zurückgezogen;
+- eine von zwei Quellen zurückgezogen;
+- Quelle einer Belegstelle zurückgezogen;
+- validierter Claim verliert seine Grundlage;
+- widersprechende Quelle zurückgezogen;
+- Verlust widerlegt nie;
+- Zurückziehung unter Generation 8 ändert nichts.
+
+**Prüfungen:**
+- Gesamtsuite grün (398), einschließlich Replay der historischen Journale;
+- `data/` (210 Operationen) unverändert, Status nach Neuaufbau gleich;
+- Trockenlauf des Klassifikationsvorschlags ergibt denselben Arbeitsvorrat wie unter
+  Generation 8.

@@ -34,10 +34,11 @@ from .journal import Journal, JournalError, seal_record
 # Engine generation stamped on every new journal record. Validation behaviour that would refuse
 # or reshape operations differently is gated on it, so records written by an older engine replay
 # to exactly the state they produced (records without ``gen`` are generation 2 = ADR-0002).
-ENGINE_GENERATION = 8   # 5: ADR-0009 (methods with check kind, recorded checks)
+ENGINE_GENERATION = 9   # 5: ADR-0009 (methods with check kind, recorded checks)
                         # 6: ADR-0010 (classifications, method examination, method fields)
                         # 7: F-11/F-12 (a task result must match method, check, question)
                         # 8: F-14, review-round and source-check tasks (an offer is not taken)
+                        # 9: F-15b, withdrawn sources and evidence no longer count as support
 
 
 class OpError(Exception):
@@ -435,6 +436,10 @@ class Layer9:
             "VALUES (?,?,?,?,?,?)",
             (handle, fld, old_v, new, ctx.seq, reason),
         )
+        if table == "nodes" and fld == "state" and new == "deprecated" and ctx.gen >= 9:
+            # F-15b: from generation 9 a withdrawn node stops counting as support
+            self.conn.execute("INSERT OR IGNORE INTO withdrawals (handle, seq, gen) VALUES "
+                              "(?,?,?)", (handle, ctx.seq, ctx.gen))
         ctx.touched.add(handle)
 
     # ── derived status (ADR-0001 §5) ─────────────────────────────────────────────────────────

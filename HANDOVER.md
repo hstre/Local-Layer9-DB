@@ -29,7 +29,7 @@ Zuletzt aktualisiert: 2026-12-17.
     gegengeprüft hat.
 
 - **ADR-0010 umgesetzt** (Auftrag „Vom Forschungsarchiv zum selbstständig arbeitenden
-  Prüfverfahren“). Engine-Generation 6, seit F-11/F-12 Generation 7, seit F-14 Generation 8.
+  Prüfverfahren“). Engine-Generation 6, seit F-11/F-12 Generation 7, seit F-14 Generation 8, seit F-15b Generation 9.
   - Commits: `99c7d80` (Schritte 1–3), `e112f7c` (Inventar, Pilotwege), danach Pilotvorschlag,
     Bestandsaufnahme, `WORK_QUEUE.md` (siehe `git log`).
   - Was umgesetzt ist:
@@ -39,7 +39,7 @@ Zuletzt aktualisiert: 2026-12-17.
     - Methodenbewährung (`examine_method`), keine Selbstbestätigung;
     - der Planer setzt keine Jury, wo ein deterministischer Weg besteht;
     - `WORK_QUEUE.md` mit Workflow `work-queue.yml`.
-  - Tests: 365 grün, `ruff` sauber, `data/` verifiziert (187 Operationen, unverändert).
+  - Tests: 398 grün (Stand Generation 9), `ruff` sauber, `data/` verifiziert (210 Operationen).
   - **Kleinflasche:**
     - Methodeninventar: `research/kleinflasche/methods.json`, lesbar in
       `docs/findings/kleinflasche_methoden.md`.
@@ -94,9 +94,10 @@ Zuletzt aktualisiert: 2026-12-17.
    - F-13 behoben;
    - F-11 und F-12 behoben (Generation 7), von ChatGPT bestätigt.
    - F-14 und die Aufgaben für Routen ohne Methode behoben (Generation 8), von ChatGPT bestätigt.
-   - F-15 behoben (nur Sicht, keine neue Generation). **Gegenreview offen.** Danach will
-     ChatGPT den Klassifikationsvorschlag zur Freigabe empfehlen.
-   - F-15b (Statusregel) offen, Entscheidung des Nutzers nötig.
+   - F-15 behoben (nur Sicht, keine neue Generation), von ChatGPT bestätigt.
+   - F-15b (Statusregel) behoben, Generation 9, vom Nutzer mit Präzisierung freigegeben.
+     Danach will ChatGPT den Klassifikationsvorschlag zur Freigabe empfehlen. Der Trockenlauf
+     unter Generation 9 ergibt denselben Arbeitsvorrat wie unter Generation 8.
    - Bis dahin keine Änderung an `data/` (Nutzer).
 
    Ursprünglich offene Prüfpunkte:
@@ -137,7 +138,7 @@ Zuletzt aktualisiert: 2026-12-17.
 | F-14: erledigte Aufgabe verdeckte fortbestehenden Bedarf (offene Frage nach vorgeschlagenem Link; ebenso Geltungsbereich/Annahmen); STALE_CHECK schloss nur durch Erledigung | Bedarf nur durch Zustand beendet, Neuableitung mit `prior_results`; 7 Tests | gelöst |
 | CI rot auf `713f052`: CI installiert ein neueres `ruff` (0.17.x) als die lokale Umgebung (0.16.9), neue SIM102-Meldung | behoben in `61d674f`; vor dem Push auch mit aktuellem `ruff` prüfen | gelöst |
 | F-15: abgelehnte Belege, zurückgezogene Quellen/Einwände/Antworten zählten im Arbeitsvorrat weiter | `tasks._link_live`/`_node_live`, 6 Tests | gelöst (`docs/findings/f15_current_relations.md`) |
-| F-15b: Statusregel zählt Unterstützung durch zurückgezogene Quelle weiter (`lit_status`, `support_counts`) | Probe bestätigt; gen-geschützter Vorschlag | offen, braucht Entscheidung |
+| F-15b: Statusregel zählt Unterstützung durch zurückgezogene Quelle weiter (`lit_status`, `support_counts`) | `withdrawals`-Tabelle, `query.withdrawal`, `rules._withdrawn_basis`, Generation 9, 7 Tests | gelöst (`docs/findings/f15_current_relations.md`) |
 | Zu strenger Parser (DESi-Lehre) | Rohantworten, `reparse.py`, Formfehler ≠ Urteil | übernommen (v4) |
 
 ## 5. Relevante frühere Arbeiten
@@ -174,7 +175,10 @@ Zuletzt aktualisiert: 2026-12-17.
 
 ## 7. Nächster konkreter Schritt
 
-ADR-0010 ist umgesetzt und gepusht. Für Kleinflasche liegen nur Vorschläge vor. **Warten auf:**
+ADR-0010 ist umgesetzt und gepusht, mit den Korrekturen F-11 bis F-15b (Generation 9).
+Für Kleinflasche ist der Pilot angewandt. Der Klassifikationsvorschlag
+(`research/kleinflasche/classification_proposal.json`, 49 Operationen) ist **nicht**
+angewandt. **Warten auf:**
 
 - das Gegenreview von ADR-0010 durch ChatGPT (offene Aufgabe 8);
 - die Freigabe der Vorschläge durch den Nutzer (offene Aufgabe 9).

@@ -25,16 +25,35 @@ def _is_literature(conn: sqlite3.Connection, node: sqlite3.Row) -> bool:
     return data.get("kind") not in vocab.NON_LITERATURE_KINDS
 
 
-def lit_status(conn: sqlite3.Connection, claim: str) -> str:
+def withdrawal(conn: sqlite3.Connection, handle: str | None) -> sqlite3.Row | None:
+    """F-15b (generation 9): the withdrawal of a source or evidence — of the node itself, or for
+    evidence of its source — journaled by generation >= 9; None if it still counts. Earlier
+    withdrawals are not recorded, so historical journals derive as before."""
+    if not handle:
+        return None
+    row = conn.execute("SELECT handle, seq FROM withdrawals WHERE handle=?", (handle,)).fetchone()
+    if row is not None:
+        return row
+    n = _row(conn, handle)
+    if n is not None and n["type"] == "evidence":
+        return withdrawal(conn, json.loads(n["data_json"] or "{}").get("source"))
+    return None
+
+
+def lit_status(conn: sqlite3.Connection, claim: str, *, count_withdrawn: bool = False) -> str:
     """none | mentioned | supported | contested | contradicted (rule-derived, Architecture §8).
 
-    Only active links to literature count; own chats and notes never do.
+    Only active links to literature count; own chats and notes never do. From generation 9 a
+    withdrawn source or evidence does not count (``count_withdrawn`` only to see what a status
+    rested on before, rules._lost_foundation).
     """
     support = mention = contra = False
     for r in access.visible_links(conn, conn.execute(
         "SELECT * FROM links l WHERE l.src=? AND l.state='active'", (claim,)
     ).fetchall()):
         if r["rel"] not in vocab.EVIDENTIAL_RELATIONS | {"MENTIONED_IN", "CONTRADICTED_BY"}:
+            continue
+        if not count_withdrawn and withdrawal(conn, r["dst"]) is not None:
             continue
         node = _row(conn, r["dst"])
         if node is None or not _is_literature(conn, node):
@@ -58,15 +77,17 @@ def lit_status(conn: sqlite3.Connection, claim: str) -> str:
 
 def support_counts(conn: sqlite3.Connection, claim: str) -> tuple[int, int]:
     """(evidential, social) support (paper §10.12). Evidential support counts only while its
-    evidence link is active."""
+    evidence link is active and, from generation 9, its source or evidence is not withdrawn."""
     evid = social = 0
     for r in conn.execute("SELECT evidential, link, seq FROM support_events WHERE claim=?",
                           (claim,)):
         if access.claim_embargoed(conn, claim, r["seq"]):
             continue  # recorded after the freeze of a blind round (ADR-0003 §2)
         if r["evidential"]:
-            st = conn.execute("SELECT state FROM links WHERE handle=?", (r["link"],)).fetchone()
-            if st and st["state"] == "active":
+            st = conn.execute("SELECT state, dst FROM links WHERE handle=?",
+                              (r["link"],)).fetchone()
+            # F-15b: a withdrawn source or evidence no longer counts (generation 9)
+            if st and st["state"] == "active" and withdrawal(conn, st["dst"]) is None:
                 evid += 1
         else:
             social += 1

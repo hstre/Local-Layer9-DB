@@ -328,6 +328,14 @@ weil die Zuordnung meist nur erschlossen ist. Sie zu verknüpfen wäre ein eigen
 - **Grundsatz:** Der Arbeitsvorrat liest nur gegenwärtig gültige Beziehungen
   (`tasks._link_live`, `_node_live`). Abgelehnte Links, zurückgezogene Quellen, Belegstellen und
   Claims sowie zurückgezogene oder verworfene Einwände zählen nicht mehr.
-- **Offen F-15b:** Dieselbe Lücke in der Statusregel (`lit_status`, `support_counts`). Sie ist
-  nicht geändert, weil das eine Statusregel mit Versionsschranke ist.
+- **F-15b (Generation 9, vom Nutzer freigegeben):** Dieselbe Lücke in der Statusregel ist
+  behoben.
+  - Ab Generation 9 zählen zurückgezogene Quellen und Belegstellen nicht mehr
+    (`query.lit_status`, `support_counts`).
+  - Verbleibende gültige Belege werden nach den bestehenden Regeln bewertet.
+  - Entfällt die tragende Grundlage, erhält der Claim `needs_rereview` (`rules._withdrawn_basis`
+    in `_lost_foundation`).
+  - Der Verlust eines Belegs widerlegt nie.
+  - Zurückziehungen aus älteren Generationen werden nicht erfasst, historische Journale laufen
+    unverändert nach.
 - **Details:** `docs/findings/f15_current_relations.md`.

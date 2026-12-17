@@ -992,6 +992,34 @@ def _lost_foundation(conn: sqlite3.Connection, claim: str, links: list[sqlite3.R
                 (s, last["closed_seq"]),
             ):
                 out.append(f"source {s} received a {a['kind']} after {last['handle']} closed")
+    out += _withdrawn_basis(conn, claim, links, last)
+    return out
+
+
+def _withdrawn_basis(conn: sqlite3.Connection, claim: str, links: list[sqlite3.Row],
+                     last: sqlite3.Row | None) -> list[str]:
+    """F-15b (generation 9). A withdrawn source or evidence no longer counts; the remaining
+    valid evidence is evaluated as it stands. If the withdrawn item carried the claim's status
+    — it was in the basis of the last review round and withdrawn after the round closed, or,
+    without a round, the literature support rested on it — the claim needs re-review. The loss
+    of evidence never refutes and never reverses a verdict by itself (cf. ADR-0009 rule 6)."""
+    from .query import lit_status, withdrawal
+
+    out: list[str] = []
+    items: set[str] = {lk["dst"] for lk in links if lk["rel"] in vocab.EVIDENTIAL_RELATIONS}
+    if last is not None:
+        for r in conn.execute("SELECT handle FROM reviews WHERE round=?", (last["handle"],)):
+            items |= set(_basis(conn, r["handle"]))
+        for h in sorted(items):
+            w = withdrawal(conn, h)
+            if w is not None and last["closed_seq"] is not None and w["seq"] > last["closed_seq"]:
+                out.append(f"evidence {h} withdrawn ({w['handle']}) after {last['handle']} "
+                           "closed: the basis of the review changed")
+        return out
+    if (lit_status(conn, claim, count_withdrawn=True) == "supported"
+            and lit_status(conn, claim) != "supported"):
+        gone = sorted(h for h in items if withdrawal(conn, h) is not None)
+        out.append("literature support rested on withdrawn evidence: " + ", ".join(gone))
     return out
 
 

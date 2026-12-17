@@ -380,6 +380,16 @@ CREATE TABLE checks (
 CREATE INDEX ix_checks_claim ON checks (claim);
 CREATE INDEX ix_checks_method ON checks (method);
 
+-- Generation 9 (F-15b): withdrawals of nodes journaled by generation >= 9. A withdrawn source or
+-- evidence no longer counts as support (query.lit_status, support_counts); a claim whose basis
+-- it was is marked needs_rereview (rules._lost_foundation). Earlier withdrawals are not listed,
+-- so historical journals replay unchanged.
+CREATE TABLE withdrawals (
+    handle TEXT PRIMARY KEY,
+    seq    INTEGER NOT NULL,
+    gen    INTEGER NOT NULL
+);
+
 -- ADR-0010 E1: checkability classifications. Planning metadata without epistemic effect: which
 -- check routes suit a claim, with reasons and reach. The latest one per author counts.
 CREATE TABLE classifications (
