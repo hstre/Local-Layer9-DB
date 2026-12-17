@@ -154,6 +154,17 @@ Zuletzt aktualisiert: 2026-12-17.
       - Antworten dritter Modelle.
     - **Engpass:** zwei unabhängige Herleitungen durch bisher unbeteiligte Modelle.
 
+15. **Tätigkeitsnachweis und Dashboard** (Auftrag „Tätigkeitsnachweis, Overclaiming-Kontrolle
+    und Live-Dashboard“), Entwurf `docs/ADR-0012-activity-evidence.md`.
+    - **Erledigt:** Bestandsaufnahme (ADR-0012 §0) und Entscheidungsentwurf.
+    - **In Arbeit:** Tätigkeitsjournal mit 14 Abnahmetests, danach Dashboard mit synthetischen
+      Daten.
+    - **Gesperrt bis Freigabe:**
+      - produktive Daten;
+      - Speicherort der Tätigkeitsdaten;
+      - GitHub Pages;
+      - Anwendung auf die Kleinflasche.
+
 ## 4. Bekannte Fehler und bisherige Lösungsversuche
 
 | Problem | Versuch / Lösung | Stand |
