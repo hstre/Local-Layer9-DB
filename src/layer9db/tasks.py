@@ -413,11 +413,16 @@ def research_tasks(conn: sqlite3.Connection, frozen: dict[str, int] | None = Non
         holding = [k for k in primary if k["result"] == "holds"
                    and not states.get(k["handle"], {}).get("suspended")]
         lines = {rules.method_lineage(conn, k["method"])[0] for k in holding}
-        if holding and len(lines) == 1:
+        authors = {k["author"] for k in holding}
+        if holding and (len(lines) == 1 or len(authors) == 1):
+            # two implementations of one method, or two methods by one identity, are not
+            # independent derivations (ADR-0010 §4)
             add("INDEPENDENT_DERIVATION",
-                f"Check {h} by a method outside the lineage of {sorted(lines)[0]}",
+                f"Check {h} independently of {', '.join(sorted(lines))}",
                 {"avoid_lineage": sorted(lines)},
-                why="all holding checks come from one method lineage", excluded=excl)
+                why=("all holding checks come from one method lineage" if len(lines) == 1
+                     else "all holding checks come from one identity"),
+                excluded=sorted(set(excl) | (authors if len(authors) == 1 else set())))
         if holding and [k for k in primary if k["result"] == "witness_against"]:
             add("CHECK_CONFLICT", f"Resolve contradicting check results on {h}",
                 {"checks": [k["handle"] for k in primary

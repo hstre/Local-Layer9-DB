@@ -1,0 +1,45 @@
+{
+  "about": "Inputs of the pilot checks for C-48 to C-51 (Part IV §5 as extracted in Layer 9, assumption A-9). The expected values in the claims are what is checked; they are not inputs.",
+  "transverse_dimension": 9,
+  "elements": {
+    "single_reflection": {
+      "eigenvalues": [
+        -1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "non_axis_vector": "(1,2,2,0,...)/3"
+    },
+    "half_turn": {
+      "eigenvalues": [
+        -1,
+        -1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "plane": "(1,2,2,0,...)/3, (2,1,-2,0,...)/3"
+    }
+  },
+  "field_content": {
+    "graviton": "Sym^2_0 V (44)",
+    "three_form": "Lambda^3 V (84), intrinsic parity +-1",
+    "gravitino": "gamma-traceless V (x) S (128)",
+    "supercharges": "Majorana 32 of Spin(10,1)"
+  },
+  "conventions": {
+    "pin_lift_of_reflection": "+-n.Gamma, squares to +1",
+    "internal_momentum": 0,
+    "translations": "periodic (C-51)"
+  }
+}

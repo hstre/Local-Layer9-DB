@@ -148,7 +148,7 @@ Eingabe) und verschwindet, sobald der Grund erledigt ist. Ist sie schon übernom
 | vorhandene, ungeprüfte Methode | `METHOD_EXAMINATION` | Methode mit Prüfart, `TESTS` auf einen Claim, Status `unexamined`; Autor ausgeschlossen | `examine_method` |
 | Methode da, noch keine Prüfung | `RUN_CHECK` | `TESTS`-Methode, die nicht ausgesetzt ist, ohne Prüfung damit | `record_check` |
 | ausstehende Reproduktion | `CHECK_REPRODUCTION` | Prüfung `documented`, ohne gültige Reproduktion; Prüfungs- und Claim-Autoren ausgeschlossen | `record_check` |
-| fehlende unabhängige Herleitung | `INDEPENDENT_DERIVATION` | alle tragenden Prüfungen aus einer Methodenkette | `record_check`, `create`, `link` |
+| fehlende unabhängige Herleitung | `INDEPENDENT_DERIVATION` | alle tragenden Prüfungen aus einer Methodenkette oder von einer Identität | `record_check`, `create`, `link` |
 | widersprüchliche Ergebnisse | `CHECK_CONFLICT` | `holds` und `witness_against` am selben Claim | `raise_objection`, `check_witness`, `annotate` |
 | geänderte Voraussetzungen | `REASSESSMENT` (vorhanden) | `needs_rereview`, auch durch zurückgezogene oder ersetzte Annahmen | wie bisher |
 | veraltete Prüfung | `STALE_CHECK` | die Methode der Prüfung wurde zurückgezogen oder hat eine neuere Fassung | `record_check` |

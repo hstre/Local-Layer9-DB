@@ -273,7 +273,12 @@ def test_completed_tasks_close_and_the_pipeline_moves_on(w, tools):
     assert "INDEPENDENT_DERIVATION" in _types(w, c)
     m2 = _method(w, "enumeration", artifact="enum.py", actor=b)
     w.op("link", {"src": m2, "rel": "TESTS", "dst": c})
-    _check(w, b, c, m2, formalization="tr(R | V) = 28", domain="all 9 basis vectors")
+    _check(w, a, c, m2, formalization="tr(R | V) = 28", domain="all 9 basis vectors")
+    # a second method by the same identity is no independent derivation either
+    (ind,) = _queue(w, c, "INDEPENDENT_DERIVATION")
+    assert "one identity" in ind["reason"] and a in ind["excluded_reviewers"]
+    _check(w, b, c, m2, formalization="tr(R | V) = 28", domain="all 9 basis vectors",
+           inp="in-3")
     assert "INDEPENDENT_DERIVATION" not in _types(w, c)
 
 

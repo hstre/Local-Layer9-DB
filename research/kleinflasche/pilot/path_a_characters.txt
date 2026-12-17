@@ -1,0 +1,6 @@
+C-48 single reflection, odd three-form: traces (44, 84, 128) = (28, -28, 0); det = -1
+C-50 single reflection, ordinary three-form: traces (44, 84, 128) = (28, 28, 0); det = -1
+C-49 plane rotation by pi: traces (44, 84, 128) = (16, 0, 0); det = 1
+C-51 surviving polarizations: bosons 64 = 36 + 28, fermions 64; supercharges 16 of 32
+control: half-turn lift squares to -1 (no invariant spinor count for C-49)
+All path A assertions passed.
