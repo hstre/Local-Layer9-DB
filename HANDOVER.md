@@ -142,6 +142,18 @@ Zuletzt aktualisiert: 2026-12-17.
       Prüfungen neu aufgezeichnet werden, von ihren Autoren oder von anderen.
     - **Klassifikation von C-53/C-54** durch eine Identität, die nicht Autor ist.
 
+14. **Validierung C-48 begonnen** (`research/kleinflasche/validation/C-48/`).
+    - **Erledigt:** Arbeitspaket mit Prompts für Extraktion, Formalisierung, blinde Herleitung
+      und Methodenprüfung. Workflow `kleinflasche-reproduce` (nur manuell, legt einen Vorschlag
+      ab), Werkzeug `tools/reproduction_proposal.py`.
+    - **Lokaler Lauf:** U-1, U-2 und U-9 sind byte-gleich. Das zählt nicht als Reproduktion, weil
+      Claude Autor ist.
+    - **Offen, Freigabe nötig:**
+      - CI-Reproduktion anwenden;
+      - Annahme von C-48 und A-9 durch den Menschen;
+      - Antworten dritter Modelle.
+    - **Engpass:** zwei unabhängige Herleitungen durch bisher unbeteiligte Modelle.
+
 ## 4. Bekannte Fehler und bisherige Lösungsversuche
 
 | Problem | Versuch / Lösung | Stand |

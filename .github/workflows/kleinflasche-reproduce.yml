@@ -1,0 +1,48 @@
+name: kleinflasche-reproduce
+
+# Re-runs the scripts of recorded checks on a fresh GitHub runner and commits a reproduction
+# PROPOSAL (tools/reproduction_proposal.py). Manual start only. No model call, no secret, no
+# paid service. Nothing is written to data/: the proposal is applied only after the project
+# lead's approval (tools/apply_proposal.py ... --write). A reproduction shows reproducibility,
+# never a derivation or mathematical correctness (ADR-0009 rule 2).
+on:
+  workflow_dispatch:
+    inputs:
+      claims:
+        description: "Claims whose checks are re-run (space separated)"
+        required: true
+        default: "C-48"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: kleinflasche-reproduce-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  reproduce:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install
+        run: python -m pip install -e .
+      - name: Re-run and write the proposal
+        env:
+          CLAIMS: ${{ inputs.claims }}
+        run: |
+          out="research/kleinflasche/validation/reproduction/run-${GITHUB_RUN_ID}"
+          # shellcheck disable=SC2086
+          python tools/reproduction_proposal.py data $CLAIMS --out "$out"
+          python tools/apply_proposal.py data "$out/proposal.json" > "$out/dry_run.txt" 2>&1
+          cat "$out/dry_run.txt"
+      - name: Commit the proposal
+        run: |
+          git config user.name "l9-reproduce"
+          git config user.email "l9-reproduce@users.noreply.github.com"
+          git add research/kleinflasche/validation/reproduction
+          git commit -m "Reproduction proposal from run ${GITHUB_RUN_ID} (not applied)"
+          for i in 1 2 3; do git pull --rebase && git push && break; sleep 5; done
