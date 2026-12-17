@@ -322,3 +322,12 @@ weil die Zuordnung meist nur erschlossen ist. Sie zu verknüpfen wäre ein eigen
     deterministischen Weg hat es niedrigere Priorität. Es löst keinen Modellaufruf aus.
   - SOURCE_CHECK schließt durch unabhängige belegende Unterstützung oder einen Einwand.
 - **Details:** `docs/findings/f14_persistent_needs.md`.
+
+### 5.8 Korrektur F-15 (gegenwärtig gültige Beziehungen)
+
+- **Grundsatz:** Der Arbeitsvorrat liest nur gegenwärtig gültige Beziehungen
+  (`tasks._link_live`, `_node_live`). Abgelehnte Links, zurückgezogene Quellen, Belegstellen und
+  Claims sowie zurückgezogene oder verworfene Einwände zählen nicht mehr.
+- **Offen F-15b:** Dieselbe Lücke in der Statusregel (`lit_status`, `support_counts`). Sie ist
+  nicht geändert, weil das eine Statusregel mit Versionsschranke ist.
+- **Details:** `docs/findings/f15_current_relations.md`.

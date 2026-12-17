@@ -125,6 +125,9 @@ MIVP 2.1.
   a persisting need is derived again with `prior_results` (`tasks._persisting`; exception
   REASSESSMENT). Judgement routes yield REVIEW_ROUND, an offer to the administrator that
   cannot be taken as a task and never triggers a model call; `source_check` yields SOURCE_CHECK.
+  The journal keeps the past; the queue reads the present (F-15): a relation counts only while
+  it is live (`tasks._link_live` / `_node_live`: link not retired, ends and an evidence's source
+  neither deprecated nor superseded; objections only while open or sustained).
 - **Honest MIVP.** Hosted chat models get at most `declared` identity; never label it attested.
 
 ## Working rules

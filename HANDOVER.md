@@ -93,8 +93,10 @@ Zuletzt aktualisiert: 2026-12-17.
    - Pilot bestätigt (Hashes der Ausgaben gleich), Freigabe empfohlen;
    - F-13 behoben;
    - F-11 und F-12 behoben (Generation 7), von ChatGPT bestätigt.
-   - F-14 und die Aufgaben für Routen ohne Methode behoben (Generation 8). **Gegenreview
-     offen.** Danach will ChatGPT den Klassifikationsvorschlag zur Freigabe empfehlen.
+   - F-14 und die Aufgaben für Routen ohne Methode behoben (Generation 8), von ChatGPT bestätigt.
+   - F-15 behoben (nur Sicht, keine neue Generation). **Gegenreview offen.** Danach will
+     ChatGPT den Klassifikationsvorschlag zur Freigabe empfehlen.
+   - F-15b (Statusregel) offen, Entscheidung des Nutzers nötig.
    - Bis dahin keine Änderung an `data/` (Nutzer).
 
    Ursprünglich offene Prüfpunkte:
@@ -134,6 +136,8 @@ Zuletzt aktualisiert: 2026-12-17.
 | Routen ohne Methode (Begutachtung, Quellenprüfung) erzeugten keine Aufgabe; C-10 hatte keine Prüfaufgabe (bestätigt von ChatGPT) | REVIEW_ROUND (Angebot, nicht übernehmbar, kein Modellaufruf) und SOURCE_CHECK, Generation 8 | gelöst (`docs/findings/f14_persistent_needs.md`) |
 | F-14: erledigte Aufgabe verdeckte fortbestehenden Bedarf (offene Frage nach vorgeschlagenem Link; ebenso Geltungsbereich/Annahmen); STALE_CHECK schloss nur durch Erledigung | Bedarf nur durch Zustand beendet, Neuableitung mit `prior_results`; 7 Tests | gelöst |
 | CI rot auf `713f052`: CI installiert ein neueres `ruff` (0.17.x) als die lokale Umgebung (0.16.9), neue SIM102-Meldung | behoben in `61d674f`; vor dem Push auch mit aktuellem `ruff` prüfen | gelöst |
+| F-15: abgelehnte Belege, zurückgezogene Quellen/Einwände/Antworten zählten im Arbeitsvorrat weiter | `tasks._link_live`/`_node_live`, 6 Tests | gelöst (`docs/findings/f15_current_relations.md`) |
+| F-15b: Statusregel zählt Unterstützung durch zurückgezogene Quelle weiter (`lit_status`, `support_counts`) | Probe bestätigt; gen-geschützter Vorschlag | offen, braucht Entscheidung |
 | Zu strenger Parser (DESi-Lehre) | Rohantworten, `reparse.py`, Formfehler ≠ Urteil | übernommen (v4) |
 
 ## 5. Relevante frühere Arbeiten

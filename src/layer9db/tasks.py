@@ -371,6 +371,26 @@ def derived_tasks(conn: sqlite3.Connection) -> list[dict[str, Any]]:
 # ── ADR-0010: tasks derived from the research inventory ─────────────────────────────────────
 
 _LIVE = ("active", "proposed")
+_DEAD = ("deprecated", "superseded")
+
+
+def _node_live(conn: sqlite3.Connection, handle: str | None) -> bool:
+    """F-15: a node counts only while it is neither deprecated nor superseded; an evidence node
+    also only while its source is (a withdrawn or amended source no longer carries it)."""
+    row = conn.execute("SELECT type, state, data_json FROM nodes WHERE handle=?",
+                       (handle,)).fetchone() if handle else None
+    if row is None or row["state"] in _DEAD:
+        return False
+    if row["type"] == "evidence":
+        return _node_live(conn, json.loads(row["data_json"] or "{}").get("source"))
+    return True
+
+
+def _link_live(conn: sqlite3.Connection, link: sqlite3.Row | dict[str, Any] | None) -> bool:
+    """F-15: the journal keeps the past, the queue reads the present — a link counts only while
+    it is not retired (rejected or unlinked) and both its ends are live."""
+    return (link is not None and link["state"] != "retired"
+            and _node_live(conn, link["src"]) and _node_live(conn, link["dst"]))
 
 
 def _excl(conn: sqlite3.Connection, claim: str) -> list[str]:
@@ -436,7 +456,7 @@ def research_tasks(conn: sqlite3.Connection, frozen: dict[str, int] | None = Non
                    "scope reported unclear by " + ", ".join(cls["scope_unclear"] + scope_obj))
             add("SCOPE_CLARIFICATION", f"Clarify the scope of {h}",
                 {"reported_by": cls["scope_unclear"] + scope_obj}, why=why, priority=2)
-        ev = [lk for lk in links if lk["rel"] == "HAS_EVIDENCE"]
+        ev = [lk for lk in links if lk["rel"] == "HAS_EVIDENCE" and _link_live(conn, lk)]
         if not ev:
             add("EVIDENCE_LOCATION", f"Locate the passage that states {h}",
                 why="no HAS_EVIDENCE link")
@@ -575,16 +595,16 @@ def research_tasks(conn: sqlite3.Connection, frozen: dict[str, int] | None = Non
         "SELECT handle, text FROM nodes WHERE type='question' AND state IN "
         f"({','.join('?' * len(_LIVE))}) ORDER BY created_seq", _LIVE
     ):
-        if conn.execute("SELECT 1 FROM links WHERE dst=? AND rel='ANSWERS' AND state='active'",
-                        (q["handle"],)).fetchone():
+        answers = conn.execute("SELECT * FROM links WHERE dst=? AND rel='ANSWERS' AND "
+                               "state!='retired' ORDER BY created_seq", (q["handle"],)).fetchall()
+        if any(a["state"] == "active" and _link_live(conn, a) for a in answers):
             continue
         attempts = [{"attempt": a["handle"], "text": a["text"]} for a in conn.execute(
             "SELECT handle, text FROM nodes WHERE type='attempt' AND "
             "json_extract(data_json, '$.target')=? ORDER BY created_seq", (q["handle"],))]
         pack = {"question": q["handle"], "text": q["text"], "failed_attempts": attempts}
-        pending = [lk["handle"] for lk in access.visible_links(conn, conn.execute(
-            "SELECT * FROM links WHERE dst=? AND rel='ANSWERS' AND state NOT IN "
-            "('active', 'retired') ORDER BY created_seq", (q["handle"],)))]
+        pending = [lk["handle"] for lk in access.visible_links(conn, [
+            a for a in answers if a["state"] != "active" and _link_live(conn, a)])]
         if pending:
             pack["pending_answers"] = pending   # F-14: proposed, not yet accepted
         out.append(_derived(
@@ -640,15 +660,21 @@ def _round_for(conn: sqlite3.Connection, claim: str, version: str) -> bool:
 def _source_checked(conn: sqlite3.Connection, claim: str, authors: list[str]) -> bool:
     """Someone other than the claim's authors gave evidential support, or objected that the
     evidence does not carry the claim."""
-    for r in conn.execute("SELECT actor, via_json FROM support_events WHERE claim=? AND "
+    for r in conn.execute("SELECT actor, via_json, link FROM support_events WHERE claim=? AND "
                           "evidential=1", (claim,)):
         via = json.loads(r["via_json"] or "[]")
-        if (via[-1] if via else r["actor"]) not in authors:
+        if (via[-1] if via else r["actor"]) in authors:
+            continue
+        # F-15: support counts only while its evidence link and the evidence behind it hold
+        if _link_live(conn, conn.execute("SELECT * FROM links WHERE handle=?",
+                                         (r["link"],)).fetchone()):
             return True
     from . import rules
 
+    # only an objection still in force: not withdrawn, not dismissed, not answered
     return any(o["kind"] in ("evidence_gap", "extraction") and o["raised_by"] not in authors
-               and not o["against"] for o in rules._objections(conn, claim))
+               and not o["against"] and o["state"] in ("open", "sustained")
+               for o in rules._objections(conn, claim))
 
 
 # ── state ───────────────────────────────────────────────────────────────────────────────────
