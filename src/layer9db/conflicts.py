@@ -85,3 +85,67 @@ def node_author(conn: sqlite3.Connection, handle: str) -> str | None:
         return None
     who = _last(r["actor"], r["via_json"])
     return who if who and who != "-" else None
+
+
+# ── principals (ADR-0011 E1, generation 10) ─────────────────────────────────────────────────
+
+def principal(conn: sqlite3.Connection, identity: str | None) -> str | None:
+    """Identities with the same fingerprint (``cih``) are one principal: the same model under
+    another handle is not independent of itself. The canonical member is the earliest
+    registered. An identity without fingerprint is its own principal. The model family is
+    documented, never grounds for exclusion by itself (decision of the project lead)."""
+    if identity is None:
+        return None
+    row = conn.execute("SELECT cih FROM identities WHERE handle=?", (identity,)).fetchone()
+    if row is None or not row["cih"]:
+        return identity
+    first = conn.execute("SELECT handle FROM identities WHERE cih=? ORDER BY created_seq, handle "
+                         "LIMIT 1", (row["cih"],)).fetchone()
+    return first[0] if first else identity
+
+
+def principal_members(conn: sqlite3.Connection, identity: str) -> set[str]:
+    """Every identity of the principal of ``identity`` (itself included)."""
+    row = conn.execute("SELECT cih FROM identities WHERE handle=?", (identity,)).fetchone()
+    if row is None or not row["cih"]:
+        return {identity}
+    return {r[0] for r in conn.execute("SELECT handle FROM identities WHERE cih=?",
+                                       (row["cih"],))} | {identity}
+
+
+def same_principal(conn: sqlite3.Connection, a: str | None, b: str | None) -> bool:
+    if a is None or b is None:
+        return False
+    return a == b or principal(conn, a) == principal(conn, b)
+
+
+def claim_author_principals(conn: sqlite3.Connection, claim: str) -> set[str]:
+    return {p for a in claim_authors(conn, claim) if (p := principal(conn, a)) is not None}
+
+
+def check_involvement(conn: sqlite3.Connection, claim: str, before_seq: int
+                      ) -> dict[str, list[str]]:
+    """ADR-0011 E2: work on a claim's checks before ``before_seq``, by identity: recorded checks
+    and reproductions, methods linked to the claim, examinations of its checks, extraction
+    checks. Together with :func:`prior_involvement` this makes a later reviewer contaminated and
+    a later check non-independent (generation 10)."""
+    reasons: dict[str, set[str]] = {}
+
+    def add(who: str | None, why: str) -> None:
+        if who and who != "-":
+            reasons.setdefault(who, set()).add(why)
+
+    for c in conn.execute("SELECT handle, author FROM checks WHERE claim=? AND seq<?",
+                          (claim, before_seq)):
+        add(c["author"], f"recorded check {c['handle']}")
+    for m in conn.execute("SELECT DISTINCT l.src FROM links l WHERE l.dst=? AND l.rel='TESTS' "
+                          "AND l.created_seq<?", (claim, before_seq)):
+        mseq = conn.execute("SELECT created_seq FROM nodes WHERE handle=?",
+                            (m[0],)).fetchone()
+        if mseq is not None and mseq[0] < before_seq:
+            add(node_author(conn, m[0]), f"authored method {m[0]}")
+    for a in conn.execute("SELECT actor, kind, subject FROM assurance_events WHERE claim=? AND "
+                          "seq<? AND kind IN ('formalization_check', 'witness_check', "
+                          "'extraction_check')", (claim, before_seq)):
+        add(a["actor"], f"{a['kind']} of {a['subject']}")
+    return {k: sorted(v) for k, v in sorted(reasons.items())}

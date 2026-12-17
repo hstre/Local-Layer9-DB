@@ -43,6 +43,8 @@ DEFAULT_PARAMS: dict[str, Any] = {
 OPTIONAL_PARAMS: dict[str, Any] = {
     "status_logic": 1,   # 1: ADR-0001/0002 precedence; 2: ADR-0007 (meaning by objection kind)
                          # 3: as 2, and FORMALLY_VERIFIED counts as one derivation line (ADR-0009)
+                         # 4: as 3, and the deterministic validation route (ADR-0011); applies
+                         #    to every claim once adopted (adopt_ruleset)
 }
 _SEVERITY_RANK = {"minor": 1, "major": 2, "critical": 3}
 _RANK = vocab.LEVEL_RANK
@@ -64,13 +66,24 @@ def validate_params(params: dict[str, Any]) -> dict[str, Any]:
         raise ValueError("max_open_objection_severity must be minor | major | critical")
     if merged["min_derivation_level"] not in ("documented", "reproduced"):
         raise ValueError("min_derivation_level must be documented | reproduced")
-    if "status_logic" in merged and merged["status_logic"] not in (1, 2, 3):
-        raise ValueError("status_logic must be 1, 2 or 3")
+    if "status_logic" in merged and merged["status_logic"] not in (1, 2, 3, 4):
+        raise ValueError("status_logic must be 1, 2, 3 or 4")
     return merged
 
 
 def status_logic(params: dict[str, Any]) -> int:
     return int(params.get("status_logic", OPTIONAL_PARAMS["status_logic"]))
+
+
+def adopted_ruleset(conn: sqlite3.Connection) -> tuple[str, dict[str, Any]] | None:
+    """ADR-0011 E5: the rule set adopted by the latest documented rule change (adopt_ruleset),
+    which governs every claim from that journal position on; None before any adoption (every
+    historical journal), so earlier derivations replay unchanged."""
+    row = conn.execute("SELECT version FROM ruleset_adoptions ORDER BY seq DESC LIMIT 1"
+                       ).fetchone()
+    if row is None:
+        return None
+    return row[0], load_params(conn, row[0])
 
 
 def load_params(conn: sqlite3.Connection, version: str) -> dict[str, Any]:
@@ -469,6 +482,10 @@ class Derived:
     levels: dict[str, str]
     reasons: list[str]
     checks: list[dict[str, Any]] = field(default_factory=list)
+    # ADR-0011: under status logic 4 every ``validated`` names its route (review round or
+    # deterministic) with the checks, examiners and model families it rests on; absent
+    # otherwise, so every earlier status record stays byte-identical
+    validation: dict[str, Any] | None = None
 
     def as_json(self) -> str:
         out: dict[str, Any] = {"flags": self.flag_evidence, "levels": self.levels,
@@ -477,6 +494,8 @@ class Derived:
             # ADR-0009: only present when checks exist, so claims without checks (and every
             # journal written before generation 5) keep a byte-identical status record
             out["checks"] = self.checks
+        if self.validation is not None:
+            out["validation"] = self.validation
         return canonical_json(out)
 
 
@@ -599,6 +618,10 @@ def derive(conn: sqlite3.Connection, claim: str, *, force_logic: int | None = No
 
     params_by_round = {r["handle"]: load_params(conn, r["ruleset"]) for r in rounds}
     logic = status_logic(params_by_round[rounds[-1]["handle"]]) if rounds else 1
+    adopted = adopted_ruleset(conn)
+    if adopted is not None:
+        # ADR-0011 E5: a documented rule change governs every claim from its journal position on
+        logic = max(logic, status_logic(adopted[1]))
     if force_logic is not None:
         logic = force_logic
 
@@ -694,14 +717,16 @@ def derive(conn: sqlite3.Connection, claim: str, *, force_logic: int | None = No
 
     voided = [c for c in cstates if (c["would_refute"] or c["would_verify"]) and c["suspended"]]
 
-    def done(status: str) -> Derived:
+    def done(status: str, validation: dict[str, Any] | None = None) -> Derived:
         if voided and status not in ("superseded", "withdrawn", "refuted", "needs_rereview"):
             # ADR-0009 rule 6: a check that would decide or verify is suspended (objection,
             # faulty method): the claim is marked for re-review, its verdict is not reversed
             reasons.append("check(s) suspended, re-review needed: " + "; ".join(
                 f"{c['handle']} ({', '.join(c['suspended'])})" for c in voided))
             status = "needs_rereview"
-        return Derived(status, flags, flag_evidence, levels, reasons, cstates)
+            validation = None
+        return Derived(status, flags, flag_evidence, levels, reasons, cstates,
+                       validation if status == "validated" else None)
 
     # ── status, in order of precedence (ADR-0001 §5.2) ─────────────────────────────────────
     if node["state"] == "superseded":
@@ -719,7 +744,8 @@ def derive(conn: sqlite3.Connection, claim: str, *, force_logic: int | None = No
 
     if logic >= 2:
         return _status_v2(conn, node, claim, rounds, objections, open_obj, links, last, finals,
-                          lines, ev, params_by_round, failed_derivations, reasons, done)
+                          lines, ev, params_by_round, failed_derivations, reasons, done,
+                          logic=logic, adopted=adopted, cstates=cstates)
 
     sustained_crit = [o for o in objections
                       if o["state"] == "sustained" and o["severity"] == "critical"]
@@ -832,7 +858,8 @@ def _verdict_objection_conflict(conn: sqlite3.Connection, finals: list[sqlite3.R
 
 
 def _status_v2(conn, node, claim, rounds, objections, open_obj, links, last, finals, lines, ev,
-               params_by_round, failed_derivations, reasons, done) -> Derived:
+               params_by_round, failed_derivations, reasons, done, *, logic=2, adopted=None,
+               cstates=()) -> Derived:
     """Precedence of ADR-0007. The meaning of an objection comes from its kind; severity only
     decides whether an open objection blocks. A technical non-answer is no position."""
     from .query import lit_status
@@ -905,6 +932,16 @@ def _status_v2(conn, node, claim, rounds, objections, open_obj, links, last, fin
                        + ", ".join(failed_paths))
 
     lit = lit_status(conn, claim)
+    det_gaps: list[str] = []
+    if logic >= 4:
+        # ADR-0011 E4: the deterministic route validates without a jury; a later round with a
+        # reasoned refute (no confirmed counterexample) still makes the claim contested
+        route, det_gaps = deterministic_route(conn, node, claim, cstates, objections, links)
+        if route is not None and not (finals and "refute" in [r["verdict"] for r in finals]):
+            route["ruleset"] = adopted[0] if adopted is not None else None
+            reasons.append("validated on the deterministic route (ADR-0011, "
+                           f"{route['mode']}): " + ", ".join(route["checks"]))
+            return done("validated", route)
     if last is not None:
         failures = conn.execute("SELECT reviewer FROM review_failures WHERE round=?",
                                 (last["handle"],)).fetchall()
@@ -928,8 +965,12 @@ def _status_v2(conn, node, claim, rounds, objections, open_obj, links, last, fin
                 missing.append(f"sustained procedural objection {o['handle']}")
         if not missing:
             reasons.append(f"all conditions of {last['ruleset']} met in {last['handle']}")
-            return done("validated")
+            return done("validated", None if logic < 4 else {
+                "route": "review_round", "round": last["handle"], "ruleset": last["ruleset"],
+                "families": sorted(lines.families) if lines is not None else [],
+                "reviewers": sorted(r["reviewer"] for r in finals)})
         reasons += [f"not validated: {m}" for m in missing]
+        reasons += [f"not validated (deterministic route): {g}" for g in det_gaps]
         n_insuff = verdicts.count("insufficient_evidence")
         if n_insuff * 2 >= len(verdicts) or _sustained_evidence_gap(objections, any_severity=True):
             return done("open_insufficient_evidence")
@@ -942,6 +983,7 @@ def _status_v2(conn, node, claim, rounds, objections, open_obj, links, last, fin
             return done("provisionally_supported")
         return done("open_insufficient_evidence")
 
+    reasons += [f"not validated (deterministic route): {g}" for g in det_gaps]
     if _sustained_evidence_gap(objections, any_severity=True):
         reasons.append("sustained evidence-gap objection")
         return done("open_insufficient_evidence")
@@ -1079,3 +1121,179 @@ def _validation_gaps(conn, node, rnd, finals, lines, ev, lit, p, open_obj) -> li
 
 def flag_names(mask: int) -> list[str]:
     return [n for n in vocab.FLAGS if mask & vocab.FLAG_BIT[n]]
+
+
+# ── ADR-0011: the deterministic validation route (status logic 4) ───────────────────────────
+
+def check_independence(conn: sqlite3.Connection, claim: str, chk: sqlite3.Row) -> list[str]:
+    """Why a recorded check is *not* an independent derivation path (empty: independent).
+    Derived from the journal (ADR-0011 E2): the author's principal asserted the claim, or had
+    worked on it before the check (earlier checks, methods linked to it other than the check's
+    own lineage, examinations, reviews, objections, support); a declared ``prior_exposure`` can
+    only add a reason, never remove one."""
+    from . import conflicts
+
+    me = conflicts.principal(conn, chk["author"])
+    out: list[str] = []
+    if me in conflicts.claim_author_principals(conn, claim):
+        out.append(f"{chk['author']} (principal {me}) asserted {claim}")
+    own_lineage = set(method_lineage(conn, chk["method"]))
+    prior = conflicts.prior_involvement(conn, claim, chk["seq"])
+    for k, v in conflicts.check_involvement(conn, claim, chk["seq"]).items():
+        prior[k] = sorted(set(prior.get(k, [])) | set(v))
+    for who, why in sorted(prior.items()):
+        if conflicts.principal(conn, who) != me:
+            continue
+        why = [w for w in why if not (w.startswith("authored method ")
+                                       and w.split()[-1] in own_lineage)]
+        if why:
+            out.append(f"{who} (principal {me}) before {chk['handle']}: " + "; ".join(why))
+    exposure = json.loads(chk["data_json"] or "{}").get("prior_exposure")
+    if exposure:
+        out.append(f"{chk['handle']} declares prior exposure to " + ", ".join(exposure))
+    return out
+
+
+def _family_of(conn: sqlite3.Connection, identity: str) -> str:
+    row = conn.execute("SELECT kind, model_family, label FROM identities WHERE handle=?",
+                       (identity,)).fetchone()
+    if row is None:
+        return "unknown"
+    if row["kind"] == "human":
+        return "human"
+    if row["kind"] == "llm":
+        return row["model_family"]
+    return f"tool:{row['label'].lower()}"
+
+
+def _verified_chain(conn: sqlite3.Connection, claim: str, st: dict[str, Any],
+                    row: sqlite3.Row) -> tuple[dict[str, Any] | None, list[str]]:
+    """Re-checks the verifying chain of one check at principal level (ADR-0011 E1): the
+    reproduction by another principal, the method examined by another principal than its
+    author, the formalisation confirmed by a principal independent of the check's and the
+    claim's authors. Returns the documented chain (with model families) or the gaps."""
+    from . import conflicts
+
+    author_p = conflicts.principal(conn, row["author"])
+    claim_ps = conflicts.claim_author_principals(conn, claim)
+    gaps: list[str] = []
+    repro = [h for h in st["reproduced_by"] if conflicts.principal(conn, conn.execute(
+        "SELECT author FROM checks WHERE handle=?", (h,)).fetchone()[0]) != author_p]
+    if not repro:
+        gaps.append(f"{row['handle']}: no reproduction by another principal")
+    faithful = [a for a in st["formalization_confirmed_by"]
+                if conflicts.principal(conn, a) not in claim_ps | {author_p}]
+    if not faithful:
+        gaps.append(f"{row['handle']}: formalisation not confirmed faithful by a principal "
+                    "independent of the check's and the claim's authors")
+    m_author_p = conflicts.principal(conn, conflicts.node_author(conn, row["method"]))
+    fit = [a for a in method_examination(conn, row["method"])["fit_by"]
+           if conflicts.principal(conn, a) != m_author_p]
+    if not fit:
+        gaps.append(f"{row['handle']}: method {row['method']} not examined fit by a principal "
+                    "other than its author")
+    if gaps:
+        return None, gaps
+    authors_of = {h: conn.execute("SELECT author FROM checks WHERE handle=?", (h,)).fetchone()[0]
+                  for h in repro}
+    return {
+        "check": row["handle"], "kind": row["kind"], "method": row["method"],
+        "author": row["author"], "family": _family_of(conn, row["author"]),
+        "reproduced_by": [{"check": h, "author": a, "family": _family_of(conn, a)}
+                          for h, a in sorted(authors_of.items())],
+        "formalization_confirmed_by": [{"identity": a, "family": _family_of(conn, a)}
+                                       for a in faithful],
+        "method_examined_by": [{"identity": a, "family": _family_of(conn, a)} for a in fit],
+    }, []
+
+
+def deterministic_route(conn: sqlite3.Connection, node: sqlite3.Row, claim: str,
+                        cstates: list[dict[str, Any]], objections: list[dict[str, Any]],
+                        links: list[sqlite3.Row]) -> tuple[dict[str, Any] | None, list[str]]:
+    """ADR-0011 E4. ``validated`` without a review round if the chain source → faithful
+    extraction → faithful formalisation → method examined for the general statement →
+    reproduced run holds, and
+
+    * as the rule: two verifying checks from different method lineages and different
+      principals, each an independent derivation path (:func:`check_independence`); or
+    * as the exception: one verifying machine-checked formal proof (``formal_proof``).
+
+    Numerical checks, bounded scopes, juries and reviews never count. Model families are
+    documented in the route, never grounds for exclusion. Returns (route, []) or (None, gaps).
+    """
+    from . import conflicts
+
+    gaps: list[str] = []
+    if node["state"] != "active":
+        gaps.append(f"{claim} is not accepted ({node['state']})")
+    if node["category"] == "EMPIRICAL":
+        return None, ["an EMPIRICAL claim has no deterministic route"]
+    if not conn.execute(
+        "SELECT 1 FROM links l JOIN nodes n ON n.handle=l.dst WHERE l.src=? AND "
+        "l.rel='DEPENDS_ON' AND l.state='active' AND n.state='active'", (claim,)
+    ).fetchone():
+        gaps.append("no active assumption (Alexandria X.4)")
+    claim_ps = conflicts.claim_author_principals(conn, claim)
+    # every located passage the claim was extracted from, proposed or active: an extraction
+    # requirement must not vanish because the link was never accepted
+    for lk in access.visible_links(conn, conn.execute(
+            "SELECT * FROM links WHERE src=? AND rel='HAS_EVIDENCE' AND state IN "
+            "('active', 'proposed') ORDER BY created_seq", (claim,)).fetchall()):
+        extractor = json.loads(lk["data_json"] or "{}").get("extracted_by")
+        ok = [a for a in conn.execute(
+            "SELECT actor FROM assurance_events WHERE kind='extraction_check' AND subject=? "
+            "AND verdict='faithful'", (lk["handle"],))
+            if conflicts.principal(conn, a[0]) not in claim_ps
+            and not conflicts.same_principal(conn, a[0], extractor)]
+        if not ok:
+            gaps.append(f"extraction via {lk['handle']} not confirmed faithful by a principal "
+                        "independent of the claim's authors and the extractor")
+    blocking = [o["handle"] for o in objections if o["state"] == "sustained"
+                or (o["state"] == "open" and _SEVERITY_RANK[o["severity"]] >= 2)]
+    if blocking:
+        gaps.append("unresolved objection(s): " + ", ".join(sorted(blocking)))
+    if [c for c in cstates if c["result"] == "witness_against" and not c["suspended"]]:
+        gaps.append("a check reports a counterexample")
+    rows = {r["handle"]: r for r in conn.execute("SELECT * FROM checks WHERE claim=?", (claim,))}
+    chains: dict[str, dict[str, Any]] = {}
+    verifying = [c for c in cstates if c["verifies"]]
+    if not verifying:
+        gaps.append("no verifying check (formal kind, general scope, reproduced, formalisation "
+                    "confirmed faithful, method examined)")
+    for c in verifying:
+        chain, why = _verified_chain(conn, claim, c, rows[c["handle"]])
+        if chain is None:
+            gaps += why
+        else:
+            chains[c["handle"]] = chain
+    mode, used = None, []
+    proofs = [h for h in chains if rows[h]["kind"] == "formal_proof"]
+    if proofs:
+        mode, used = "formal_proof", [proofs[0]]
+    else:
+        indep = {h: check_independence(conn, claim, rows[h]) for h in chains}
+        free = [h for h in sorted(chains, key=lambda x: rows[x]["seq"]) if not indep[h]]
+        for i, a in enumerate(free):
+            for b in free[i + 1:]:
+                la = set(method_lineage(conn, rows[a]["method"]))
+                lb = set(method_lineage(conn, rows[b]["method"]))
+                if la & lb or conflicts.same_principal(conn, rows[a]["author"],
+                                                      rows[b]["author"]):
+                    continue
+                mode, used = "two_derivations", [a, b]
+                break
+            if mode:
+                break
+        if mode is None and chains:
+            gaps.append("no two independent derivation paths (different method lineages, "
+                        "different principals, neither involved before) and no machine-checked "
+                        "formal proof; not independent: " + "; ".join(
+                            f"{h}: {', '.join(w)}" for h, w in indep.items() if w)
+                        if any(indep.values()) else
+                        "only one independent verifying derivation path")
+    if gaps or mode is None:
+        return None, gaps
+    fams = sorted({chains[h]["family"] for h in used})
+    return {"route": "deterministic", "mode": mode, "checks": used,
+            "chain": [chains[h] for h in used], "families": fams,
+            "same_family": len(used) == 2 and len(fams) == 1}, []

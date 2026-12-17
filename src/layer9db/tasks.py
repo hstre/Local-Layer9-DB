@@ -27,7 +27,7 @@ import sqlite3
 from datetime import datetime, timedelta
 from typing import Any
 
-from . import access, sealing
+from . import access, conflicts, sealing
 from .canonical import canonical_json, identity_text, sha256_hex
 
 TASK_PREFIX = "W"
@@ -43,6 +43,8 @@ TASK_TYPES = (
     "OPEN_QUESTION",
     # generation 8: routes without a recorded method
     "REVIEW_ROUND", "SOURCE_CHECK",
+    # ADR-0011 E3: confirming a check's formal statement (needed for FORMALLY_VERIFIED)
+    "FORMALIZATION_CHECK",
 )
 
 # Which journal operation may carry the result of a task of each type. A result is always an
@@ -80,6 +82,7 @@ RESULT_OPS: dict[str, frozenset[str]] = {
     # a source check: independent evidential support, or an objection that the source does not
     # carry the claim
     "SOURCE_CHECK": frozenset({"support", "raise_objection"}),
+    "FORMALIZATION_CHECK": frozenset({"check_formalization"}),
 }
 
 # Tasks that examine someone else's content: their author may not take them (no self-review,
@@ -90,6 +93,7 @@ CHECKING_TYPES = frozenset({
     # ADR-0010: examining a claim, its extraction or its checks is no work for its authors
     "CHECK_CLASSIFICATION", "EXTRACTION_CHECK", "RUN_CHECK", "CHECK_REPRODUCTION",
     "INDEPENDENT_DERIVATION", "CHECK_CONFLICT", "STALE_CHECK", "SOURCE_CHECK",
+    "FORMALIZATION_CHECK",
 })
 
 VISIBILITIES = ("public", "blind", "embargoed")
@@ -272,6 +276,10 @@ def result_mismatch(conn: sqlite3.Connection, ttype: str, pack: dict[str, Any],
         wanted = {x["link"] for x in pack["links"]}
         if p.get("link") not in wanted:
             return ("wrong_link", f"the task asks to check {', '.join(sorted(wanted))}")
+    elif rop == "check_formalization" and ttype == "FORMALIZATION_CHECK" and pack.get("check"):
+        if p.get("check") != pack["check"]:
+            return ("wrong_check", f"the task asks to confirm the formal statement of "
+                    f"{pack['check']}, the result is about {p.get('check')}")
     elif rop == "check_witness" and ttype == "CHECK_CONFLICT" and pack.get("checks"):
         if p.get("check") not in pack["checks"]:
             return ("wrong_check", f"the conflict is between {', '.join(pack['checks'])}")
@@ -394,9 +402,9 @@ def _link_live(conn: sqlite3.Connection, link: sqlite3.Row | dict[str, Any] | No
 
 
 def _excl(conn: sqlite3.Connection, claim: str) -> list[str]:
-    from .conflicts import claim_authors
-
-    return sorted(claim_authors(conn, claim))
+    """The claim's authors with every identity of their principal (ADR-0011 E1)."""
+    return sorted({m for a in conflicts.claim_authors(conn, claim)
+                   for m in conflicts.principal_members(conn, a)})
 
 
 def research_tasks(conn: sqlite3.Connection, frozen: dict[str, int] | None = None
@@ -466,8 +474,8 @@ def research_tasks(conn: sqlite3.Connection, frozen: dict[str, int] | None = Non
         unchecked = [lk for lk in ev if lk["handle"] not in checked
                      and json.loads(lk["data_json"] or "{}").get("extracted_by")]
         if unchecked:
-            extractors = sorted({json.loads(lk["data_json"])["extracted_by"]
-                                 for lk in unchecked})
+            extractors = sorted({m for lk in unchecked for m in conflicts.principal_members(
+                conn, json.loads(lk["data_json"])["extracted_by"])})
             add("EXTRACTION_CHECK", f"Check the extraction of {h} against its source",
                 {"links": [{"link": lk["handle"], "evidence": lk["dst"]} for lk in unchecked]},
                 why=f"{len(unchecked)} extraction(s) not checked by another identity",
@@ -557,15 +565,55 @@ def research_tasks(conn: sqlite3.Connection, frozen: dict[str, int] | None = Non
                    and not states.get(k["handle"], {}).get("suspended")]
         lines = {rules.method_lineage(conn, k["method"])[0] for k in holding}
         authors = {k["author"] for k in holding}
-        if holding and (len(lines) == 1 or len(authors) == 1):
+        principals = {conflicts.principal(conn, a) for a in authors}
+        # ADR-0011 E2: two derivation paths count only from different lineages and principals,
+        # each by a principal not involved before (derived from the journal); a machine-checked
+        # formal proof is the exception that needs no second path
+        free = [k for k in holding if not rules.check_independence(conn, h, k)]
+        pair = any(
+            not (set(rules.method_lineage(conn, a["method"]))
+                 & set(rules.method_lineage(conn, b["method"])))
+            and not conflicts.same_principal(conn, a["author"], b["author"])
+            for i, a in enumerate(free) for b in free[i + 1:])
+        proof = any(k["kind"] == "formal_proof" for k in holding)
+        if holding and not pair and not proof:
             # two implementations of one method, or two methods by one identity, are not
             # independent derivations (ADR-0010 §4)
+            involved = {m for k in holding if rules.check_independence(conn, h, k)
+                        for m in conflicts.principal_members(conn, k["author"])}
             add("INDEPENDENT_DERIVATION",
                 f"Check {h} independently of {', '.join(sorted(lines))}",
                 {"avoid_lineage": sorted(lines)},
                 why=("all holding checks come from one method lineage" if len(lines) == 1
-                     else "all holding checks come from one identity"),
-                excluded=sorted(set(excl) | (authors if len(authors) == 1 else set())))
+                     else "all holding checks come from one identity" if len(principals) == 1
+                     else "no two independent derivation paths: holding checks by principals "
+                          "involved before them or asserting the claim (ADR-0011)"),
+                excluded=sorted(set(excl) | involved
+                                | ({m for a in authors
+                                    for m in conflicts.principal_members(conn, a)}
+                                   if len(principals) == 1 else set())))
+        # ADR-0011 E3: a formal statement nobody independent has confirmed faithful yet
+        for k in primary:
+            st = states.get(k["handle"])
+            if (st is None or st["suspended"] or not k["formalization_sha"]
+                    or k["result"] not in ("holds", "witness_against")):
+                continue
+            text_author = conn.execute(
+                "SELECT author FROM checks WHERE claim=? AND formalization_sha=? ORDER BY seq "
+                "LIMIT 1", (h, k["formalization_sha"])).fetchone()[0]
+            barred = {conflicts.principal(conn, x)
+                      for x in {k["author"], text_author, *conflicts.claim_authors(conn, h)}}
+            if any(conflicts.principal(conn, a) not in barred
+                   for a in st["formalization_confirmed_by"]):
+                continue
+            add("FORMALIZATION_CHECK",
+                f"Confirm whether the formal statement of {k['handle']} renders {h} faithfully",
+                {"check": k["handle"], "formalization_sha": k["formalization_sha"],
+                 "formalization": json.loads(k["data_json"]).get("formalization")},
+                why=f"{k['handle']} has a formal statement no independent principal has "
+                    "confirmed (needed before it can verify)",
+                excluded=sorted(set(excl) | {m for x in barred
+                                             for m in conflicts.principal_members(conn, x)}))
         if holding and [k for k in primary if k["result"] == "witness_against"]:
             add("CHECK_CONFLICT", f"Resolve contradicting check results on {h}",
                 {"checks": [k["handle"] for k in primary

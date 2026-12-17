@@ -34,11 +34,13 @@ from .journal import Journal, JournalError, seal_record
 # Engine generation stamped on every new journal record. Validation behaviour that would refuse
 # or reshape operations differently is gated on it, so records written by an older engine replay
 # to exactly the state they produced (records without ``gen`` are generation 2 = ADR-0002).
-ENGINE_GENERATION = 9   # 5: ADR-0009 (methods with check kind, recorded checks)
+ENGINE_GENERATION = 10  # 5: ADR-0009 (methods with check kind, recorded checks)
                         # 6: ADR-0010 (classifications, method examination, method fields)
                         # 7: F-11/F-12 (a task result must match method, check, question)
                         # 8: F-14, review-round and source-check tasks (an offer is not taken)
                         # 9: F-15b, withdrawn sources and evidence no longer count as support
+                        # 10: ADR-0011, one principal per fingerprint, prior exposure of checks,
+                        #     adopt_ruleset (deterministic validation route)
 
 
 class OpError(Exception):
@@ -1375,6 +1377,39 @@ class Layer9:
         )
         ctx.notes.append(f"rule set {version} applies to rounds opened from now on")
 
+    def _op_adopt_ruleset(self, ctx: _Ctx) -> None:
+        """ADR-0011 E5: a documented rule change. From this journal position the rule set governs
+        every claim, including claims without a review round; every claim is re-evaluated now.
+        Its evaluation just before the change is kept (``reevaluations``), and status changes
+        enter the status history with this sequence number. Administrative, never a review."""
+        if ctx.gen < 10:
+            raise OpError("unsupported", "adopt_ruleset needs engine generation 10")
+        p = ctx.payload
+        version = _require(p, "version")
+        if self.conn.execute("SELECT 1 FROM rulesets WHERE version=?",
+                             (version,)).fetchone() is None:
+            raise OpError("unknown_handle", f"rule set {version} does not exist (set_ruleset)")
+        reason = _justification(p.get("reason"), "reason (why the rules change)")
+        prev = self.conn.execute("SELECT version FROM ruleset_adoptions ORDER BY seq DESC "
+                                 "LIMIT 1").fetchone()
+        previous = prev[0] if prev else None
+        if previous == version:
+            raise OpError("duplicate", f"{version} is already the adopted rule set")
+        self.conn.execute("INSERT INTO ruleset_adoptions (seq, version, previous, reason) "
+                          "VALUES (?,?,?,?)", (ctx.seq, version, previous, reason))
+        claims = [r for r in self.conn.execute(
+            "SELECT handle, epistemic_status, flags, status_json FROM nodes WHERE type='claim' "
+            "ORDER BY created_seq")]
+        for c in claims:
+            self.conn.execute(
+                "INSERT INTO reevaluations (seq, handle, ruleset, status, flags, status_json) "
+                "VALUES (?,?,?,?,?,?)",
+                (ctx.seq, c["handle"], previous, c["epistemic_status"], c["flags"],
+                 c["status_json"] or ""))
+            ctx.touched.add(c["handle"])
+        ctx.notes.append(f"rule set {version} adopted for all claims ({len(claims)} re-evaluated; "
+                         "their previous evaluation is kept)")
+
     def _op_open_review(self, ctx: _Ctx) -> None:
         """Open a round with a binding configuration (ADR-0002 §2): planned reviewers, required
         families, minimum number of reviews, rule set, frozen input packet + hash, dropout rule.
@@ -1403,7 +1438,7 @@ class Layer9:
             families[h] = _family(ident)
         if ctx.gen >= 4:
             # F-6 / ADR-0005 §1: no self-review, whoever opens the round and however it is reached
-            own = sorted(set(planned) & conflicts.claim_authors(self.conn, claim["handle"]))
+            own = sorted({h for h in planned if self._is_claim_author(ctx, h, claim["handle"])})
             if own:
                 raise OpError("self_review", f"{', '.join(own)} asserted {claim['handle']} and "
                               "cannot be planned as its reviewer")
@@ -1581,7 +1616,7 @@ class Layer9:
                           "only accepted in the blind phase")
         author, _ = self._review_author(ctx)
         me = author["handle"]
-        if me in conflicts.claim_authors(self.conn, r["claim"]):
+        if self._is_claim_author(ctx, me, r["claim"]):
             raise OpError("self_review", f"{me} asserted {r['claim']} and cannot review it")
         if me not in cfg["reviewers"]:
             raise OpError("not_planned", f"{me} is not a planned reviewer of {r['handle']} "
@@ -1866,7 +1901,7 @@ class Layer9:
             raise OpError("bad_field", f"stage must be one of {vocab.REVIEW_STAGES}")
         author, family = self._review_author(ctx)
         me = author["handle"]
-        if ctx.gen >= 4 and me in conflicts.claim_authors(self.conn, rnd["claim"]):
+        if ctx.gen >= 4 and self._is_claim_author(ctx, me, rnd["claim"]):
             # F-6: also catches a co-assertion made after the round was opened
             raise OpError("self_review", f"{me} asserted {rnd['claim']} and cannot review it")
         verdict = _require(p, "verdict")
@@ -1919,10 +1954,20 @@ class Layer9:
                               f"of the same round ({', '.join(sorted(cited))})")
             if ctx.gen >= 4:
                 prior = conflicts.prior_involvement(self.conn, rnd["claim"], rnd["created_seq"])
-                if me in prior:
+                if ctx.gen >= 10:
+                    # ADR-0011 E2: work on the claim's checks ends blindness too, and the same
+                    # principal under another handle is the same reviewer
+                    for k, v in conflicts.check_involvement(self.conn, rnd["claim"],
+                                                            rnd["created_seq"]).items():
+                        prior[k] = sorted(set(prior.get(k, [])) | set(v))
+                    mine = sorted({x for k, v in prior.items()
+                                   if conflicts.same_principal(self.conn, k, me) for x in v})
+                else:
+                    mine = prior.get(me, [])
+                if mine:
                     contaminated = True
                     ctx.notes.append(f"{me} was involved before {rnd['handle']} opened ("
-                                     + "; ".join(prior[me]) + "): independence recorded as "
+                                     + "; ".join(mine) + "): independence recorded as "
                                      "contaminated")
         else:
             if rnd["phase"] != "anti_delphi":
@@ -2209,7 +2254,8 @@ class Layer9:
             raise OpError("bad_field", "verdict must be faithful | unfaithful")
         extractor = json.loads(link["data_json"]).get("extracted_by")
         checker = ctx.author["handle"] if ctx.author else None
-        if checker is None or checker == extractor:
+        if checker is None or checker == extractor or (
+                ctx.gen >= 10 and conflicts.same_principal(self.conn, checker, extractor)):
             raise OpError("forbidden", "the extraction must be checked by a different identity "
                           f"than the extractor ({extractor})")
         note = p.get("note") or ""
@@ -2419,6 +2465,15 @@ class Layer9:
             data["witness"] = w
         if p.get("runtime") is not None:
             data["runtime"] = _justification(p.get("runtime"), "runtime")
+        if ctx.gen >= 10 and p.get("prior_exposure") is not None:
+            # ADR-0011 E2: a declaration can only mark a check as not independent, never as
+            # independent; independence itself is derived from the journal
+            pe = p["prior_exposure"]
+            if (not isinstance(pe, list) or not pe
+                    or not all(isinstance(x, str) and x.strip() for x in pe)):
+                raise OpError("bad_field", "prior_exposure must be a non-empty list of what the "
+                              "author saw before the check (handles or references)")
+            data["prior_exposure"] = sorted({x.strip() for x in pe})
         art = mdata.get("artifact")
         method_sha = art.get("sha256") if isinstance(art, dict) else None
         reproduces = p.get("reproduces")
@@ -2432,9 +2487,10 @@ class Layer9:
             if orig["method"] != method["handle"] or orig["input_sha"] != input_sha:
                 raise OpError("bad_field", "a reproduction runs the same method on the same "
                               f"input as {reproduces}; anything else is a check of its own")
-            if orig["author"] == ctx.author["handle"]:
+            if self._same(ctx, orig["author"], ctx.author["handle"]):
                 raise OpError("self_review", f"{reproduces} was recorded by "
-                              f"{orig['author']}; a reproduction needs another identity")
+                              f"{orig['author']}; a reproduction needs another identity "
+                              "(from generation 10: another principal)")
             if orig["result"] != result or orig["scope"] != scope:
                 raise OpError("bad_field", "a reproduction reports the result and scope of the "
                               "run it repeats; a different outcome shows in the output hash")
@@ -2472,14 +2528,28 @@ class Layer9:
             raise OpError("bad_field", f"{handle} is a reproduction; examine {row['reproduces']}")
         return row
 
+    def _same(self, ctx: _Ctx, a: str | None, b: str | None) -> bool:
+        """Same identity; from generation 10 the same principal (ADR-0011 E1: one fingerprint,
+        one principal)."""
+        if ctx.gen < 10:
+            return a is not None and a == b
+        return conflicts.same_principal(self.conn, a, b)
+
+    def _is_claim_author(self, ctx: _Ctx, who: str, claim: str) -> bool:
+        authors = conflicts.claim_authors(self.conn, claim)
+        if ctx.gen < 10:
+            return who in authors
+        return any(conflicts.same_principal(self.conn, who, a) for a in authors)
+
     def _independent_examiner(self, ctx: _Ctx, chk: sqlite3.Row, what: str) -> str:
         if ctx.author is None:
             raise OpError("no_actor", f"{what} needs an author")
         me = ctx.author["handle"]
-        if me == chk["author"]:
-            raise OpError("self_review", f"{chk['handle']} was recorded by {me}; {what} must "
-                          "come from another identity")
-        if me in conflicts.claim_authors(self.conn, chk["claim"]):
+        if self._same(ctx, me, chk["author"]):
+            raise OpError("self_review", f"{chk['handle']} was recorded by {me}"
+                          + (f" (same principal as {chk['author']})" if me != chk["author"]
+                             else "") + f"; {what} must come from another identity")
+        if self._is_claim_author(ctx, me, chk["claim"]):
             raise OpError("self_review", f"{me} asserted {chk['claim']} and cannot examine "
                           "checks of it")
         return me
@@ -2561,7 +2631,7 @@ class Layer9:
         if json.loads(method["data_json"] or "{}").get("check_kind") is None:
             raise OpError("bad_field", f"{method['handle']} is no check method")
         me = ctx.author["handle"]
-        if me == conflicts.node_author(self.conn, method["handle"]):
+        if self._same(ctx, me, conflicts.node_author(self.conn, method["handle"])):
             raise OpError("self_review", f"{method['handle']} was created by {me}; a method "
                           "cannot confirm its own fitness")
         verdict = _require(p, "verdict")
@@ -2772,7 +2842,8 @@ class Layer9:
         if (ctx.gen >= 4 and t["task_type"] in tasks.CHECKING_TYPES and t["target_claim"]):
             # F-6: authorship is checked now, not only when the task was made (co-assertions)
             excluded |= conflicts.claim_authors(self.conn, t["target_claim"])
-        if who in excluded:
+        if who in excluded or (ctx.gen >= 10 and any(
+                conflicts.same_principal(self.conn, who, x) for x in excluded)):
             raise OpError("excluded", f"{who} may not take {t['handle']} (own content or "
                           "conflict of interest; no self-review)")
         for dep in json.loads(t["dependencies_json"]):

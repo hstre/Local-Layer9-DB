@@ -23,12 +23,17 @@ _VISIBILITY = {
                           "hash. Blinding is organisational: the journal is public, so do not "
                           "read the earlier output before your own run",
     "INDEPENDENT_DERIVATION": "the claim and its assumptions; not the existing check's method "
-                              "or output — another principle is the point",
+                              "or output — another principle is the point. Whoever saw an "
+                              "earlier result (author, reproducer, examiner) is excluded "
+                              "(ADR-0011)",
     "CHECK_CLASSIFICATION": "everything public; earlier classifications are visible, so write "
                             "your own before reading them if you want an independent one",
     "REVIEW_ROUND": "an offer to the administrator, not a task to take: a human opens the round; "
                     "reviewers then see only the blind packet",
     "SOURCE_CHECK": "everything public; read the cited source itself, not only the extraction",
+    "FORMALIZATION_CHECK": "the claim, its assumptions and source passage, and the formal "
+                           "statement; judge whether it says the same (scope, assumptions, "
+                           "definitions), not whether it is true (ADR-0009 E3, ADR-0011)",
 }
 _DEFAULT_VIS = "everything public about the claim"
 

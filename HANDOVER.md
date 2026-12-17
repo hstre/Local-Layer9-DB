@@ -29,7 +29,7 @@ Zuletzt aktualisiert: 2026-12-17.
     gegengeprüft hat.
 
 - **ADR-0010 umgesetzt** (Auftrag „Vom Forschungsarchiv zum selbstständig arbeitenden
-  Prüfverfahren“). Engine-Generation 6, seit F-11/F-12 Generation 7, seit F-14 Generation 8, seit F-15b Generation 9.
+  Prüfverfahren“). Engine-Generation 6, seit F-11/F-12 Generation 7, seit F-14 Generation 8, seit F-15b Generation 9, seit ADR-0011 Generation 10 (Regelwerk rs-3, `status_logic` 4).
   - Commits: `99c7d80` (Schritte 1–3), `e112f7c` (Inventar, Pilotwege), danach Pilotvorschlag,
     Bestandsaufnahme, `WORK_QUEUE.md` (siehe `git log`).
   - Was umgesetzt ist:
@@ -50,8 +50,10 @@ Zuletzt aktualisiert: 2026-12-17.
     - **Klassifikationsvorschlag angewandt** (Freigabe des Nutzers nach Generation 9):
       Operationen 211–259. Danach Gegenrechnung von ChatGPT zu C-48 bis C-51 angewandt
       (Operationen 260–269: M-3, U-9 bis U-12, X-1; handelnd I-2, nicht eine neue Identität,
-      siehe `docs/findings/kleinflasche_validierung_C48-C51.md`). `data/` hat jetzt 269
-      Operationen (Kopf `251db259…`). Alle 52 Claims
+      siehe `docs/findings/kleinflasche_validierung_C48-C51.md`). Dann Aufteilung von C-51 in
+      C-53 (Mathematik) und C-54 (physikalische Deutung), Operationen 270–280, und der
+      Regelwechsel auf rs-3 (281 `set_ruleset`, 282 `adopt_ruleset`). `data/` hat jetzt 282
+      Operationen (Kopf `65bbf945…`). Alle 54 Claims
       bleiben `unchecked`; die Zuordnung ist Logistik, kein Prüfergebnis.
 
 ## 2. Abgeschlossene Entscheidungen
@@ -122,10 +124,17 @@ Zuletzt aktualisiert: 2026-12-17.
     - Extraktionsprüfung;
     - eine blinde unabhängige Herleitung durch eine dritte Familie;
     - Fachbegutachtung der physikalischen Identifikation in C-51 durch einen Menschen.
-12. **ADR-0011 (Entwurf) zur Gegenprüfung:** deterministischer Validierungsweg und
-    Unabhängigkeit je Prinzipal (F-16, F-17, F-18, Jury-Zwang). Nicht umgesetzt.
-13. **Entscheidung des Nutzers:** C-51 in einen mathematischen (C-51-M) und einen physikalischen
-    Claim (C-51-P) aufteilen? Das ändert `data/`; nicht vorbereitet.
+12. **ADR-0011 umgesetzt** (Generation 10) nach der Entscheidung des Nutzers (Q1–Q4, ADR-0011 §7).
+    Eine Gegenprüfung der Umsetzung durch ChatGPT wäre sinnvoll, vor allem:
+    - E2: Reproduzenten gelten als vorbefasst;
+    - das Restrisiko „anderer Fingerabdruck, gleiches Modell“.
+13. **C-51 aufgeteilt** in C-53 und C-54. Beide Claims sind von Claude formuliert, Claude ist
+    deshalb von ihrer Prüfung ausgeschlossen. Offen bleibt:
+    - **Ablösung von C-51:** ein eigener Verwaltungsschritt, sinnvoll erst, wenn C-53 Prüfungen
+      trägt.
+    - **Prüfungen für C-53:** Die bestehenden Läufe gehören zu C-51. Für C-53 müssen
+      Prüfungen neu aufgezeichnet werden, von ihren Autoren oder von anderen.
+    - **Klassifikation von C-53/C-54** durch eine Identität, die nicht Autor ist.
 
 ## 4. Bekannte Fehler und bisherige Lösungsversuche
 
@@ -148,10 +157,10 @@ Zuletzt aktualisiert: 2026-12-17.
 | CI rot auf `713f052`: CI installiert ein neueres `ruff` (0.17.x) als die lokale Umgebung (0.16.9), neue SIM102-Meldung | behoben in `61d674f`; vor dem Push auch mit aktuellem `ruff` prüfen | gelöst |
 | F-15: abgelehnte Belege, zurückgezogene Quellen/Einwände/Antworten zählten im Arbeitsvorrat weiter | `tasks._link_live`/`_node_live`, 6 Tests | gelöst (`docs/findings/f15_current_relations.md`) |
 | F-15b: Statusregel zählt Unterstützung durch zurückgezogene Quelle weiter (`lit_status`, `support_counts`) | `withdrawals`-Tabelle, `query.withdrawal`, `rules._withdrawn_basis`, Generation 9, 7 Tests | gelöst (`docs/findings/f15_current_relations.md`) |
-| Jury-Zwang: `validated` nur über eine Begutachtungsrunde, auch für formal verifizierte Claims; C-48 bis C-50 haben keinen erreichbaren Weg | Analyse; Vorschlag E4/E5 in ADR-0011 | offen, Entwurf zur Gegenprüfung |
-| F-16: Unabhängigkeit wird je Handle geprüft; dasselbe Modell unter neuem Handle gilt als unabhängig (Probe: neue ChatGPT-Identität bestätigt Formalisierung von C-48; I-4 prüft Methode von I-3) | Im Journal vermieden: ChatGPT-Prüfungen unter I-2. Vorschlag E1 | offen |
-| F-17: Vorbefassung bei Prüfungen unsichtbar; INDEPENDENT_DERIVATION für C-48 bis C-51 nach U-9 bis U-12 verschwunden; Prüfungsautoren gelten in Runden als „uncontaminated“ | Vorschlag E2 | offen; der Arbeitsvorrat zeigt die Lücke derzeit zu klein |
-| F-18: keine Aufgabe für `check_formalization` | Vorschlag E3 | offen |
+| Jury-Zwang: `validated` nur über eine Begutachtungsrunde, auch für formal verifizierte Claims; C-48 bis C-50 hatten keinen erreichbaren Weg | deterministischer Weg (`rules.deterministic_route`), Regelwechsel `adopt_ruleset` rs-3, Generation 10 | gelöst (ADR-0011 §7) |
+| F-16: Unabhängigkeit wird je Handle geprüft; dasselbe Modell unter neuem Handle gilt als unabhängig | Prinzipal je Fingerabdruck (`conflicts.principal`), Generation 10. Restrisiko: gleiches Modell mit anderem Fingerabdruck | gelöst, Restrisiko dokumentiert |
+| F-17: Vorbefassung bei Prüfungen unsichtbar; Arbeitsvorrat zeigte die Lücke zu klein | `rules.check_independence`, `prior_exposure`, Kontamination durch Prüfungsarbeit; INDEPENDENT_DERIVATION für C-48 bis C-51 wieder da | gelöst |
+| F-18: keine Aufgabe für `check_formalization` | FORMALIZATION_CHECK | gelöst |
 | Zu strenger Parser (DESi-Lehre) | Rohantworten, `reparse.py`, Formfehler ≠ Urteil | übernommen (v4) |
 
 ## 5. Relevante frühere Arbeiten
@@ -188,13 +197,23 @@ Zuletzt aktualisiert: 2026-12-17.
 
 ## 7. Nächster konkreter Schritt
 
-ADR-0010 ist umgesetzt und gepusht, mit den Korrekturen F-11 bis F-15b (Generation 9).
-Für Kleinflasche sind Pilot, Klassifikation und die Gegenrechnung von ChatGPT angewandt
-(`data/`: 269 Operationen, alle 52 Claims `unchecked`). Nächste sinnvolle Schritte, jeweils mit
-Freigabe:
+ADR-0010 und ADR-0011 sind umgesetzt (Generation 10, rs-3 übernommen). Stand für
+Kleinflasche:
+- Pilot, Klassifikation, Gegenrechnung von ChatGPT, Aufteilung von C-51 und Regelwechsel sind
+  angewandt.
+- `data/`: 282 Operationen, alle 54 Claims `unchecked`.
 
-- Gegenprüfung von ADR-0011 (offene Aufgabe 12), danach Umsetzung als Generation 10;
-- Entscheidung über die Aufteilung von C-51 (offene Aufgabe 13);
+Für `validated` fehlt C-48 bis C-50 (und C-53) laut `status_json`:
+- Annahme durch den Menschen (Claim und A-9);
+- Extraktionsprüfung;
+- je Prüfweg Methodenprüfung, Reproduktion und Bestätigung der Formalisierung;
+- ein zweiter, unabhängiger Herleitungsweg einer dritten Partei.
+
+Nächste sinnvolle Schritte, jeweils mit Freigabe:
+
+- Gegenprüfung der Umsetzung von ADR-0011 (offene Aufgabe 12);
+- Arbeiten für andere Modelle (`docs/findings/kleinflasche_validierung_C48-C51.md` §6);
+- Reproduktion U-1 bis U-12 durch eine CI-Werkzeugidentität (kostenlos);
 - TESTS-Verknüpfungen der Quellskripte nach Bestätigung der Zuordnungen KF-M* (offene
   Aufgabe 10), damit scheinbare METHOD_DEVELOPMENT-Aufgaben verschwinden;
 - unabhängige Arbeiten am Pilot (offene Aufgabe 11), nicht durch Claude.

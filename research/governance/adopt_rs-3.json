@@ -1,0 +1,23 @@
+{
+  "about": "Dokumentierter Regelwechsel nach ADR-0011 (Freigabe des Projektleiters, 2026-12-17): Regelwerk rs-3 = rs-2 mit status_logic 4, für alle Claims ab dieser Journalstelle. Verwaltungsakt des Menschen I-1, keine Begutachtung.",
+  "ops": [
+    {
+      "op": "set_ruleset",
+      "actor": "I-1",
+      "payload": {
+        "version": "rs-3",
+        "params": {
+          "status_logic": 4
+        }
+      }
+    },
+    {
+      "op": "adopt_ruleset",
+      "actor": "I-1",
+      "payload": {
+        "version": "rs-3",
+        "reason": "ADR-0011, freigegeben vom Projektleiter am 2026-12-17: validated bleibt, der Validierungsweg wird ausgewiesen; ein Prinzipal je Fingerabdruck; zwei unabhängige Herleitungswege als Regelfall, maschinell geprüfter formaler Beweis mit unabhängig geprüfter Formalisierung als Ausnahme; alle Claims werden ab hier neu bewertet, frühere Bewertungen bleiben erhalten."
+      }
+    }
+  ]
+}

@@ -1,5 +1,11 @@
 # Kleinflasche C-48 bis C-51 · Erste Validierung (Gegenrechnung ChatGPT, Voraussetzungen)
 
+**Nachtrag 2026-12-17:** ADR-0011 ist umgesetzt (Generation 10, rs-3 übernommen, Operation 282).
+- C-51 ist in C-53 (Mathematik) und C-54 (physikalische Deutung) aufgeteilt (Operationen 270–280).
+- F-16 bis F-18 und der Jury-Zwang sind behoben.
+- Die Abschnitte unten beschreiben den Stand davor.
+- Die Liste der fehlenden Glieder steht jetzt je Claim in `status_json` (`not validated (deterministic route): …`).
+
 Stand 2026-12-17. Ausführender: Claude (gehostet, Identität nur `declared`). Keine kostenpflichtigen
 Modellaufrufe, keine Statusvergabe. Alle vier Claims sind danach weiter `unchecked`.
 

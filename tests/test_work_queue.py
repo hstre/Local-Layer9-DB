@@ -279,6 +279,12 @@ def test_completed_tasks_close_and_the_pipeline_moves_on(w, tools):
     assert "one identity" in ind["reason"] and a in ind["excluded_reviewers"]
     _check(w, b, c, m2, formalization="tr(R | V) = 28", domain="all 9 basis vectors",
            inp="in-3")
+    # ADR-0011 E2: b reproduced a's check before, so it knew the result; its own run is no
+    # independent derivation path either (derived from the journal, not declared)
+    (ind,) = _queue(w, c, "INDEPENDENT_DERIVATION")
+    assert "ADR-0011" in ind["reason"] and b in ind["excluded_reviewers"]
+    _check(w, tools[2], c, m2, formalization="tr(R | V) = 28", domain="all 9 basis vectors",
+           inp="in-4")
     assert "INDEPENDENT_DERIVATION" not in _types(w, c)
 
 

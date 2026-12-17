@@ -43,6 +43,8 @@ GOVERNANCE_OPS = frozenset(
         "register_identity", "accept", "reject", "deprecate", "unlink", "resolve_branch",
         # administrative authority (ADR-0001 §2): never a review, never sets a status
         "open_review", "advance_review", "abort_review", "release", "amend_source", "set_ruleset",
+        # ADR-0011 E5: a documented rule change for every claim (generation 10)
+        "adopt_ruleset",
         "dismiss_objection", "record_external_confirmation", "task_cancel",
     }
 )

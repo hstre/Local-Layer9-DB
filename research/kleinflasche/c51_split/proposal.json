@@ -1,0 +1,168 @@
+{
+  "about": "Aufteilung von C-51 (Freigabe des Projektleiters, 2026-12-17). Formuliert von Claude (I-4); Claude ist damit Autor der neuen Claims und von ihrer Prüfung ausgeschlossen. Kein Status, keine Ablösung von C-51.",
+  "base_journal": "269",
+  "ops": [
+    {
+      "ref": "$m",
+      "op": "refine",
+      "actor": "I-1",
+      "via": [
+        "I-4"
+      ],
+      "payload": {
+        "target": "C-51",
+        "statement": "Für die Einzelspiegelung diag(−1,1⁸) mit intrinsisch ungerader Dreiform, Pin-Lift mit Quadrat +1 und periodischen Überlagerungstranslationen haben die invarianten Unterräume der Lichtkegeldarstellungen die Dimensionen 36+28=64 (Metrik und Dreiform) und 64 (Gravitino), und der Lift der Spiegelung lässt 16 der 32 reellen Superladungen invariant.",
+        "category": "MODEL",
+        "modality": "hypothesis",
+        "assumptions": [
+          "A-9"
+        ],
+        "scope": "Beispiel IV §5 ohne Zusatztorus, neun transversale Richtungen, interner Nullimpuls, Reihenfolge Metrik, Dreiform, Gravitino. Periodische Translationen. Nur Darstellungstheorie, keine physikalische Deutung."
+      }
+    },
+    {
+      "ref": "$p",
+      "op": "refine",
+      "actor": "I-1",
+      "via": [
+        "I-4"
+      ],
+      "payload": {
+        "target": "C-51",
+        "statement": "Die in der mathematischen Teilaussage gezählten invarianten Nullmoden sind die masselosen Zustände der M-Theorie auf der flachen Kleinflasche: Es bleiben 16 Superladungen und 64+64 masselose Polarisationen.",
+        "category": "MODEL",
+        "modality": "hypothesis",
+        "assumptions": [
+          "A-9"
+        ],
+        "scope": "Beispiel IV §5 ohne Zusatztorus, neun transversale Richtungen, interner Nullimpuls, Reihenfolge Metrik, Dreiform, Gravitino. Periodische Translationen. Physikalische Deutung: Supergravitationsnäherung, generische Moduli ohne zusätzliche leichte Zustände an Symmetrieerweiterungspunkten."
+      }
+    },
+    {
+      "op": "link",
+      "actor": "I-1",
+      "via": [
+        "I-4"
+      ],
+      "payload": {
+        "src": "$p",
+        "rel": "DERIVED_FROM",
+        "dst": "$m"
+      }
+    },
+    {
+      "op": "link",
+      "actor": "I-1",
+      "via": [
+        "I-4"
+      ],
+      "payload": {
+        "src": "$m",
+        "rel": "HAS_EVIDENCE",
+        "dst": "E-52"
+      }
+    },
+    {
+      "op": "link",
+      "actor": "I-1",
+      "via": [
+        "I-4"
+      ],
+      "payload": {
+        "src": "$p",
+        "rel": "HAS_EVIDENCE",
+        "dst": "E-52"
+      }
+    },
+    {
+      "op": "link",
+      "actor": "I-1",
+      "via": [
+        "I-4"
+      ],
+      "payload": {
+        "src": "M-1",
+        "rel": "TESTS",
+        "dst": "$m"
+      }
+    },
+    {
+      "op": "link",
+      "actor": "I-1",
+      "via": [
+        "I-4"
+      ],
+      "payload": {
+        "src": "M-2",
+        "rel": "TESTS",
+        "dst": "$m"
+      }
+    },
+    {
+      "op": "link",
+      "actor": "I-1",
+      "via": [
+        "I-4"
+      ],
+      "payload": {
+        "src": "M-3",
+        "rel": "TESTS",
+        "dst": "$m"
+      }
+    },
+    {
+      "op": "classify_check",
+      "actor": "I-1",
+      "via": [
+        "I-4"
+      ],
+      "payload": {
+        "target": "$m",
+        "routes": [
+          {
+            "route": "symbolic_derivation",
+            "reach": "general",
+            "reason": "Spuren und Eigenraumdimensionen endlichdimensionaler Darstellungen; geschlossen berechenbar",
+            "domain": "die genannte Spiegelung mit den genannten Lift- und Paritätskonventionen"
+          }
+        ],
+        "formalization": "For the single reflection g = diag(-1, 1^8) with odd three-form, Pin lift squaring to +1, zero internal momentum and periodic covering translations, the +1 eigenspaces have dimensions 36 + 28 = 64 (bosons) and 64 (gravitino), and the reflection lift on the 32 real supercharges of Cl(10,1) keeps 16."
+      }
+    },
+    {
+      "op": "classify_check",
+      "actor": "I-1",
+      "via": [
+        "I-4"
+      ],
+      "payload": {
+        "target": "$p",
+        "routes": [
+          {
+            "route": "expert_review",
+            "reach": "judgement",
+            "reason": "die Gleichsetzung invarianter Nullmoden mit dem masselosen Spektrum ist eine physikalische Deutung (Supergravitationsnäherung, generische Moduli)",
+            "domain": "M-Theorie auf der flachen Kleinflasche, Beispiel IV §5"
+          },
+          {
+            "route": "source_check",
+            "reach": "provenance",
+            "reason": "Abgleich mit der zitierten Literatur zu 9D-N=1-Hintergründen",
+            "domain": "die in Two-Photons-IV.tex zitierten Arbeiten"
+          }
+        ]
+      }
+    },
+    {
+      "op": "annotate",
+      "actor": "I-1",
+      "via": [
+        "I-4"
+      ],
+      "payload": {
+        "target": "C-51",
+        "text": "Auf Entscheidung des Projektleiters (2026-12-17) aufgeteilt: mathematische Teilaussage und physikalische Deutung als eigene Claims (REFINES C-51). C-51 bleibt unverändert bestehen, bis die mathematische Teilaussage geprüft ist; die Ablösung ist ein eigener Verwaltungsschritt."
+      }
+    }
+  ]
+}

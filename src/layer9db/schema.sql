@@ -199,6 +199,25 @@ CREATE TABLE rulesets (
     created_seq  INTEGER NOT NULL
 );
 
+-- ADR-0011 E5: documented rule changes (adopt_ruleset) and every claim's evaluation as it stood
+-- just before the change; the new rule set governs all claims from that journal position on
+CREATE TABLE ruleset_adoptions (
+    seq       INTEGER PRIMARY KEY,
+    version   TEXT NOT NULL,
+    previous  TEXT,
+    reason    TEXT NOT NULL
+);
+
+CREATE TABLE reevaluations (
+    id           INTEGER PRIMARY KEY,
+    seq          INTEGER NOT NULL,
+    handle       TEXT NOT NULL,
+    ruleset      TEXT,
+    status       TEXT NOT NULL,
+    flags        INTEGER NOT NULL,
+    status_json  TEXT NOT NULL
+);
+
 -- Review rounds (ADR-0001 §3).
 CREATE TABLE rounds (
     handle        TEXT PRIMARY KEY,           -- R-1

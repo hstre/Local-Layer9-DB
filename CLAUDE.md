@@ -132,6 +132,18 @@ MIVP 2.1.
   evidence no longer counts in `query.lit_status` / `support_counts`; the rest is evaluated as it
   stands; if it carried the status the claim is `needs_rereview` (`rules._withdrawn_basis`),
   never refuted. Only withdrawals journaled at gen ≥ 9 are recorded (`withdrawals` table).
+- **Deterministic validation and principals (ADR-0011, generation 10, rule set rs-3 /
+  `status_logic` 4).** One fingerprint (`cih`) is one principal (`conflicts.principal`); every
+  independence rule compares principals from gen 10 (`Layer9._same`, `_is_claim_author`); the
+  model family is documented, never grounds for exclusion. Prior involvement of a check is derived
+  from the journal (`rules.check_independence`: claim author, earlier checks incl. reproductions,
+  methods, examinations, reviews); `prior_exposure` can only remove independence. `validated` has
+  two routes and always names it in `status_json.validation`: a review round, or the
+  deterministic route (`rules.deterministic_route`: faithful extraction → faithful formalisation →
+  examined method → reproduced run; two independent derivation paths from different lineages and
+  principals as the rule, one verifying `formal_proof` as the exception; numerical checks never
+  count). A documented rule change (`adopt_ruleset`, human only, with reason) governs every claim
+  from its seq on; the evaluation before it is kept in `reevaluations`.
 - **Honest MIVP.** Hosted chat models get at most `declared` identity; never label it attested.
 
 ## Working rules

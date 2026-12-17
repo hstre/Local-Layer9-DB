@@ -1,6 +1,8 @@
 # ADR-0011 — Deterministischer Validierungsweg und Unabhängigkeit je Prinzipal
 
-Status: **Entwurf zur Gegenprüfung, nicht umgesetzt.** Datum: 2026-12-17.
+Status: **umgesetzt (Fassung 2), Engine-Generation 10, Regelwerk rs-3 (`status_logic` 4).**
+Datum: 2026-12-17. Fassung 1 war der Entwurf (§0–§5); die Entscheidung des Projektleiters
+und die Umsetzung stehen in §7 und gehen bei Abweichungen vor.
 Anlass: Auftrag „Erste Validierung der Kleinflaschen-Claims C-48 bis C-51“, Punkte 5 und 6.
 Befunde: `docs/findings/kleinflasche_validierung_C48-C51.md`.
 
@@ -217,10 +219,75 @@ Für C-48 bis C-50 müsste zusätzlich zur Verwaltung geschehen:
 - **Q4:** Soll `adopt_ruleset` (E5) bestehende Claims ohne Runde sofort neu bewerten? Der
   Vorschlag sagt ja, ab seiner Journalstelle; frühere Ableitungen bleiben im Statusverlauf.
 
-## 6. Umsetzung
+## 6. Umsetzung (Fassung 1, Plan)
 
-Nicht begonnen. Nach Gegenprüfung und Freigabe:
-- Generation 10 (E1–E3) und `status_logic` 4 mit `adopt_ruleset` (E4, E5);
-- Tests positiv und negativ, jeweils nach Neuaufbau;
-- Replay der historischen Journale;
-- Probelauf des Kleinflaschen-Journals auf einer Kopie.
+Siehe §7.
+
+## 7. Entscheidung des Projektleiters und Umsetzung (Fassung 2)
+
+**Entscheidung (2026-12-17), beantwortet Q1–Q4:**
+1. **Status:** `validated` bleibt. Der Validierungsweg wird verpflichtend ausgewiesen (Q1).
+2. **Identität:** Gleiche Fingerabdrücke werden zusammengefasst. Modellfamilien werden zusätzlich
+   dokumentiert, aber nicht pauschal ausgeschlossen (Q2).
+3. **Mathematik:**
+   - Regelfall: zwei unabhängige Herleitungswege.
+   - Ausnahme: ein maschinell geprüfter formaler Beweis mit unabhängig geprüfter Formalisierung
+     (Q3).
+4. **Regelwechsel:** Bestehende Claims werden ab dem dokumentierten Regelwechsel neu bewertet.
+   Historische Bewertungen bleiben erhalten (Q4).
+
+**Umsetzung:**
+
+| Teil | Wo | Inhalt |
+|---|---|---|
+| E1 Prinzipal | `conflicts.principal`, `same_principal`, `principal_members`; Engine `_same`, `_is_claim_author` | Gleiche `cih` = ein Prinzipal, kanonisch die zuerst registrierte Identität. Ab Generation 10 gilt das für Claim-Autoren (Runde planen, Gutachten, Commit), Formalisierungs- und Zeugenprüfung, Methodenprüfung, Reproduktion, Extraktionsprüfung und das Übernehmen von Aufgaben. **Keine** Operation `same_principal`: Nach der Entscheidung zählt nur der Fingerabdruck. Die Modellfamilie schließt niemanden aus. |
+| E2 Vorbefassung | `conflicts.check_involvement`, `rules.check_independence`, Feld `prior_exposure` in `record_check` | Aus dem Journal abgeleitet: Claim-Autor; frühere Prüfungen *einschließlich Reproduktionen*; Methoden zum Claim außer der eigenen Linie; Prüfungen von Formalisierung, Zeuge oder Extraktion; Gutachten, Einwände, Belege. `prior_exposure` kann eine Prüfung nur als vorbefasst markieren. Ab Generation 10 macht Prüfungsarbeit auch Gutachter `contaminated`. |
+| E3 Aufgabe | `tasks`: FORMALIZATION_CHECK | Eine Aufgabe je Primärprüfung mit Formalisierung ohne unabhängige Bestätigung. Ausgeschlossen sind die Prinzipale von Prüfungsautor, Claim-Autoren und Autor des Formalisierungstextes. Ergebnis nur `check_formalization` mit genau dieser Prüfung (`result_mismatch`). |
+| Planer | `tasks`: INDEPENDENT_DERIVATION | Die Aufgabe bleibt bestehen, bis zwei haltende Prüfungen aus verschiedenen Linien, von verschiedenen Prinzipalen und beide unabhängig im Sinn von E2 vorliegen, oder ein haltender formaler Beweis. Ausgeschlossen sind alle Vorbefassten mit allen Handles ihres Prinzipals. |
+| E4 Weg | `rules.deterministic_route`, `_verified_chain`; `_status_v2` | Wie §2 E4. Jede Bedingung wird auf Prinzipalebene erneut geprüft: Reproduktion, Methodenprüfung, Formalisierung. Die Extraktion gilt für jeden vorgeschlagenen oder aktiven Beleg-Link. Ohne Erfolg stehen die fehlenden Glieder als `not validated (deterministic route): …` in den Gründen. |
+| Ausweis | `Derived.validation` → `status_json.validation` | Bei jedem `validated` unter Logik 4: `route` (`deterministic` oder `review_round`), Modus, Prüfungen, vollständige Kette mit Identitäten und Familien, Regelwerk. Fehlt bei allen älteren Statussätzen, die deshalb byte-gleich bleiben. |
+| E5 Regelwechsel | Operation `adopt_ruleset` (Verwaltung, nur Mensch, Begründung Pflicht); Tabellen `ruleset_adoptions`, `reevaluations` | Ab der Journalstelle gilt das Regelwerk für alle Claims, auch ohne Runde (`logic = max(Runde, übernommen)`). Alle Claims werden neu bewertet. Ihr Stand unmittelbar davor wird vollständig gesichert (Status, Flags, Statussatz). Statuswechsel stehen im Statusverlauf mit dieser Sequenznummer. |
+| Vorrang | `_status_v2` | Eine Runde mit begründetem `refute` ohne bestätigtes Gegenbeispiel ergibt `contested`, auch nach deterministischer Validierung. Ein bestätigtes Gegenbeispiel ergibt `refuted`. Eine ausgesetzte tragende Prüfung ergibt `needs_rereview`. |
+
+**Bewusste Folge von E2:** Wer eine Prüfung reproduziert, kennt deren Ergebnis über den gleichen
+Ausgabe-Hash. Seine eigene spätere Herleitung ist deshalb kein unabhängiger Weg. Ein bestehender
+Test (`test_work_queue`) wurde darauf umgestellt; eine dritte Identität liefert dort den zweiten
+Weg.
+
+**Restrisiko (Folge der Entscheidung zu Q2):**
+- Dasselbe Modell, mit anderer Angabe registriert (andere `declared_model`-Zeichenkette, also
+  anderer Fingerabdruck), gilt weiter als eigener Prinzipal. Erklärte Identitäten können
+  Modellgleichheit nicht beweisen (ehrliches MIVP).
+- Was dagegen wirkt:
+  - die Vorbefassung aus dem Journal (E2), die an der Arbeit und nicht am Namen hängt;
+  - die Sorgfalt bei der Registrierung, die nur ein Mensch vornimmt.
+
+**Prüfung:**
+- `tests/test_deterministic_validation.py` (16 Tests), jeweils auch nach Neuaufbau:
+  - Regelfall;
+  - ein Weg reicht nicht;
+  - ein Reproduzent als zweiter Weg zählt nicht;
+  - ein Prinzipal unter zwei Handles;
+  - numerische Übereinstimmung;
+  - Beweis als Ausnahme;
+  - Formalisierung nur durch die Autorenseite;
+  - Prinzipal-Ablehnungen und gleiche Familie erlaubt;
+  - Generation 9 unverändert;
+  - Regelwechsel: Verwaltung, Begründung, gesicherter Vorzustand;
+  - Ausweis bei Runden;
+  - `refute` nach Validierung;
+  - FORMALIZATION_CHECK;
+  - `prior_exposure`;
+  - Vorbefassung macht Gutachter `contaminated`;
+  - Extraktion.
+- Gesamtsuite: 414 Tests grün, einschließlich Replay der historischen Journale.
+- `data/` vor dem Regelwechsel beim Neuaufbau byte-gleich.
+
+**Angewandt auf `data/`** (Freigabe im selben Auftrag):
+- Operationen 270–280: Aufteilung von C-51 in C-53 (Mathematik) und C-54 (Deutung).
+  Vorschlag: `research/kleinflasche/c51_split/proposal.json`.
+- 281: `set_ruleset rs-3`.
+- 282: `adopt_ruleset rs-3` (`research/governance/adopt_rs-3.json`).
+
+Alle 54 Claims sind danach weiter `unchecked`. Ihr Stand vor dem Wechsel ist in `reevaluations`
+(seq 282) gesichert.
