@@ -14,6 +14,7 @@ Journal-Kopf: `9e2096e409b1645330e9069bd2cfff1b04691b06698377c77ab3187a7102e715`
 | INDEPENDENT_DERIVATION | 4 |
 | METHOD_EXAMINATION | 2 |
 | OPEN_QUESTION | 4 |
+| REVIEW_ROUND | 1 |
 
 ## So nimmst du eine Aufgabe
 
@@ -21,6 +22,8 @@ Journal-Kopf: `9e2096e409b1645330e9069bd2cfff1b04691b06698377c77ab3187a7102e715`
 2. Übernehmen: `python -m layer9db --home data op task_claim '{"task": "<task_key>"}' --actor I-n [--via I-m]`.
 3. Arbeiten. Sichtbar ist nur, was in der Spalte „vor eigener Arbeit sichtbar“ steht.
 4. Einreichen: `op task_submit` mit `input_hash`, `request_id` und `result` (eine der `result_ops`). Das Ergebnis ist ein gewöhnlicher Vorschlag, nie eine Governance-Operation.
+
+REVIEW_ROUND ist ein Angebot an die Verwaltung: Ein Mensch öffnet die Runde (`open_review`), mit menschlichen Fachleuten oder einer Modelljury. Keine Aufgabe löst einen kostenpflichtigen Modellaufruf aus. Mathematische Prüfwege haben Vorrang; eine ergänzende Begutachtung deckt nur den nicht rechnerisch entscheidbaren Teil.
 
 Ausgeschlossen sind die Autoren des Claims und bei Prüfaufgaben die Autoren der Aufgabe (ADR-0005 §1). Eine Prüfung durch dieselbe Identität ist nie unabhängig.
 
@@ -500,6 +503,7 @@ Ausgeschlossen sind die Autoren des Claims und bei Prüfaufgaben die Autoren der
 | CHECK_REPRODUCTION | U-7 is documented but not reproduced by another identity | the method and the input; the task pack omits the recorded output hash. Blinding is organisational: the journal is public, so do not read the earlier output before your own run | I-2, I-3 | task:e12aae3458d9c4bf89784d740c27bf90 |
 | CHECK_REPRODUCTION | U-8 is documented but not reproduced by another identity | the method and the input; the task pack omits the recorded output hash. Blinding is organisational: the journal is public, so do not read the earlier output before your own run | I-2, I-3 | task:1a59564b962fd59c10059a6f6b4216d9 |
 | INDEPENDENT_DERIVATION | all holding checks come from one identity | the claim and its assumptions; not the existing check's method or output — another principle is the point | I-2, I-3 | task:54f291b54c386573f11dff62bbca5896 |
+| REVIEW_ROUND | judgement route classified, supplementary to a deterministic route | an offer to the administrator, not a task to take: a human opens the round; reviewers then see only the blind packet | I-2 | task:03c577b36f6d2dfc93fca9af4b026cad |
 
 ### C-52
 

@@ -41,6 +41,8 @@ TASK_TYPES = (
     "EXTRACTION_CHECK", "FORMALIZATION", "METHOD_DEVELOPMENT", "METHOD_EXAMINATION", "RUN_CHECK",
     "CHECK_REPRODUCTION", "INDEPENDENT_DERIVATION", "CHECK_CONFLICT", "STALE_CHECK",
     "OPEN_QUESTION",
+    # generation 8: routes without a recorded method
+    "REVIEW_ROUND", "SOURCE_CHECK",
 )
 
 # Which journal operation may carry the result of a task of each type. A result is always an
@@ -72,6 +74,12 @@ RESULT_OPS: dict[str, frozenset[str]] = {
     "CHECK_CONFLICT": frozenset({"raise_objection", "check_witness", "annotate"}),
     "STALE_CHECK": frozenset({"record_check"}),
     "OPEN_QUESTION": frozenset({"claim", "link", "record_attempt", "create"}),
+    # generation 8: a review round is opened by a human (open_review, governance); the task is
+    # an offer to the administrator and carries no result operation of its own
+    "REVIEW_ROUND": frozenset(),
+    # a source check: independent evidential support, or an objection that the source does not
+    # carry the claim
+    "SOURCE_CHECK": frozenset({"support", "raise_objection"}),
 }
 
 # Tasks that examine someone else's content: their author may not take them (no self-review,
@@ -81,7 +89,7 @@ CHECKING_TYPES = frozenset({
     "CONFLICT_RESOLUTION",
     # ADR-0010: examining a claim, its extraction or its checks is no work for its authors
     "CHECK_CLASSIFICATION", "EXTRACTION_CHECK", "RUN_CHECK", "CHECK_REPRODUCTION",
-    "INDEPENDENT_DERIVATION", "CHECK_CONFLICT", "STALE_CHECK",
+    "INDEPENDENT_DERIVATION", "CHECK_CONFLICT", "STALE_CHECK", "SOURCE_CHECK",
 })
 
 VISIBILITIES = ("public", "blind", "embargoed")
@@ -480,6 +488,30 @@ def research_tasks(conn: sqlite3.Connection, frozen: dict[str, int] | None = Non
                     add("RUN_CHECK", f"Run {m['method']} on {h} ({rt})",
                         {"route": rt, "method": m["method"]},
                         why=f"{m['method']} is linked, no check with it yet", excluded=excl)
+        # ── routes without a recorded method (generation 8): offered, never run automatically
+        judged = [r for r in routes if r in vocab.JUDGEMENT_ROUTES]
+        if judged and not _round_for(conn, h, version):
+            state = conn.execute("SELECT state FROM nodes WHERE handle=?", (h,)).fetchone()[0]
+            deterministic = sorted(r for r in routes if r not in vocab.JUDGEMENT_ROUTES
+                                   and r != "source_check")
+            add("REVIEW_ROUND", f"Offer a review round for {h} ({', '.join(sorted(judged))})",
+                {"routes": sorted(judged), "supplementary": bool(deterministic),
+                 "deterministic_routes": deterministic,
+                 "reasons": [x for r in sorted(judged) for x in routes[r]["reasons"]],
+                 "claim_state": state,
+                 "next_step": ("the claim is only proposed: a human must accept it first "
+                               "(governance); then " if state != "active" else "")
+                 + "a human opens a review round (open_review) with human experts or a model "
+                   "jury; no model is called by this task — paid runs start only by hand behind "
+                   "the cost gate"},
+                why=("judgement route classified" + (", supplementary to a deterministic "
+                     "route" if deterministic else ", no deterministic route known")),
+                priority=0 if deterministic else 1, excluded=excl)
+        if "source_check" in routes and not _source_checked(conn, h, excl):
+            add("SOURCE_CHECK", f"Check {h} against the source it relies on",
+                {"route": "source_check", "reasons": routes["source_check"]["reasons"]},
+                why="source check classified, no independent evidential support or source "
+                    "objection yet", excluded=excl)
         # ── checks: reproduction, independence, conflict, staleness
         states = {s["handle"]: s for s in rules.check_states(conn, h)}
         primary = [k for k in checks if not k["reproduces"]]
@@ -492,9 +524,10 @@ def research_tasks(conn: sqlite3.Connection, frozen: dict[str, int] | None = Non
                     why=f"{k['handle']} is documented but not reproduced by another identity",
                     excluded=sorted(set(excl) | {k["author"]}))
             lineage = rules.method_lineage(conn, k["method"])
-            if lineage[-1] != k["method"] or conn.execute(
+            rerun = any(x["method"] == lineage[-1] and x["seq"] > k["seq"] for x in primary)
+            if not rerun and (lineage[-1] != k["method"] or conn.execute(
                     "SELECT state FROM nodes WHERE handle=?", (k["method"],)
-            ).fetchone()["state"] == "deprecated":
+            ).fetchone()["state"] == "deprecated"):
                 newest = lineage[-1]
                 add("STALE_CHECK", f"Re-run {k['handle']} of {h} with the current method",
                     {"check": k["handle"], "method": k["method"], "current": newest},
@@ -548,11 +581,74 @@ def research_tasks(conn: sqlite3.Connection, frozen: dict[str, int] | None = Non
         attempts = [{"attempt": a["handle"], "text": a["text"]} for a in conn.execute(
             "SELECT handle, text FROM nodes WHERE type='attempt' AND "
             "json_extract(data_json, '$.target')=? ORDER BY created_seq", (q["handle"],))]
+        pack = {"question": q["handle"], "text": q["text"], "failed_attempts": attempts}
+        pending = [lk["handle"] for lk in access.visible_links(conn, conn.execute(
+            "SELECT * FROM links WHERE dst=? AND rel='ANSWERS' AND state NOT IN "
+            "('active', 'retired') ORDER BY created_seq", (q["handle"],)))]
+        if pending:
+            pack["pending_answers"] = pending   # F-14: proposed, not yet accepted
         out.append(_derived(
-            "OPEN_QUESTION", None, None, f"Work on {q['handle']}: {q['text']}",
-            {"question": q["handle"], "text": q["text"], "failed_attempts": attempts},
-            priority=0, reason="open question without an accepted answer"))
-    return out
+            "OPEN_QUESTION", None, None, f"Work on {q['handle']}: {q['text']}", pack,
+            priority=0, reason="open question without an accepted answer" + (
+                f"; proposed answer {', '.join(pending)} not yet accepted" if pending else "")))
+    return _persisting(conn, out)
+
+
+# Needs that end with the work being done, not with a change of state: a reassessment after a
+# changed premise is the re-check itself. Every other research need is derived from the state
+# and must stay visible while it holds (F-14).
+CLOSED_BY_COMPLETION = frozenset({"REASSESSMENT"})
+
+
+def _persisting(conn: sqlite3.Connection, out: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """F-14: a done task never hides a need that still holds. When a derived need has the key of
+    a task already done (its result changed nothing the derivation sees — a proposed link, an
+    annotation), the need is derived again with the earlier results as prior work, under a new
+    key. Cancelled tasks stay hidden: cancelling is a deliberate decision."""
+    done: dict[str, list[dict[str, Any]]] = {}
+    for r in conn.execute(
+        "SELECT t.task_key, t.handle, e.result_ref FROM tasks t JOIN task_events e ON "
+        "e.task=t.handle AND e.kind='submit' WHERE t.cancelled_seq IS NULL ORDER BY e.seq"
+    ):
+        done.setdefault(r["task_key"], []).append({"task": r["handle"],
+                                                   "result": r["result_ref"]})
+    res = []
+    for d in out:
+        prior: list[dict[str, Any]] = []
+        while d["task_type"] not in CLOSED_BY_COMPLETION and d["task_key"] in done:
+            prior = prior + done[d["task_key"]]
+            refs = ", ".join(x["result"] or x["task"] for x in prior)
+            d = _derived(d["task_type"], d["target_claim"], d["target_version"],
+                         d["research_question"], {**d["input"], "prior_results": prior},
+                         eligible_agents=d["eligible_agents"] or None,
+                         excluded=d["excluded_reviewers"], priority=d["priority"],
+                         visibility=d["visibility"],
+                         reason=f"{d.get('reason') or 'still open'}; earlier results: {refs}")
+        res.append(d)
+    return res
+
+
+def _round_for(conn: sqlite3.Connection, claim: str, version: str) -> bool:
+    """A review round about this version of the claim exists (any phase but aborted)."""
+    for r in conn.execute("SELECT packet_json FROM rounds WHERE claim=? AND phase!='aborted'",
+                          (claim,)):
+        if json.loads(r[0])["claim"].get("claim_id") == version:
+            return True
+    return False
+
+
+def _source_checked(conn: sqlite3.Connection, claim: str, authors: list[str]) -> bool:
+    """Someone other than the claim's authors gave evidential support, or objected that the
+    evidence does not carry the claim."""
+    for r in conn.execute("SELECT actor, via_json FROM support_events WHERE claim=? AND "
+                          "evidential=1", (claim,)):
+        via = json.loads(r["via_json"] or "[]")
+        if (via[-1] if via else r["actor"]) not in authors:
+            return True
+    from . import rules
+
+    return any(o["kind"] in ("evidence_gap", "extraction") and o["raised_by"] not in authors
+               and not o["against"] for o in rules._objections(conn, claim))
 
 
 # ── state ───────────────────────────────────────────────────────────────────────────────────

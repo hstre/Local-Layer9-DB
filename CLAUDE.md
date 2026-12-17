@@ -121,6 +121,10 @@ MIVP 2.1.
   handle (= version), check, question, link, method kind, formal statement — via the single
   function `tasks.result_mismatch`, checked before the result op runs; a failed attempt never
   answers a question or refutes a claim.
+  Since generation 8 (F-14) a need disappears only by state, never because a task was done:
+  a persisting need is derived again with `prior_results` (`tasks._persisting`; exception
+  REASSESSMENT). Judgement routes yield REVIEW_ROUND, an offer to the administrator that
+  cannot be taken as a task and never triggers a model call; `source_check` yields SOURCE_CHECK.
 - **Honest MIVP.** Hosted chat models get at most `declared` identity; never label it attested.
 
 ## Working rules

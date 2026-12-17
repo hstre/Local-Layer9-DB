@@ -34,9 +34,10 @@ from .journal import Journal, JournalError, seal_record
 # Engine generation stamped on every new journal record. Validation behaviour that would refuse
 # or reshape operations differently is gated on it, so records written by an older engine replay
 # to exactly the state they produced (records without ``gen`` are generation 2 = ADR-0002).
-ENGINE_GENERATION = 7   # 5: ADR-0009 (methods with check kind, recorded checks)
+ENGINE_GENERATION = 8   # 5: ADR-0009 (methods with check kind, recorded checks)
                         # 6: ADR-0010 (classifications, method examination, method fields)
                         # 7: F-11/F-12 (a task result must match method, check, question)
+                        # 8: F-14, review-round and source-check tasks (an offer is not taken)
 
 
 class OpError(Exception):
@@ -2751,6 +2752,11 @@ class Layer9:
             raise OpError("already_claimed", f"{t['handle']} is claimed by {st['assigned_to']} "
                           f"until {st['lease_until']}")
         who = agent["handle"]
+        if ctx.gen >= 8 and not tasks.result_ops(t["task_type"], json.loads(t["input_json"]),
+                                                 ctx.gen):
+            raise OpError("administrative", f"{t['handle']} is an offer to the administrator "
+                          f"({t['task_type']}): it is done by a governance operation, not taken "
+                          "as a task")
         eligible = json.loads(t["eligible_agents_json"])
         if eligible and who not in eligible:
             raise OpError("not_eligible", f"{t['handle']} is reserved for {', '.join(eligible)}")

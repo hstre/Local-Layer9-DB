@@ -309,3 +309,16 @@ weil die Zuordnung meist nur erschlossen ist. Sie zu verknüpfen wäre ein eigen
     C-35, C-37, C-52).
   - Unverändert: CHECK_REPRODUCTION 8, INDEPENDENT_DERIVATION 4, METHOD_EXAMINATION 2,
     EXTRACTION_CHECK 52, OPEN_QUESTION 4.
+
+### 5.7 Korrektur F-14 und Aufgaben für Routen ohne Methode (Generation 8)
+
+- **Grundsatz:** Ein Bedarf verschwindet nur durch den Zustand, nie durch die Erledigung einer
+  Aufgabe.
+  - Ein fortbestehender Bedarf erscheint mit den früheren Ergebnissen als Vorarbeit erneut.
+  - Vorgeschlagene Antworten halten eine Frage offen, bis sie angenommen sind.
+  - STALE_CHECK schließt über den Zustand.
+- **Neue Aufgaben:**
+  - REVIEW_ROUND ist ein nicht übernehmbares Angebot an die Verwaltung. Ergänzend zu einem
+    deterministischen Weg hat es niedrigere Priorität. Es löst keinen Modellaufruf aus.
+  - SOURCE_CHECK schließt durch unabhängige belegende Unterstützung oder einen Einwand.
+- **Details:** `docs/findings/f14_persistent_needs.md`.

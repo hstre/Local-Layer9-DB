@@ -29,7 +29,7 @@ Zuletzt aktualisiert: 2026-12-17.
     gegengeprüft hat.
 
 - **ADR-0010 umgesetzt** (Auftrag „Vom Forschungsarchiv zum selbstständig arbeitenden
-  Prüfverfahren“). Engine-Generation 6, seit F-11/F-12 Generation 7.
+  Prüfverfahren“). Engine-Generation 6, seit F-11/F-12 Generation 7, seit F-14 Generation 8.
   - Commits: `99c7d80` (Schritte 1–3), `e112f7c` (Inventar, Pilotwege), danach Pilotvorschlag,
     Bestandsaufnahme, `WORK_QUEUE.md` (siehe `git log`).
   - Was umgesetzt ist:
@@ -92,7 +92,9 @@ Zuletzt aktualisiert: 2026-12-17.
 8. **ADR-0010 Gegenreview durch ChatGPT:** erster Durchgang erfolgt.
    - Pilot bestätigt (Hashes der Ausgaben gleich), Freigabe empfohlen;
    - F-13 behoben;
-   - F-11 und F-12 behoben (Generation 7). **Gegenreview der Korrektur offen.**
+   - F-11 und F-12 behoben (Generation 7), von ChatGPT bestätigt.
+   - F-14 und die Aufgaben für Routen ohne Methode behoben (Generation 8). **Gegenreview
+     offen.** Danach will ChatGPT den Klassifikationsvorschlag zur Freigabe empfehlen.
    - Bis dahin keine Änderung an `data/` (Nutzer).
 
    Ursprünglich offene Prüfpunkte:
@@ -129,7 +131,8 @@ Zuletzt aktualisiert: 2026-12-17.
 | Importierte Annahmen-Verknüpfungen sind `proposed`, `_lost_foundation` sieht sie nicht | REASSESSMENT-Aufgabe statt Statusänderung (Replay bleibt gleich) | umgangen, ADR-0010 §5.2 |
 | F-13: C-21 nur als Jury/Fachbegutachtung klassifiziert, obwohl Teil II einen Beweis gibt (Gegenreview ChatGPT) | Herleitung primär, Begutachtung ergänzend; Test `test_jury_is_never_the_only_route…` | gelöst (ADR-0010 §5.5) |
 | F-11/F-12: falsche Methode bzw. falsche Frage erledigte eine Aufgabe (Gegenreview ChatGPT); Untersuchung aller Typen fand 4 weitere Fälle | `tasks.result_mismatch`, Generation 7, 11 Tests | gelöst (`docs/findings/f11_f12_task_result_match.md`) |
-| Routen ohne Methode (Begutachtung, Quellenprüfung) erzeugen keine Aufgabe; C-10 hat keine Prüfaufgabe | nur dokumentiert | offen, braucht Entscheidung |
+| Routen ohne Methode (Begutachtung, Quellenprüfung) erzeugten keine Aufgabe; C-10 hatte keine Prüfaufgabe (bestätigt von ChatGPT) | REVIEW_ROUND (Angebot, nicht übernehmbar, kein Modellaufruf) und SOURCE_CHECK, Generation 8 | gelöst (`docs/findings/f14_persistent_needs.md`) |
+| F-14: erledigte Aufgabe verdeckte fortbestehenden Bedarf (offene Frage nach vorgeschlagenem Link; ebenso Geltungsbereich/Annahmen); STALE_CHECK schloss nur durch Erledigung | Bedarf nur durch Zustand beendet, Neuableitung mit `prior_results`; 7 Tests | gelöst |
 | CI rot auf `713f052`: CI installiert ein neueres `ruff` (0.17.x) als die lokale Umgebung (0.16.9), neue SIM102-Meldung | behoben in `61d674f`; vor dem Push auch mit aktuellem `ruff` prüfen | gelöst |
 | Zu strenger Parser (DESi-Lehre) | Rohantworten, `reparse.py`, Formfehler ≠ Urteil | übernommen (v4) |
 

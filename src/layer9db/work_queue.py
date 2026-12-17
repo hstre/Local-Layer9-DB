@@ -26,6 +26,9 @@ _VISIBILITY = {
                               "or output — another principle is the point",
     "CHECK_CLASSIFICATION": "everything public; earlier classifications are visible, so write "
                             "your own before reading them if you want an independent one",
+    "REVIEW_ROUND": "an offer to the administrator, not a task to take: a human opens the round; "
+                    "reviewers then see only the blind packet",
+    "SOURCE_CHECK": "everything public; read the cited source itself, not only the extraction",
 }
 _DEFAULT_VIS = "everything public about the claim"
 
@@ -70,6 +73,11 @@ def render(conn: sqlite3.Connection, head: str) -> str:
         "4. Einreichen: `op task_submit` mit `input_hash`, `request_id` und `result` (eine der "
         "`result_ops`). Das Ergebnis ist ein gewöhnlicher Vorschlag, nie eine Governance-"
         "Operation.",
+        "",
+        "REVIEW_ROUND ist ein Angebot an die Verwaltung: Ein Mensch öffnet die Runde "
+        "(`open_review`), mit menschlichen Fachleuten oder einer Modelljury. Keine Aufgabe löst "
+        "einen kostenpflichtigen Modellaufruf aus. Mathematische Prüfwege haben Vorrang; eine "
+        "ergänzende Begutachtung deckt nur den nicht rechnerisch entscheidbaren Teil.",
         "",
         "Ausgeschlossen sind die Autoren des Claims und bei Prüfaufgaben die Autoren der Aufgabe "
         "(ADR-0005 §1). Eine Prüfung durch dieselbe Identität ist nie unabhängig.",
