@@ -1,7 +1,7 @@
 # ADR-0012 — Tätigkeitsnachweis, Abdeckung und Overclaiming-Kontrolle
 
-Status: **Entwurf (Fassung 1), zur Gegenprüfung.** Die Umsetzung arbeitet nur mit
-synthetischen Daten. Produktive Forschungsdaten werden erst nach ausdrücklicher Freigabe
+Status: **Entwurf (Fassung 1), umgesetzt als Erprobung, zur Gegenprüfung.** Die Umsetzung
+(§6) arbeitet nur mit synthetischen Daten. Produktive Forschungsdaten werden erst nach ausdrücklicher Freigabe
 angebunden, die Website erst nach Freigabe veröffentlicht.
 Datum: 2026-12-17.
 Anlass: Arbeitsauftrag „Layer 9: Tätigkeitsnachweis, Overclaiming-Kontrolle und
@@ -84,7 +84,8 @@ Es entsteht also nichts doppelt.
 
 ### 2.1 Eigenes Tätigkeitsjournal neben dem Haupt-Journal
 
-- **Ort:** `<home>/activity/events.jsonl` mit eigenem Cache `<home>/.cache/activity.sqlite`.
+- **Ort:** ein eigenes Verzeichnis, z. B. `<home>/activity/`, mit `events.jsonl` und dem
+  Cache `.cache/activity.sqlite` darin.
 - **Journal:** append-only und hash-verkettet. Es ist dieselbe `Journal`-Klasse wie beim
   Haupt-Journal.
 - **Cache:** Er ist eine deterministische Funktion des Journals. Nach einem Rebuild sind alle
@@ -216,13 +217,15 @@ Eine Arbeitsbehauptung (`work_claim`, erklärt) besteht aus Posten. Typen:
 | Urteil | Bedingung |
 |---|---|
 | **gedeckt** | Die beobachteten Ereignisse decken den Posten vollständig. |
-| **widerlegt** | Jeder Kanal, über den der Posten hätte erfüllt werden können, ist für alle Sitzungen des Prinzipals im Auftrag als **vollständig erfasst** angemeldet, und der Nachweis bleibt hinter dem Posten zurück. |
+| **widerlegt** | Ein Mensch hat im Auftrag erklärt, dass der Teilnehmer nur in beobachteten Sitzungen arbeitet (`participants: {I-n: observed_only}`). Der betreffende Kanal ist in allen seinen Sitzungen des Auftrags als **vollständig erfasst** angemeldet. Und der Nachweis bleibt hinter dem Posten zurück. |
 | **teilweise gedeckt** | Ein Teil ist beobachtet, der Rest kann über einen nicht vollständig erfassten Kanal erfolgt sein. |
 | **nicht entscheidbar** | Nichts ist beobachtet, und es gibt einen nicht vollständig erfassten Kanal. Ebenso alles auf dem Niveau „bearbeitet“, für das kein Ergebnis-Nachweis existieren kann. |
 
 Folgen:
-- **Abbruch (Test 6):** Eine beobachtete abgebrochene Sitzung erfüllt keine
-  Vollständigkeitsbehauptung.
+- **Abbruch (Test 6):**
+  - Was vor dem Abbruch ausgeliefert wurde, bleibt ausgeliefert.
+  - Der Abbruch steht als Grund beim Urteil.
+  - Die Vollständigkeit muss trotzdem durch Abdeckung belegt sein.
 - **Übernommenes Ergebnis (Test 5):**
   - Eine Behauptung „ausgeführt“ ist nur durch ein `executed` desselben Prinzipals gedeckt.
   - Ein beobachtetes `reused` steht als Grund daneben.
@@ -230,7 +233,8 @@ Folgen:
     angezeigt. Es ist ein Hinweis, kein Urteil.
 
 Weitere Regeln:
-- **Jedes Urteil nennt seine Gründe und die Ereignis-Handles** (`E-n`), auf denen es beruht.
+- **Jedes Urteil nennt seine Gründe und die Ereignis-Handles** (`AE-n`; `E-n` ist im
+  Haupt-Journal schon vergeben), auf denen es beruht.
   Das Dashboard verlinkt sie bis zum einzelnen Ereignis.
 - **Selbstkorrektur (Test 7):**
   - `correct_claim` verweist auf die ursprüngliche Behauptung.
@@ -251,7 +255,7 @@ Weitere Regeln:
     eingefrorener Basis betreffen (`access.blind_claims` / `frozen_basis`), fehlen in der
     öffentlichen Ansicht *vollständig*.
   - Das gilt auch für Zählungen, Zeitstempel und Ereignisnummern. Der öffentliche Export
-    nummeriert sichtbare Ereignisse neu und zeigt nie journalinterne `E-n`.
+    nummeriert sichtbare Ereignisse neu (`P-n`) und zeigt nie journalinterne `AE-n`.
   - Test 11 prüft das so: Der öffentliche Export ist byte-gleich, ob es diese Ereignisse gibt
     oder nicht.
 - **Nie öffentlich:**
@@ -351,3 +355,47 @@ Weitere Regeln:
    - der Forschungs-Harness (`layer9db/research/`, Auslieferung der Prompt-Bereiche);
    - der Reproduktions-Workflow (Ausführung).
    - Beide erst nach Freigabe anbinden.
+
+## 6. Umsetzung (Fassung 1, Erprobung mit synthetischen Daten)
+
+**Commits:** ADR `35614b9`, Tätigkeitsjournal `697a12b`, Dashboard `d9c8ad3`. Siehe
+`git log -- src/layer9db/activity.py src/layer9db/site.py`.
+
+**`src/layer9db/activity.py`:**
+- Klasse `Activity(root, main)`: eigenes Journal und eigener Cache; das Haupt-Journal wird nur
+  gelesen.
+- Die Prüfungen (`_check`) laufen beim Schreiben **und** bei jedem Rebuild. Eine von Hand
+  angehängte Zeile mit intakter Hash-Kette, aber falschem Schreiber, wird beim Rebuild
+  abgewiesen (Test 14).
+- `verdicts`, `coverage` und `export(view, reader)` sind reine Funktionen des Caches und der
+  Identitäten des Haupt-Journals.
+- `PUBLIC_FIELDS` ist die Positivliste.
+- Die öffentliche Ansicht lässt außerdem Kosten, Suchen und Selbstberichte vollständig weg.
+
+**`src/layer9db/site.py` mit `site_page.html`:**
+- `python -m layer9db site --out DIR [--view public|private] [--activity DIR] [--reader I-n]`;
+- `--demo` erzeugt die synthetische Demo (`research/activity_demo/`).
+- Workflow `l9-site`: nur manuell, erzeugt ein Artefakt, kein Pages-Deploy, kein Commit.
+
+**Tests:** `tests/test_activity.py` (14 Abnahmefälle und Schutzregeln) und
+`tests/test_site.py` (Determinismus, öffentliche Ansicht, Skript-Einbettung, CLI).
+
+**Ergänzungen gegenüber §2, beim Umsetzen entstanden:**
+- Teilnehmermodus `observed_only | open` im Auftrag. Ohne die Erklärung eines Menschen, dass
+  ein Teilnehmer nur beobachtet arbeitet, gibt es kein „widerlegt“.
+- Die Arbeitsbehauptung wird gegen die Ereignisse *vor* ihr geprüft, und gegen die
+  Umfangsversion, die zu ihrem Zeitpunkt galt. Nachträgliche Arbeit deckt eine frühere
+  Behauptung nicht.
+- Die private Ansicht verbirgt Aufträge zu blinden Claims ebenfalls, außer vor ihren
+  Teilnehmern. Das ist dieselbe Zugriffsregel wie in ADR-0002 §2. Auch der Administrator sieht
+  sie nicht.
+
+**Grenzen, ehrlich benannt:**
+- Die Identität des Beobachters ist erklärt, nicht signiert (§2.2).
+- „Bearbeitet“ ist nur über ein Ergebnis belegbar. Ob ein Modell einen Bereich „verstanden“
+  hat, misst nichts hier.
+- Die Seite ist periodisch, nicht in Echtzeit.
+- Der Abschnitt zum wissenschaftlichen Stand zeigt `data/` so, wie es öffentlich ohnehin
+  ist.
+- Es gibt noch keinen echten Beobachter. Die Anbindung des Forschungs-Harness und des
+  Reproduktions-Workflows folgt erst nach Freigabe (§5, Frage 5).

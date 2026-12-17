@@ -156,9 +156,18 @@ Zuletzt aktualisiert: 2026-12-17.
 
 15. **Tätigkeitsnachweis und Dashboard** (Auftrag „Tätigkeitsnachweis, Overclaiming-Kontrolle
     und Live-Dashboard“), Entwurf `docs/ADR-0012-activity-evidence.md`.
-    - **Erledigt:** Bestandsaufnahme (ADR-0012 §0) und Entscheidungsentwurf.
-    - **In Arbeit:** Tätigkeitsjournal mit 14 Abnahmetests, danach Dashboard mit synthetischen
-      Daten.
+    - **Erledigt:**
+      - Bestandsaufnahme und Entscheidungsentwurf (`35614b9`);
+      - Tätigkeitsjournal `src/layer9db/activity.py` mit den 14 Abnahmefällen
+        (`tests/test_activity.py`, `697a12b`);
+      - Dashboard `src/layer9db/site.py` mit synthetischer Demo `research/activity_demo/` und
+        Workflow `l9-site` (nur Artefakt, `d9c8ad3`);
+      - Gegenreview-Paket `docs/findings/adr0012_review_package.md`.
+    - **Prüfstand:** 488 Tests grün, `ruff` sauber, `data/` unverändert (282 Operationen).
+    - **Offen:**
+      - Gegenreview durch ChatGPT;
+      - Entscheidungen zu ADR-0012 §5 (Speicherort, Lesart „gelesen“, Vollständigkeit,
+        öffentliche Felder, erster echter Beobachter).
     - **Gesperrt bis Freigabe:**
       - produktive Daten;
       - Speicherort der Tätigkeitsdaten;
@@ -240,6 +249,12 @@ Für `validated` fehlt C-48 bis C-50 (und C-53) laut `status_json`:
 - Extraktionsprüfung;
 - je Prüfweg Methodenprüfung, Reproduktion und Bestätigung der Formalisierung;
 - ein zweiter, unabhängiger Herleitungsweg einer dritten Partei.
+
+**Tätigkeitsnachweis (ADR-0012):**
+- Entwurf und Erprobung mit synthetischen Daten sind fertig.
+- Nächster Schritt: Gegenreview durch ChatGPT mit `docs/findings/adr0012_review_package.md`.
+- Danach entscheidest du die Fragen in ADR-0012 §5.
+- Erst dann folgen produktive Daten und ein Pages-Deploy.
 
 Nächste sinnvolle Schritte, jeweils mit Freigabe:
 

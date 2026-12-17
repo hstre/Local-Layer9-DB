@@ -155,6 +155,16 @@ MIVP 2.1.
   engine states the journal cannot tell apart; the default is acc69a6 / 146b0e4, the other
   (`rules.HISTORICAL_VARIANTS`) only via the read-only `Layer9(home, variants=[…])`, which
   keeps its own cache and never writes. Never rewrite a journal to settle such a question.
+- **Activity evidence (ADR-0012, draft, synthetic only).** `layer9db/activity.py` is a second
+  journal beside the main one; it reads the main journal, never writes it, and never changes a
+  status. Technical evidence (`observed`) only by a tool identity a human registered as observer,
+  never for its own principal's session — checked on write *and* rebuild; participants write only
+  `declared` claims. Missing evidence is "unknown" unless a human declared the participant
+  `observed_only` and the channel is complete; "processed" is never complete. Coverage is
+  interval sets (no double counting), percentages only for a known size; verdicts per item and
+  level, no score. Public export: only `PUBLIC_FIELDS`, orders on blind/frozen claims dropped
+  entirely (also counts), events renumbered. The dashboard (`site.py`) is a derived, periodic
+  view; no Pages deploy and no production activity data without the user's approval.
 - **Honest MIVP.** Hosted chat models get at most `declared` identity; never label it attested.
 
 ## Working rules
