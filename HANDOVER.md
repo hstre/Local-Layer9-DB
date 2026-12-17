@@ -47,10 +47,9 @@ Zuletzt aktualisiert: 2026-12-17.
     - Bestandsaufnahme der 52 Claims: `docs/findings/kleinflasche_bestand.md`.
     - **Pilot angewandt** (Freigabe des Nutzers nach Gegenreview): `data/` hat jetzt 210
       Operationen; C-48 bis C-51 bleiben `unchecked`.
-    - Der Klassifikationsvorschlag für die übrigen 48 Claims ist **nicht** angewandt.
-    - Ursprünglich lag alles nur als **Vorschlag** vor (`research/kleinflasche/pilot/proposal.json`,
-      `research/kleinflasche/classification_proposal.json`). Es ist **nicht** auf `data/`
-      angewandt.
+    - **Klassifikationsvorschlag angewandt** (Freigabe des Nutzers nach Generation 9):
+      Operationen 211–259, `data/` hat jetzt 259 Operationen (Kopf `d358a960…`). Alle 52 Claims
+      bleiben `unchecked`; die Zuordnung ist Logistik, kein Prüfergebnis.
 
 ## 2. Abgeschlossene Entscheidungen
 
@@ -96,9 +95,8 @@ Zuletzt aktualisiert: 2026-12-17.
    - F-14 und die Aufgaben für Routen ohne Methode behoben (Generation 8), von ChatGPT bestätigt.
    - F-15 behoben (nur Sicht, keine neue Generation), von ChatGPT bestätigt.
    - F-15b (Statusregel) behoben, Generation 9, vom Nutzer mit Präzisierung freigegeben.
-     Danach will ChatGPT den Klassifikationsvorschlag zur Freigabe empfehlen. Der Trockenlauf
-     unter Generation 9 ergibt denselben Arbeitsvorrat wie unter Generation 8.
-   - Bis dahin keine Änderung an `data/` (Nutzer).
+     Der Trockenlauf unter Generation 9 ergab denselben Arbeitsvorrat wie unter Generation 8.
+   - Klassifikationsvorschlag danach vom Nutzer freigegeben und angewandt.
 
    Ursprünglich offene Prüfpunkte:
    - Umsetzung und Abweichungen (ADR-0010 §5.2);
@@ -106,7 +104,8 @@ Zuletzt aktualisiert: 2026-12-17.
    - Pilot C-48 bis C-51.
 9. **Freigabe der Vorschläge durch den Nutzer**, getrennt je Vorschlag:
    - `pilot/proposal.json` (23 Operationen): **angewandt**, Operationen 188–210;
-   - `classification_proposal.json` (49 Operationen, nach F-13 korrigiert).
+   - `classification_proposal.json` (49 Operationen, nach F-13 korrigiert): **angewandt**,
+     Operationen 211–259.
 
    Anwenden mit `python tools/apply_proposal.py data <datei> --write`. Danach erzeugt der
    Workflow `WORK_QUEUE.md` neu.
@@ -176,12 +175,13 @@ Zuletzt aktualisiert: 2026-12-17.
 ## 7. Nächster konkreter Schritt
 
 ADR-0010 ist umgesetzt und gepusht, mit den Korrekturen F-11 bis F-15b (Generation 9).
-Für Kleinflasche ist der Pilot angewandt. Der Klassifikationsvorschlag
-(`research/kleinflasche/classification_proposal.json`, 49 Operationen) ist **nicht**
-angewandt. **Warten auf:**
+Für Kleinflasche sind Pilot und Klassifikation angewandt (`data/`: 259 Operationen, alle 52
+Claims `unchecked`). Der Arbeitsvorrat (`WORK_QUEUE.md`) hat 196 offene Aufgaben, davon
+5 REVIEW_ROUND-Angebote (kein Modellaufruf). Nächste sinnvolle Schritte, jeweils mit Freigabe:
 
-- das Gegenreview von ADR-0010 durch ChatGPT (offene Aufgabe 8);
-- die Freigabe der Vorschläge durch den Nutzer (offene Aufgabe 9).
+- TESTS-Verknüpfungen der Quellskripte nach Bestätigung der Zuordnungen KF-M* (offene
+  Aufgabe 10), damit scheinbare METHOD_DEVELOPMENT-Aufgaben verschwinden;
+- unabhängige Arbeiten am Pilot (offene Aufgabe 11), nicht durch Claude.
 
 Unabhängig davon gilt für ADR-0008 Fassung 6 und ADR-0009 Fassung 2. **Warten auf:**
 
