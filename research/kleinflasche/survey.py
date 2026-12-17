@@ -58,8 +58,9 @@ SURVEY: dict[str, dict] = {
                 existing=["KF-M1c (local ingredient only)"], missing="global obstruction check"),
     "C-20": dict(routes=[(S, "general", "degree argument in the Leray-Serre spectral sequence", "the bundle of II"), (E, "bounded", "cellular model evaluation", "RP3 x S1 model")],
                 existing=["KF-M3 (evaluates the formula, not naturality)"]),
-    "C-21": dict(routes=[(X, "judgement", "a choice of counting convention; correct only relative to what is counted", "II §counting")],
-                jury=True, depends=["C-20"], note="definitional; check that it is used consistently (source_check)"),
+    "C-21": dict(routes=[(S, "general", "the quotient by <u>, u = i_*(B^2), follows from the d_2 differential of the Leray-Serre sequence (II, Theorem trans and Corollary cor, with proof): N_E = N_L/|<i_*(B^2)>|", "A-4, finite M, admissible flux, zero fiber integral"), (X, "judgement", "supplementary only: whether N_E is the physically intended count; II states that path-integral normalisation is not specified", "the counting discussion of II")],
+                missing="quotient count N_E = N_L/|<u>| on a finite model", jury=True, depends=["C-20"],
+                note="corrected after cross-review (F-13): first classified as a counting convention for expert review only"),
     "C-22": dict(routes=[(S, "general", "2-adic argument for the projected test", "N = 2^r h"), (E, "bounded", "all classes for N up to a bound", "even N <= 64")],
                 existing=["KF-M2"]),
     "C-23": dict(routes=[(S, "general", "proof for every even N", "M1, M0"), (E, "bounded", "examples for N up to a bound", "N <= 16")],
@@ -135,8 +136,9 @@ def markdown() -> str:
         "",
         "Legende:",
         "- **deterministisch** heißt: Es gibt einen Prüfweg ohne Urteil.",
-        "- **Jury nötig** heißt: Ein Teil der Aussage ist ein Urteil oder eine physikalische "
-        "Identifikation, die keine Rechnung entscheidet.",
+        "- **Jury nötig: ja** heißt: Kein deterministischer Weg ist bekannt. **ergänzend** "
+        "heißt: Der primäre Weg ist deterministisch; nur ein Teil (Deutung, physikalische "
+        "Identifikation) braucht zusätzlich ein Urteil.",
         "- **begrenzt** heißt: Die vorhandene Prüfung reicht nur über einen endlichen Bereich und "
         "ist nie eine allgemeine Verifikation.",
         "",
@@ -150,13 +152,16 @@ def markdown() -> str:
         else:
             routes = "; ".join(f"{r} ({reach})" for r, reach, *_ in s["routes"])
         det = any(r not in (X,) and r != J for r, *_ in s["routes"]) or s.get("pilot")
-        lines.append("| " + " | ".join([
+        lines.append("| " + " | ".join(str(x).replace("|", "\\|") for x in [
             claim, routes, ", ".join(s.get("existing", [])) or "–", s.get("missing", "–"),
             "; ".join(s.get("pre", [])) or "–", ", ".join(s.get("depends", [])) or "–",
-            "ja" if det else "nein", "ja" if s.get("jury") else "nein"]) + " |")
+            "ja" if det else "nein",
+            ("ergänzend" if det else "ja") if s.get("jury") else "nein"]) + " |")
     det_n = sum(1 for s in SURVEY.values()
                 if s.get("pilot") or any(r not in (X, J) for r, *_ in s["routes"]))
-    jury_n = sum(1 for s in SURVEY.values() if s.get("jury"))
+    jury_only = [c for c, s in SURVEY.items() if s.get("jury") and not s.get("pilot")
+                 and not any(r not in (X, J) for r, *_ in s["routes"])]
+    jury_extra = [c for c, s in SURVEY.items() if s.get("jury") and c not in jury_only]
     bounded = sorted(c for c, s in SURVEY.items() if any("bounded" in e or "sample" in e
                                                          for e in s.get("existing", [])))
     lines += [
@@ -164,8 +169,9 @@ def markdown() -> str:
         "## Zählung (Zählungen, keine Quoten)",
         "",
         f"- Claims mit mindestens einem deterministischen Prüfweg: {det_n} von {len(SURVEY)}.",
-        f"- Claims, bei denen ein Teil eine Jury oder Fachbegutachtung braucht: {jury_n} "
-        f"({', '.join(c for c, s in SURVEY.items() if s.get('jury'))}).",
+        f"- Jury oder Fachbegutachtung als einziger Weg: {', '.join(jury_only) or '–'}.",
+        f"- Jury oder Fachbegutachtung nur ergänzend zu einem deterministischen Weg: "
+        f"{', '.join(jury_extra)}.",
         f"- Claims, deren vorhandene Prüfung nur begrenzt reicht: {', '.join(bounded)}.",
         "- Gemeinsame Herkunft: Alle vorhandenen Skripte stammen vom Autor der Manuskripte. Sie "
         "sind keine unabhängigen Herleitungen der Claims.",

@@ -270,8 +270,24 @@ committet sie. Das kostet nichts und ruft kein Modell auf.
 | vorher | 0 |
 | mit Gen 6, unverändertes Journal | 108: CHECK_CLASSIFICATION 52, EXTRACTION_CHECK 52, OPEN_QUESTION 4 |
 | nach Pilotvorschlag | zusätzlich CHECK_REPRODUCTION 8, INDEPENDENT_DERIVATION 4, METHOD_EXAMINATION 2; CHECK_CLASSIFICATION 48 |
-| nach Klassifikationsvorschlag für die übrigen 48 | CHECK_CLASSIFICATION 4, METHOD_DEVELOPMENT 65, FORMALIZATION 44, SCOPE_CLARIFICATION 7 |
+| nach Klassifikationsvorschlag für die übrigen 48 (nach Korrektur F-13) | CHECK_CLASSIFICATION 4, METHOD_DEVELOPMENT 66, FORMALIZATION 45, SCOPE_CLARIFICATION 7 |
 
-Die 65 Entwicklungsaufgaben sind zum Teil scheinbar: Für viele Claims gibt es Skripte der
+Die 66 Entwicklungsaufgaben sind zum Teil scheinbar: Für viele Claims gibt es Skripte der
 Quelle (`docs/findings/kleinflasche_methoden.md`). Sie sind aber nicht per `TESTS` verknüpft,
 weil die Zuordnung meist nur erschlossen ist. Sie zu verknüpfen wäre ein eigener Vorschlag.
+
+### 5.5 Korrektur nach Gegenreview (F-13)
+
+- **Befund (ChatGPT):** C-21 war nur als Zählkonvention mit Fachbegutachtung klassifiziert.
+- **Quelle:** In Teil II folgt die Division durch ⟨i_*(B²)⟩ aber aus dem Differential d₂ der
+  Leray–Serre-Folge (Satz `trans`, Korollar `cor`, mit Beweis); die Formel
+  N_E = N_L/|⟨i_*(B²)⟩| steht im Text.
+- **Korrektur:**
+  - `symbolic_derivation` (general) ist jetzt der primäre Weg;
+  - `expert_review` bleibt nur ergänzend für die Frage, ob N_E die physikalisch gemeinte Zählung
+    ist. Teil II legt die Pfadintegral-Normierung ausdrücklich nicht fest.
+- **Folge für die Tabelle:** Die Jury-Spalte unterscheidet jetzt „ja“ (kein deterministischer
+  Weg) und „ergänzend“. Einziger reiner Urteilsfall ist C-10. Ein Regressionstest hält das fest.
+- **Lehre:** Die Entscheidung, ob eine Aussage eine Jury braucht, ist selbst eine prüfbare
+  Leistung eines Modells. Hier war sie falsch, weil ich die Klassifikation aus dem Claim-Text
+  abgeleitet habe statt aus der Quelle.

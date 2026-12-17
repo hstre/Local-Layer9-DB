@@ -66,3 +66,15 @@ def test_classification_proposal_applies_to_a_copy_without_status_change(tmp_pat
     assert after["CHECK_CLASSIFICATION"] == 4
     assert after["METHOD_DEVELOPMENT"] > 0
     assert (DATA / "journal" / "ops.jsonl").read_bytes() == before
+
+
+def test_jury_is_never_the_only_route_where_the_source_gives_a_proof():
+    """F-13 (cross-review): C-21 follows from the spectral sequence with a proof in Part II, so a
+    derivation is its primary route; expert review only supplements it. Judgement-only routes are
+    a reviewed decision: today only C-10 (a statement about what does not follow)."""
+    s = _survey()
+    judgement = {"expert_review", "source_check", "anti_delphi"}
+    only = sorted(c for c, e in s.SURVEY.items() if not e.get("pilot")
+                  and all(r in judgement for r, *_ in e["routes"]))
+    assert only == ["C-10"]
+    assert s.SURVEY["C-21"]["routes"][0][0] == "symbolic_derivation"

@@ -4,7 +4,7 @@ Erzeugt aus `research/kleinflasche/survey.py`. Vorschlag von Claude; keine fachl
 
 Legende:
 - **deterministisch** heißt: Es gibt einen Prüfweg ohne Urteil.
-- **Jury nötig** heißt: Ein Teil der Aussage ist ein Urteil oder eine physikalische Identifikation, die keine Rechnung entscheidet.
+- **Jury nötig: ja** heißt: Kein deterministischer Weg ist bekannt. **ergänzend** heißt: Der primäre Weg ist deterministisch; nur ein Teil (Deutung, physikalische Identifikation) braucht zusätzlich ein Urteil.
 - **begrenzt** heißt: Die vorhandene Prüfung reicht nur über einen endlichen Bereich und ist nie eine allgemeine Verifikation.
 
 | Claim | geeignete Prüfwege (Reichweite) | vorhandene Methode | fehlende Methode | zuerst klären | hängt ab von | deterministisch | Jury nötig |
@@ -22,14 +22,14 @@ Legende:
 | C-11 | symbolic_derivation (general) | – | induced-map script | – | C-6 | ja | nein |
 | C-12 | finite_enumeration (bounded); symbolic_derivation (general) | KF-M1b | – | – | C-11 | ja | nein |
 | C-13 | numerical_reproduction (instance); source_check (provenance) | – | count script for H, V, T | exact source of both spectra | – | ja | nein |
-| C-14 | symbolic_derivation (general); expert_review (judgement) | – | tensor transformation script | – | – | ja | ja |
+| C-14 | symbolic_derivation (general); expert_review (judgement) | – | tensor transformation script | – | – | ja | ergänzend |
 | C-15 | symbolic_derivation (general) | – | period computation | – | – | ja | nein |
 | C-16 | numerical_reproduction (instance); symbolic_derivation (general) | KF-M1d | – | – | – | ja | nein |
 | C-17 | symbolic_derivation (general) | KF-M1b (charges) | – | – | – | ja | nein |
 | C-18 | symbolic_derivation (general) | KF-M1a | – | – | – | ja | nein |
 | C-19 | symbolic_derivation (general); formal_proof (general) | KF-M1c (local ingredient only) | global obstruction check | – | – | ja | nein |
 | C-20 | symbolic_derivation (general); finite_enumeration (bounded) | KF-M3 (evaluates the formula, not naturality) | – | – | – | ja | nein |
-| C-21 | expert_review (judgement) | – | – | – | C-20 | nein | ja |
+| C-21 | symbolic_derivation (general); expert_review (judgement) | – | quotient count N_E = N_L/\|<u>\| on a finite model | – | C-20 | ja | ergänzend |
 | C-22 | symbolic_derivation (general); finite_enumeration (bounded) | KF-M2 | – | – | – | ja | nein |
 | C-23 | symbolic_derivation (general); finite_enumeration (bounded) | KF-M2 (bounded) | – | – | C-22 | ja | nein |
 | C-24 | symbolic_derivation (general) | – | example check | – | – | ja | nein |
@@ -59,13 +59,14 @@ Legende:
 | C-48 | Pilot: symbolic_derivation (general); C-51 zusätzlich expert_review | KF-M8 (bosons), KF-P-A, KF-P-B | – | – | – | ja | nein |
 | C-49 | Pilot: symbolic_derivation (general); C-51 zusätzlich expert_review | KF-M8 (bosons), KF-P-A, KF-P-B | – | – | C-48 | ja | nein |
 | C-50 | Pilot: symbolic_derivation (general); C-51 zusätzlich expert_review | KF-M8 (bosons), KF-P-A, KF-P-B | – | – | C-48 | ja | nein |
-| C-51 | Pilot: symbolic_derivation (general); C-51 zusätzlich expert_review | KF-M8 (bosons), KF-P-A, KF-P-B | – | – | C-48 | ja | ja |
-| C-52 | source_check (provenance); symbolic_derivation (general); expert_review (judgement) | – | – | the full text of the theorem, not only its short description | – | ja | ja |
+| C-51 | Pilot: symbolic_derivation (general); C-51 zusätzlich expert_review | KF-M8 (bosons), KF-P-A, KF-P-B | – | – | C-48 | ja | ergänzend |
+| C-52 | source_check (provenance); symbolic_derivation (general); expert_review (judgement) | – | – | the full text of the theorem, not only its short description | – | ja | ergänzend |
 
 ## Zählung (Zählungen, keine Quoten)
 
-- Claims mit mindestens einem deterministischen Prüfweg: 50 von 52.
-- Claims, bei denen ein Teil eine Jury oder Fachbegutachtung braucht: 5 (C-10, C-14, C-21, C-51, C-52).
+- Claims mit mindestens einem deterministischen Prüfweg: 51 von 52.
+- Jury oder Fachbegutachtung als einziger Weg: C-10.
+- Jury oder Fachbegutachtung nur ergänzend zu einem deterministischen Weg: C-14, C-21, C-51, C-52.
 - Claims, deren vorhandene Prüfung nur begrenzt reicht: C-23, C-33, C-38, C-40, C-41.
 - Gemeinsame Herkunft: Alle vorhandenen Skripte stammen vom Autor der Manuskripte. Sie sind keine unabhängigen Herleitungen der Claims.
 

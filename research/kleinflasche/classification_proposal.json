@@ -447,10 +447,16 @@
     "target": "C-21",
     "routes": [
      {
+      "route": "symbolic_derivation",
+      "reach": "general",
+      "reason": "the quotient by <u>, u = i_*(B^2), follows from the d_2 differential of the Leray-Serre sequence (II, Theorem trans and Corollary cor, with proof): N_E = N_L/|<i_*(B^2)>|",
+      "domain": "A-4, finite M, admissible flux, zero fiber integral"
+     },
+     {
       "route": "expert_review",
       "reach": "judgement",
-      "reason": "a choice of counting convention; correct only relative to what is counted",
-      "domain": "II §counting"
+      "reason": "supplementary only: whether N_E is the physically intended count; II states that path-integral normalisation is not specified",
+      "domain": "the counting discussion of II"
      }
     ]
    }

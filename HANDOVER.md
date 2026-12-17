@@ -86,13 +86,19 @@ Zuletzt aktualisiert: 2026-12-17.
    journalisierter Hash wirklich zu einem Lauf gehört, sichert erst die Reproduktion durch eine
    andere Identität.
 7. **FQ-1** (`docs/RESEARCH_QUESTIONS.md`): nur festgehalten, kein Versuch.
-8. **ADR-0010 Gegenreview durch ChatGPT:**
+8. **ADR-0010 Gegenreview durch ChatGPT:** erster Durchgang erfolgt.
+   - Pilot bestätigt (Hashes der Ausgaben gleich), Freigabe empfohlen;
+   - F-13 behoben;
+   - **F-11 und F-12 (Aufgabenverwaltung) sind genannt, aber hier nicht beschrieben.** Den
+     Wortlaut beim Nutzer anfragen.
+
+   Ursprünglich offene Prüfpunkte:
    - Umsetzung und Abweichungen (ADR-0010 §5.2);
    - Bestandsaufnahme der 52 Claims;
    - Pilot C-48 bis C-51.
 9. **Freigabe der Vorschläge durch den Nutzer**, getrennt je Vorschlag:
    - `pilot/proposal.json` (23 Operationen);
-   - `classification_proposal.json` (49 Operationen).
+   - `classification_proposal.json` (49 Operationen, nach F-13 korrigiert).
 
    Anwenden mit `python tools/apply_proposal.py data <datei> --write`. Danach erzeugt der
    Workflow `WORK_QUEUE.md` neu.
@@ -118,6 +124,7 @@ Zuletzt aktualisiert: 2026-12-17.
 | Angefochtene Reproduktion ließ Widerlegung und `FORMALLY_VERIFIED` bestehen (Gegenprüfung von `ff4e424`) | Reproduktion zählt nur ohne offenen Einwand gegen sie und ihre Methode; 3 Regressionstests | gelöst (ADR-0009 §9a) |
 | Planer empfahl Jury, wo nur die Methode fehlte (Befund des Gegenreviews, 52 ungeprüfte Claims, 0 Aufgaben) | ADR-0010 E3/E4: Aufgaben aus dem Zustand, fehlende Methode → METHOD_DEVELOPMENT | gelöst (ADR-0010) |
 | Importierte Annahmen-Verknüpfungen sind `proposed`, `_lost_foundation` sieht sie nicht | REASSESSMENT-Aufgabe statt Statusänderung (Replay bleibt gleich) | umgangen, ADR-0010 §5.2 |
+| F-13: C-21 nur als Jury/Fachbegutachtung klassifiziert, obwohl Teil II einen Beweis gibt (Gegenreview ChatGPT) | Herleitung primär, Begutachtung ergänzend; Test `test_jury_is_never_the_only_route…` | gelöst (ADR-0010 §5.5) |
 | Zu strenger Parser (DESi-Lehre) | Rohantworten, `reparse.py`, Formfehler ≠ Urteil | übernommen (v4) |
 
 ## 5. Relevante frühere Arbeiten
