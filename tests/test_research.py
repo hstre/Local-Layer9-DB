@@ -287,6 +287,15 @@ def test_openrouter_books_reported_cost_and_sends_fresh_context():
     assert c.bodies[0]["usage"] == {"include": True}
 
 
+def test_openrouter_records_the_serving_provider():
+    b = Budget(1.0, {"m/a": (1e-6, 1e-6)})
+    resp = {**_ok("{}", cost=0.001), "provider": "DeepInfra"}
+    c = _Fake(b, [resp, _ok("{}", cost=0.001)])
+    c.complete("m/a", [{"role": "user", "content": "hi"}], 100, "initial")
+    c.complete("m/a", [{"role": "user", "content": "hi"}], 100, "initial")
+    assert [x.provider for x in b.calls] == ["DeepInfra", None]   # absent: not invented
+
+
 def test_openrouter_retries_then_gives_up_without_leaking_the_key():
     b = Budget(1.0, {"m/a": (1e-6, 1e-6)})
     c = _Fake(b, [_http(429), _http(503), _http(500)])

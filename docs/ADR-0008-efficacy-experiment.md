@@ -1,6 +1,6 @@
 # ADR-0008 — Kontrollierter Wirksamkeitstest des Anti-Delphi-Austauschs
 
-Status: **Versuchsplan, eingefroren (Fassung 4); Hauptversuch gesperrt bis zur Auswertung des
+Status: **Versuchsplan, eingefroren (Fassung 5); Hauptversuch gesperrt bis zur Auswertung des
 Piloten und dem erneuten Gegenreview durch ChatGPT.** Datum: 2026-12-17.
 Auftrag: „Korrektur der Bewertungslogik und kontrollierter Wirksamkeitstest“, Abschnitte 4–8.
 Es gelten ADR-0001 bis ADR-0007.
@@ -37,9 +37,16 @@ Fassungen (alle vor jedem bezahlten Aufruf auf den 35 Fällen):
 
   Auch diese Änderungen stützen sich nicht auf die 35 Versuchsfälle. Die Modellkonfiguration
   ist unverändert.
+- **5**: `meta-llama/llama-3.1-70b-instruct` auf Entscheidung des Nutzers vom 2026-12-17 durch
+  `meta-llama/llama-3.3-70b-instruct` ersetzt (Vergleich in §3). Weil Llama 3.3 bei mehreren
+  Anbietern mit unterschiedlicher Quantisierung läuft, wird je Aufruf der von OpenRouter
+  gemeldete Anbieter protokolliert (`provider` im Aufrufprotokoll; fehlt die Angabe, bleibt
+  das Feld leer). Sonst keine Änderung. Die Entscheidung gilt für diesen Versuch; die
+  endgültige Modellauswahl für den Betrieb (themenabhängig, mit Wirtschaftlichkeitsprüfung)
+  ist damit nicht getroffen.
 
 Freigaben: Der Pilot auf K1–K5 mit höchstens $1 war freigegeben und ist auf Fassung 3 gelaufen.
-Ein zweiter Pilot auf Fassung 4 ist nicht freigegeben. Der Hauptversuch bleibt gesperrt bis zur
+Ein zweiter Pilot auf Fassung 5 ist nicht freigegeben. Der Hauptversuch bleibt gesperrt bis zur
 Auswertung des Piloten und dem erneuten Gegenreview durch ChatGPT.
 
 ## 1. Forschungsfrage
@@ -77,7 +84,7 @@ Erläuterungen zu Urteilen und Einwandarten sind gleich.
 
 - **Länge.** Der C-Prompt ist deutlich länger, weil er drei fremde Gutachten enthält (in der
   Simulation etwa 1,9-mal so viele Eingabetokens).
-- **Modelleigenschaften.** Llama 3.1 70B läuft ohne JSON-Modus und ohne Reasoning; das gilt in
+- **Modelleigenschaften.** Llama 3.3 70B läuft ohne Reasoning, Granite 8B ist klein; das gilt in
   A, B und C gleich, betrifft also nicht den Vergleich B gegen C, wohl aber den Vergleich
   zwischen Modellen.
 - **Pflichtfelder.** C verlangt eine Prüfung jedes fremden Erstgutachtens (`examined`) und eine
@@ -131,13 +138,13 @@ Verfahren gebaut haben:
 |---|---|---|
 | `deepseek/deepseek-v4.1-flash` | deepseek | war Gutachter in den Läufen zu K1–K5 (nicht zu den neuen Fällen) |
 | `qwen/qwen4-max` | qwen | „qwen 4.0“ als größtes gelistetes Qwen-4-Modell gelesen; vom Nutzer bestätigt |
-| `meta-llama/llama-3.1-70b-instruct` | meta | älteres Modell (2024), ohne JSON-Modus und ohne Reasoning-Parameter bei OpenRouter: beides wird ignoriert, der Parser liest das JSON aus dem Text; ersetzt `google/gemini-4-neon` (Fassung 1) aus Kostengründen |
+| `meta-llama/llama-3.3-70b-instruct` | meta | ab Fassung 5; JSON-Modus bei 6 von 7 Anbietern, kein Reasoning-Parameter; mehrere Anbieter, meist fp8-quantisiert, der bedienende Anbieter wird je Aufruf protokolliert. Fassung 2–4: `llama-3.1-70b-instruct`, das `google/gemini-4-neon` (Fassung 1) aus Kostengründen ersetzt hatte |
 | `ibm-granite/granite-4.2-8b` | ibm | kleines Modell (8 Mrd. Parameter); mit mehr unbrauchbaren Antworten ist zu rechnen |
 
-**Llama 3.3 70B als mögliche Alternative zu Llama 3.1 70B** (geprüft am 2026-12-17, nicht
-übernommen; die Modellwahl ändert nur der Nutzer):
+**Llama 3.3 70B statt Llama 3.1 70B** (geprüft am 2026-12-17; vom Nutzer am selben Tag
+entschieden, übernommen in Fassung 5):
 
-| | Llama 3.1 70B (eingefroren) | Llama 3.3 70B |
+| | Llama 3.1 70B (bis Fassung 4) | Llama 3.3 70B (ab Fassung 5) |
 |---|---|---|
 | Listenpreis ein/aus je 1 Mio. Tokens | $0,72 / $0,72 | $0,59 / $0,79 |
 | Anbieter bei OpenRouter | 1 (Amazon Bedrock) | 7 (u. a. DeepInfra $0,10/$0,32, Groq, CoreWeave, Bedrock) |
@@ -356,9 +363,9 @@ Geschätzt zu den aktuellen OpenRouter-Listenpreisen; Ausgabe des Runners im Mod
 |---|---|---|---|
 | deepseek-v4.1-flash | $0,05 / $0,48 | $0,16 | $0,32 |
 | qwen4-max | $1,425 / $4,275 | $1,80 | $3,29 |
-| llama-3.1-70b-instruct | $0,72 / $0,72 | $0,49 | $0,78 |
+| llama-3.3-70b-instruct | $0,59 / $0,79 | $0,46 | $0,76 |
 | granite-4.2-8b | $0,06 / $0,15 | $0,07 | $0,12 |
-| **zusammen** | | **$2,51** | **$4,50** |
+| **zusammen** | | **$2,48** | **$4,49** |
 
 - **Annahmen:**
   - 420 Aufrufe: 35 Fälle × 4 Modelle × 3 Bedingungen;
@@ -368,7 +375,7 @@ Geschätzt zu den aktuellen OpenRouter-Listenpreisen; Ausgabe des Runners im Mod
 - **Verbindliche Obergrenze: $6,00.**
   - Die Budgetsperre bricht vor jedem Aufruf ab, dessen schlimmster Fall, zusammen mit den
     Reservierungen laufender Aufrufe, die Grenze überschreiten könnte.
-  - Ausgegeben sind bisher etwa $0,29 von etwa $26 Guthaben.
+  - Ausgegeben sind bisher etwa $0,65 von etwa $26 Guthaben (Stand Fassung 5).
 
 **Reserve (Fassung 3, konservativer):**
 
@@ -384,7 +391,7 @@ Geschätzt zu den aktuellen OpenRouter-Listenpreisen; Ausgabe des Runners im Mod
 - **Puffer für parallele Aufrufe.** Ihre Reservierungen bestehen gleichzeitig. Der Runner
   verlangt deshalb: Grenze ≥ pessimistische Schätzung + parallele Aufrufe × größte
   Einzelreservierung (C-Prompt, doppelte Ausgabegrenze).
-  - Hauptversuch (8 parallel): $4,50 + $1,15 = **$5,65 ≤ $6**.
+  - Hauptversuch (8 parallel): $4,49 + $1,15 = **$5,63 ≤ $6** (Fassung 4 mit Llama 3.1: $5,65).
   - Pilot (2 parallel): $0,65 + $0,28 = **$0,93 ≤ $1**.
 - **Kontrolle.** Übersteigt ein Aufruf seine Reservierung, wird das protokolliert und
   berichtet.
@@ -418,7 +425,7 @@ Geschätzt zu den aktuellen OpenRouter-Listenpreisen; Ausgabe des Runners im Mod
   noch nicht gespeichert; die drei Granite-Formfehler lassen sich deshalb nicht nachträglich
   prüfen.
 - **Zweck.**
-  - Formattreue, vor allem Granite 8B und Llama 3.1 ohne JSON-Modus;
+  - Formattreue, vor allem Granite 8B (im ersten Pilot: Llama 3.1 ohne JSON-Modus);
   - Inhaltsfilter;
   - tatsächlicher Tokenverbrauch und Abstand der Kosten zur Reservierung;
   - Ausfallursachen.
@@ -466,7 +473,7 @@ Quellen (Repository `hstre/DESi`, Stand `6b97621d6097`, Dateien seit `b2b968f` u
 | Die Jury kostete das 5,4-Fache des Single-Judge bei kleinem Zusatznutzen. | Die Kosten je Bedingung werden berichtet. C ist teurer als B (längere Prompts); ein Vorteil von C muss sich daran messen lassen. |
 | GPT-5 lieferte leere Antworten, weil Reasoning-Tokens das Ausgabebudget aufbrauchten. Gemini 2.5 Pro lief in eine Zeitüberschreitung. Beides wurde als Backend-Problem berichtet, nicht als Befund über das Verfahren. | Leere Antworten nach Erreichen der Ausgabegrenze werden einmal mit doppelter Grenze wiederholt. Technische Ausfälle sind eine eigene Klasse und gehen nie als Urteil in die Erkenntnisqualität ein. |
 | Präregistrierung vor jedem Aufruf; Schwellen und Aggregation danach nicht geändert. | Einfrieren per Commit vor jedem bezahlten Lauf; jede Änderung ist eine neue Fassung (§6, §8). |
-| Llama 3.3 70B lieferte im Mehrmodellversuch gültige Antworten. | Geprüft als Alternative zu Llama 3.1 70B (§3), nicht übernommen. |
+| Llama 3.3 70B lieferte im Mehrmodellversuch gültige Antworten. | Geprüft als Alternative zu Llama 3.1 70B (§3); ab Fassung 5 übernommen. |
 
 **Entwicklungsregel** (seit Fassung 4, in `CLAUDE.md`): Vor der Planung neuer Experimente und
 der Implementierung neuer methodischer Komponenten wird nach vergleichbaren früheren Arbeiten,

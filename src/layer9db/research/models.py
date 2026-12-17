@@ -63,6 +63,7 @@ class Call:
     error: str | None = None
     finish_reason: str | None = None    # as reported by the provider ("stop", "length", …)
     reasoning_tokens: int = 0           # hidden reasoning, billed as output
+    provider: str | None = None         # serving provider as reported by OpenRouter (ADR-0008 v5)
 
 
 @dataclass
@@ -234,8 +235,10 @@ class OpenRouterClient(Client):
             if empty:
                 err = (f"empty answer, output limit reached ({rt} reasoning tokens)"
                        if finish == "length" else f"empty answer (finish_reason {finish})")
+            provider = resp.get("provider")
             call = Call(model, purpose, pt, ct, cost, time.monotonic() - t0, attempt,
-                        not empty, err, finish, rt)
+                        not empty, err, finish, rt,
+                        str(provider) if isinstance(provider, str) and provider else None)
             self.budget.settle(reserved, call)
             if not empty:
                 return Completion(text, call)

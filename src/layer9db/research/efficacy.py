@@ -174,9 +174,11 @@ def raw_record(run: EfficacyRun, budget, *, case_set: str, run_id: str,
             "calls": [{"model": x.model, "purpose": x.purpose, "ok": x.ok, "error": x.error,
                        "finish_reason": x.finish_reason, "attempts": x.attempts,
                        "prompt_tokens": x.prompt_tokens, "completion_tokens": x.completion_tokens,
-                       "reasoning_tokens": x.reasoning_tokens, "cost_usd": x.cost_usd}
+                       "reasoning_tokens": x.reasoning_tokens, "cost_usd": x.cost_usd,
+                       "provider": x.provider}
                       for x in sorted(budget.calls, key=lambda x: (x.purpose, x.model,
-                                                                   x.attempts, not x.ok))],
+                                                                   x.attempts, not x.ok,
+                                                                   x.provider or ""))],
             "reliability": reliability(rows, run.result.failures, list(run.cfg.reviewers))}
 
 

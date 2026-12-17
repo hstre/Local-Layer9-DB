@@ -1,5 +1,5 @@
 {
-  "note": "Frozen configuration of the efficacy test (ADR-0008). Models chosen by the user: none from Anthropic or OpenAI, because both built the harness and the procedure. 'qwen 4.0' resolved to qwen/qwen4-max (the largest Qwen 4 model listed on OpenRouter); see the ADR. Exactly one anti-Delphi pass, so that B and C are each one revision of the same initial review. Version 2 (before any paid call): google/gemini-4-neon replaced by meta-llama/llama-3.1-70b-instruct at the user's request, for cost.",
+  "note": "Frozen configuration of the efficacy test (ADR-0008). Models chosen by the user: none from Anthropic or OpenAI, because both built the harness and the procedure. 'qwen 4.0' resolved to qwen/qwen4-max (the largest Qwen 4 model listed on OpenRouter); see the ADR. Exactly one anti-Delphi pass, so that B and C are each one revision of the same initial review. Version 2 (before any paid call): google/gemini-4-neon replaced by meta-llama/llama-3.1-70b-instruct at the user's request, for cost. Version 5 (before any paid call on the 35 cases): meta-llama/llama-3.1-70b-instruct replaced by meta-llama/llama-3.3-70b-instruct at the user's request (JSON mode, several providers); the serving provider is recorded per call.",
   "budget_usd": 6.0,
   "max_budget_usd": 6.0,
   "reasoning": {
@@ -9,7 +9,7 @@
     "reviewers": [
       "deepseek/deepseek-v4.1-flash",
       "qwen/qwen4-max",
-      "meta-llama/llama-3.1-70b-instruct",
+      "meta-llama/llama-3.3-70b-instruct",
       "ibm-granite/granite-4.2-8b"
     ],
     "formulator": null,

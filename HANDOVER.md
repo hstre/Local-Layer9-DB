@@ -10,11 +10,11 @@ Zuletzt aktualisiert: 2026-12-17.
 
 - **Repository und Branch:** `hstre/Local-Layer9-DB`, Branch `claude/sleepy-galileo-91n3x2`.
   Er ist einziger Branch und Default; es gibt kein `main`.
-- **Aktueller Stand:** ADR-0008 **Fassung 4** eingefroren. Freeze-Commit: `7b6214a`
-  (Code, Tests, ADR, Fälle, Referenzen; spätere Commits ändern nur Dokumentation, sofern
-  nicht anders vermerkt).
+- **Aktueller Stand:** ADR-0008 **Fassung 5** eingefroren (Llama 3.3 70B statt 3.1,
+  Anbieter je Aufruf protokolliert). Fassung 4: `7b6214a`. Den Commit von Fassung 5 zeigt
+  `git log -- research/efficacy/config.json`.
 - **Prüfstand:**
-  - Tests: 302 grün;
+  - Tests: 303 grün;
   - `ruff` sauber;
   - alle Journale unter `experiments/` verifiziert;
   - kostenlose Simulation des Wirksamkeitstests gelaufen
@@ -36,20 +36,21 @@ Zuletzt aktualisiert: 2026-12-17.
 | 2026-12-17 | Qwen 4 Max bleibt (Nutzer) | ADR-0008 §3 |
 | 2026-12-17 | DESi-Erkenntnisse übernommen: Rohantworten speichern, Nachauswertung ohne Aufrufe, Urteil trotz Formfehler getrennt plus Sensitivitätsanalyse, Fehlerklassen, Bericht in zwei Teilen, Reservefaktor 2,5 | ADR-0008 v4 §9 |
 | 2026-12-17 | Arbeitsregel „erst zurückschauen, dann bauen“; diese Datei | `CLAUDE.md` |
+| 2026-12-17 | Llama 3.3 70B statt 3.1 70B (Nutzer: „Llama 3.3 ja“). Gilt für den Versuch; die endgültige Modellauswahl für den Betrieb ist **nicht** festgelegt: sie soll themenabhängig sein und eine Wirtschaftlichkeitsprüfung enthalten. | ADR-0008 v5 |
 
 ## 3. Offene Aufgaben
 
-1. **Gegenreview durch ChatGPT** von Fassung 4: `docs/ADR-0008-efficacy-experiment.md`, vor
-   allem §5 (Sensitivitätsanalyse, Fehlerklassen) und §9 (DESi-Übernahme).
-2. **Entscheidung des Nutzers über einen zweiten Pilot** auf Fassung 4, etwa $0,36, Grenze $1.
+1. **Gegenreview durch ChatGPT** von Fassung 5: `docs/ADR-0008-efficacy-experiment.md`, vor
+   allem §5 (Sensitivitätsanalyse, Fehlerklassen), §9 (DESi-Übernahme), Modellwechsel.
+2. **Entscheidung des Nutzers über einen zweiten Pilot** auf Fassung 5, etwa $0,36, Grenze $1.
    Er wäre der erste mit gespeicherten Rohantworten; nur so lässt sich prüfen, ob die
    Granite-Formfehler Parser- oder Modellprobleme sind.
-3. **Entscheidung des Nutzers: Llama 3.3 70B statt 3.1 70B?** Geprüft in ADR-0008 §3; Empfehlung:
-   3.3, wegen 7 statt 1 Anbieter und JSON-Modus. Nicht eigenmächtig ändern.
+3. **Modellauswahl für den Betrieb** (später, nicht für den Versuch): themenabhängig, mit
+   Wirtschaftlichkeitsprüfung. Noch nicht begonnen.
 4. **Offener Vorschlag aus dem Pilot:** technischer Ausfall auch für fehlende *Revisionen*
    (`report_review_failure` erweitern), damit Runden regulär schließen. Nicht freigegeben,
    nicht umgesetzt.
-5. **Hauptversuch** (35 Fälle, Grenze $6) erst nach 1.–3. und ausdrücklicher Freigabe.
+5. **Hauptversuch** (35 Fälle, Grenze $6) erst nach 1., 2. und ausdrücklicher Freigabe.
 
 ## 4. Bekannte Fehler und bisherige Lösungsversuche
 
@@ -91,10 +92,10 @@ Zuletzt aktualisiert: 2026-12-17.
 
 ## 7. Nächster konkreter Schritt
 
-Fassung 4 ist eingefroren und gepusht. **Warten auf:**
+Fassung 5 ist eingefroren und gepusht. **Warten auf:**
 
 - das Gegenreview durch ChatGPT;
-- die Entscheidungen des Nutzers zu offenen Aufgaben 2–4.
+- die Entscheidungen des Nutzers zu offenen Aufgaben 2 und 4.
 
 Ohne Freigabe startet kein bezahlter Lauf.
 
