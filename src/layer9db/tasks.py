@@ -281,9 +281,9 @@ def result_mismatch(conn: sqlite3.Connection, ttype: str, pack: dict[str, Any],
         if node_kind(p.get("src")) is None or (kind and node_kind(p.get("src")) != kind):
             return ("wrong_method", f"the route {pack.get('route')} needs a {kind} method; "
                     f"{p.get('src')} is not one")
-    elif rop == "link" and ttype == "EVIDENCE_LOCATION":
-        if p.get("rel") != "HAS_EVIDENCE" or p.get("src") != target:
-            return ("wrong_link", f"the result must link {target} with HAS_EVIDENCE")
+    elif rop == "link" and ttype == "EVIDENCE_LOCATION" and (
+            p.get("rel") != "HAS_EVIDENCE" or p.get("src") != target):
+        return ("wrong_link", f"the result must link {target} with HAS_EVIDENCE")
     if ttype == "OPEN_QUESTION" and pack.get("question"):
         q = pack["question"]
         if rop == "record_attempt" and p.get("target") != q:
