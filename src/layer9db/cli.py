@@ -1,4 +1,4 @@
-"""Minimal command line: verify, rebuild, get, search, open, view, metrics, task, op.
+"""Minimal command line: verify, rebuild, get, search, open, view, metrics, task, queue, op.
 
 The full working CLI (claim, link, pack, intake, review, gaps, due) is Phase 2.
 The data root is ``$L9_HOME`` or ``./data``.
@@ -49,6 +49,8 @@ def main(argv: list[str] | None = None) -> int:
     a.add_argument("action", choices=["status", "step"])
     a.add_argument("--actor", help="automation identity (step)")
     a.add_argument("--now", help="report time for overdue checks (status; default: journal time)")
+    q = sub.add_parser("queue", help="WORK_QUEUE.md: the derived work queue (ADR-0010 E5)")
+    q.add_argument("--out", help="write to this file instead of stdout")
     o = sub.add_parser("op", help="submit one operation (the only write path): "
                                   "op NAME JSON --actor I-n [--via I-m …]")
     o.add_argument("name")
@@ -134,6 +136,14 @@ def main(argv: list[str] | None = None) -> int:
                           f"{args.reader or 'an anonymous reader'}", file=sys.stderr)
                     return 1
             print(json.dumps(out, ensure_ascii=False, indent=2))
+        elif args.cmd == "queue":
+            from . import work_queue
+            _, head = db.verify()
+            md = work_queue.render(db.conn, head)
+            if args.out:
+                Path(args.out).write_text(md, encoding="utf-8")
+            else:
+                print(md, end="")
         elif args.cmd == "op":
             try:
                 res = db.submit(args.name, json.loads(args.payload), actor=args.actor,

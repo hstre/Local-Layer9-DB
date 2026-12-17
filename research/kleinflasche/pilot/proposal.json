@@ -1,0 +1,485 @@
+{
+ "about": "Prüfvorschlag Pilot Kleinflasche C-48 bis C-51 (ADR-0010 §7 des Auftrags). Nicht angewandt. Anwenden nur nach Freigabe durch den Projektleiter: python tools/apply_proposal.py data research/kleinflasche/pilot/proposal.json --write. Wirkung: Zuordnung, zwei Methoden, acht Prüfungen auf Stufe documented. Keine Reproduktion, keine Methodenprüfung, keine Formalisierungsprüfung, daher keine Statusänderung und kein FORMALLY_VERIFIED.",
+ "base_journal": "data/journal/ops.jsonl at aadaf52 (187 operations)",
+ "ops": [
+  {
+   "ref": "$claude",
+   "op": "register_identity",
+   "actor": "I-1",
+   "payload": {
+    "kind": "llm",
+    "label": "Claude · Pilot Kleinflasche (Prüfvorschlag)",
+    "model_family": "anthropic",
+    "declared_model": "Claude (hosted model, identity declared)"
+   }
+  },
+  {
+   "ref": "$Z48",
+   "op": "classify_check",
+   "actor": "I-1",
+   "via": [
+    "$claude"
+   ],
+   "payload": {
+    "target": "C-48",
+    "routes": [
+     {
+      "route": "symbolic_derivation",
+      "reach": "general",
+      "reason": "a trace or projector rank of one fixed group element on finite-dimensional representations; computable exactly",
+      "domain": "the stated element, field content 44/84/128 and the stated parity and lift conventions (assumption A-9)"
+     }
+    ],
+    "features": {
+     "formal": true,
+     "finite_domain": false
+    },
+    "formalization": "Let g = diag(-1, 1^8) in O(9) act on the light-cone little-group representations of the free 11D multiplet. With intrinsically odd three-form (parity det g) and Pin lift +-n.Gamma: tr_{Sym^2_0 V} g = 28, tr_{Lambda^3 V (x) det} g = -28, tr_{gamma-traceless V (x) S} g = 0."
+   }
+  },
+  {
+   "ref": "$Z49",
+   "op": "classify_check",
+   "actor": "I-1",
+   "via": [
+    "$claude"
+   ],
+   "payload": {
+    "target": "C-49",
+    "routes": [
+     {
+      "route": "symbolic_derivation",
+      "reach": "general",
+      "reason": "a trace or projector rank of one fixed group element on finite-dimensional representations; computable exactly",
+      "domain": "the stated element, field content 44/84/128 and the stated parity and lift conventions (assumption A-9)"
+     }
+    ],
+    "features": {
+     "formal": true,
+     "finite_domain": false
+    },
+    "formalization": "Let g = diag(-1, -1, 1^7) in SO(9) (plane rotation by pi), Spin lift (n.Gamma)(m.Gamma). Then tr_{Sym^2_0 V} g = 16, tr_{Lambda^3 V} g = 0, tr_{gamma-traceless V (x) S} g = 0, and det g = +1."
+   }
+  },
+  {
+   "ref": "$Z50",
+   "op": "classify_check",
+   "actor": "I-1",
+   "via": [
+    "$claude"
+   ],
+   "payload": {
+    "target": "C-50",
+    "routes": [
+     {
+      "route": "symbolic_derivation",
+      "reach": "general",
+      "reason": "a trace or projector rank of one fixed group element on finite-dimensional representations; computable exactly",
+      "domain": "the stated element, field content 44/84/128 and the stated parity and lift conventions (assumption A-9)"
+     }
+    ],
+    "features": {
+     "formal": true,
+     "finite_domain": false
+    },
+    "formalization": "Let g = diag(-1, 1^8) in O(9) with ordinary (intrinsically even) three-form and Pin lift +-n.Gamma: tr_{Sym^2_0 V} g = 28, tr_{Lambda^3 V} g = 28, tr_{gamma-traceless V (x) S} g = 0."
+   }
+  },
+  {
+   "ref": "$Z51",
+   "op": "classify_check",
+   "actor": "I-1",
+   "via": [
+    "$claude"
+   ],
+   "payload": {
+    "target": "C-51",
+    "routes": [
+     {
+      "route": "symbolic_derivation",
+      "reach": "general",
+      "reason": "a trace or projector rank of one fixed group element on finite-dimensional representations; computable exactly",
+      "domain": "the stated element, field content 44/84/128 and the stated parity and lift conventions (assumption A-9)"
+     },
+     {
+      "route": "expert_review",
+      "reach": "judgement",
+      "reason": "that these invariant dimensions are the surviving massless polarizations and supercharges of the cited glide background (AKP) is a physical identification, not a computation",
+      "domain": "the identification with the background of IV §5"
+     }
+    ],
+    "features": {
+     "formal": true,
+     "finite_domain": false
+    },
+    "formalization": "For the single reflection g = diag(-1, 1^8) with odd three-form, Pin lift squaring to +1, zero internal momentum and periodic covering translations, the +1 eigenspaces have dimensions 36 + 28 = 64 (bosons) and 64 (gravitino), and the reflection lift on the 32 real supercharges of Cl(10,1) keeps 16."
+   }
+  },
+  {
+   "ref": "$MA",
+   "op": "create",
+   "actor": "I-1",
+   "via": [
+    "$claude"
+   ],
+   "payload": {
+    "type": "method",
+    "title": "Kleinflasche IV §5: character computation from eigenvalues (path A)",
+    "check_kind": "symbolic",
+    "scope": "general",
+    "preconditions": [
+     "light-cone little group SO(9); field content 44 / 84 / 128",
+     "odd three-form: intrinsic parity equals det g",
+     "Pin lift of a reflection is n.Gamma; zero internal momentum (translation phase 1)",
+     "C-51: periodic covering translations"
+    ],
+    "limits": [
+     "one element at a time; no statement about other spin structures",
+     "does not test the identification with the cited papers (AKP, Bento-Montero)"
+    ],
+    "principle": "class functions from eigenvalues: Newton identities for Sym^2 and Lambda^3, analytic spinor character (anticommuting reflection lift; product of 2 cos(t/2)), (dim + trace)/2 for invariant subspaces of involutions",
+    "inputs": "eigenvalue list of g, parity, lift type",
+    "outputs": "three traces, determinant, invariant dimensions, supercharges kept",
+    "routes": [
+     "symbolic_derivation"
+    ],
+    "artifact": {
+     "ref": "research/kleinflasche/pilot/path_a_characters.py",
+     "sha256": "9e256801a66b0fac6a0b17df78f3d556b03112d5714d63cdf899abf610ac3269"
+    },
+    "location": {
+     "repo": "hstre/Local-Layer9-DB",
+     "commit": "e112f7cae21c15f4de489e573fe0b5c9a54255b3",
+     "path": "research/kleinflasche/pilot/path_a_characters.py"
+    }
+   }
+  },
+  {
+   "ref": "$MB",
+   "op": "create",
+   "actor": "I-1",
+   "via": [
+    "$claude"
+   ],
+   "payload": {
+    "type": "method",
+    "title": "Kleinflasche IV §5: explicit matrices with projections (path B)",
+    "check_kind": "symbolic",
+    "scope": "general",
+    "preconditions": [
+     "light-cone little group SO(9); field content 44 / 84 / 128",
+     "odd three-form: intrinsic parity equals det g",
+     "Pin+ lift n.Gamma, both signs run; zero internal momentum",
+     "C-51: periodic covering translations"
+    ],
+    "limits": [
+     "one element per run (non-axis and axis-aligned)",
+     "shares the field-content and parity conventions with KF-P-A: not independent in those"
+    ],
+    "principle": "explicit representation matrices in exact rational arithmetic: real Cl(9) from octonion left multiplications, non-axis reflection and half-turn, traceless projector along the metric, gamma-traceless projector 1 - T^t T / 9, Cl(10,1) for the 32 supercharges; traces and projector ranks",
+    "inputs": "unit vectors n, m; parity; lift sign",
+    "outputs": "three traces, determinant, projected dimensions, supercharges kept",
+    "routes": [
+     "symbolic_derivation"
+    ],
+    "artifact": {
+     "ref": "research/kleinflasche/pilot/path_b_matrices.py",
+     "sha256": "cae2d40ac65b7c73f41c8b07852bbefffc18864d745bb89bddab74fbf7449999"
+    },
+    "location": {
+     "repo": "hstre/Local-Layer9-DB",
+     "commit": "e112f7cae21c15f4de489e573fe0b5c9a54255b3",
+     "path": "research/kleinflasche/pilot/path_b_matrices.py"
+    }
+   }
+  },
+  {
+   "op": "link",
+   "actor": "I-1",
+   "via": [
+    "$claude"
+   ],
+   "payload": {
+    "src": "$MA",
+    "rel": "TESTS",
+    "dst": "C-48"
+   }
+  },
+  {
+   "op": "link",
+   "actor": "I-1",
+   "via": [
+    "$claude"
+   ],
+   "payload": {
+    "src": "$MB",
+    "rel": "TESTS",
+    "dst": "C-48"
+   }
+  },
+  {
+   "op": "link",
+   "actor": "I-1",
+   "via": [
+    "$claude"
+   ],
+   "payload": {
+    "src": "$MA",
+    "rel": "TESTS",
+    "dst": "C-49"
+   }
+  },
+  {
+   "op": "link",
+   "actor": "I-1",
+   "via": [
+    "$claude"
+   ],
+   "payload": {
+    "src": "$MB",
+    "rel": "TESTS",
+    "dst": "C-49"
+   }
+  },
+  {
+   "op": "link",
+   "actor": "I-1",
+   "via": [
+    "$claude"
+   ],
+   "payload": {
+    "src": "$MA",
+    "rel": "TESTS",
+    "dst": "C-50"
+   }
+  },
+  {
+   "op": "link",
+   "actor": "I-1",
+   "via": [
+    "$claude"
+   ],
+   "payload": {
+    "src": "$MB",
+    "rel": "TESTS",
+    "dst": "C-50"
+   }
+  },
+  {
+   "op": "link",
+   "actor": "I-1",
+   "via": [
+    "$claude"
+   ],
+   "payload": {
+    "src": "$MA",
+    "rel": "TESTS",
+    "dst": "C-51"
+   }
+  },
+  {
+   "op": "link",
+   "actor": "I-1",
+   "via": [
+    "$claude"
+   ],
+   "payload": {
+    "src": "$MB",
+    "rel": "TESTS",
+    "dst": "C-51"
+   }
+  },
+  {
+   "ref": "$U48A",
+   "op": "record_check",
+   "actor": "I-1",
+   "via": [
+    "$claude"
+   ],
+   "payload": {
+    "target": "C-48",
+    "method": "$MA",
+    "result": "holds",
+    "scope": "general",
+    "description": "path A run on C-48 with Python 3.13, pure standard library, exact arithmetic; the output line for C-48 matches the claimed values",
+    "formalization": "Let g = diag(-1, 1^8) in O(9) act on the light-cone little-group representations of the free 11D multiplet. With intrinsically odd three-form (parity det g) and Pin lift +-n.Gamma: tr_{Sym^2_0 V} g = 28, tr_{Lambda^3 V (x) det} g = -28, tr_{gamma-traceless V (x) S} g = 0.",
+    "input": {
+     "ref": "research/kleinflasche/pilot/input.json",
+     "sha256": "0560f0692c2f77a694d7c190875d0e6be54979e723c286e24953ca76d25bf431"
+    },
+    "output": {
+     "ref": "research/kleinflasche/pilot/path_a_characters.txt",
+     "sha256": "a6dc05db4a8c659aba33341121545e103940cfe03422e3f3b416058b0b8cc5e3"
+    }
+   }
+  },
+  {
+   "ref": "$U48B",
+   "op": "record_check",
+   "actor": "I-1",
+   "via": [
+    "$claude"
+   ],
+   "payload": {
+    "target": "C-48",
+    "method": "$MB",
+    "result": "holds",
+    "scope": "general",
+    "description": "path B run on C-48 with Python 3.13, pure standard library, exact arithmetic; the output line for C-48 matches the claimed values",
+    "formalization": "Let g = diag(-1, 1^8) in O(9) act on the light-cone little-group representations of the free 11D multiplet. With intrinsically odd three-form (parity det g) and Pin lift +-n.Gamma: tr_{Sym^2_0 V} g = 28, tr_{Lambda^3 V (x) det} g = -28, tr_{gamma-traceless V (x) S} g = 0.",
+    "input": {
+     "ref": "research/kleinflasche/pilot/input.json",
+     "sha256": "0560f0692c2f77a694d7c190875d0e6be54979e723c286e24953ca76d25bf431"
+    },
+    "output": {
+     "ref": "research/kleinflasche/pilot/path_b_matrices.txt",
+     "sha256": "438ee803c21a5483de7ca849c04c4607aad1049ae200a7d180fada4d193e3ce7"
+    }
+   }
+  },
+  {
+   "ref": "$U49A",
+   "op": "record_check",
+   "actor": "I-1",
+   "via": [
+    "$claude"
+   ],
+   "payload": {
+    "target": "C-49",
+    "method": "$MA",
+    "result": "holds",
+    "scope": "general",
+    "description": "path A run on C-49 with Python 3.13, pure standard library, exact arithmetic; the output line for C-49 matches the claimed values",
+    "formalization": "Let g = diag(-1, -1, 1^7) in SO(9) (plane rotation by pi), Spin lift (n.Gamma)(m.Gamma). Then tr_{Sym^2_0 V} g = 16, tr_{Lambda^3 V} g = 0, tr_{gamma-traceless V (x) S} g = 0, and det g = +1.",
+    "input": {
+     "ref": "research/kleinflasche/pilot/input.json",
+     "sha256": "0560f0692c2f77a694d7c190875d0e6be54979e723c286e24953ca76d25bf431"
+    },
+    "output": {
+     "ref": "research/kleinflasche/pilot/path_a_characters.txt",
+     "sha256": "a6dc05db4a8c659aba33341121545e103940cfe03422e3f3b416058b0b8cc5e3"
+    }
+   }
+  },
+  {
+   "ref": "$U49B",
+   "op": "record_check",
+   "actor": "I-1",
+   "via": [
+    "$claude"
+   ],
+   "payload": {
+    "target": "C-49",
+    "method": "$MB",
+    "result": "holds",
+    "scope": "general",
+    "description": "path B run on C-49 with Python 3.13, pure standard library, exact arithmetic; the output line for C-49 matches the claimed values",
+    "formalization": "Let g = diag(-1, -1, 1^7) in SO(9) (plane rotation by pi), Spin lift (n.Gamma)(m.Gamma). Then tr_{Sym^2_0 V} g = 16, tr_{Lambda^3 V} g = 0, tr_{gamma-traceless V (x) S} g = 0, and det g = +1.",
+    "input": {
+     "ref": "research/kleinflasche/pilot/input.json",
+     "sha256": "0560f0692c2f77a694d7c190875d0e6be54979e723c286e24953ca76d25bf431"
+    },
+    "output": {
+     "ref": "research/kleinflasche/pilot/path_b_matrices.txt",
+     "sha256": "438ee803c21a5483de7ca849c04c4607aad1049ae200a7d180fada4d193e3ce7"
+    }
+   }
+  },
+  {
+   "ref": "$U50A",
+   "op": "record_check",
+   "actor": "I-1",
+   "via": [
+    "$claude"
+   ],
+   "payload": {
+    "target": "C-50",
+    "method": "$MA",
+    "result": "holds",
+    "scope": "general",
+    "description": "path A run on C-50 with Python 3.13, pure standard library, exact arithmetic; the output line for C-50 matches the claimed values",
+    "formalization": "Let g = diag(-1, 1^8) in O(9) with ordinary (intrinsically even) three-form and Pin lift +-n.Gamma: tr_{Sym^2_0 V} g = 28, tr_{Lambda^3 V} g = 28, tr_{gamma-traceless V (x) S} g = 0.",
+    "input": {
+     "ref": "research/kleinflasche/pilot/input.json",
+     "sha256": "0560f0692c2f77a694d7c190875d0e6be54979e723c286e24953ca76d25bf431"
+    },
+    "output": {
+     "ref": "research/kleinflasche/pilot/path_a_characters.txt",
+     "sha256": "a6dc05db4a8c659aba33341121545e103940cfe03422e3f3b416058b0b8cc5e3"
+    }
+   }
+  },
+  {
+   "ref": "$U50B",
+   "op": "record_check",
+   "actor": "I-1",
+   "via": [
+    "$claude"
+   ],
+   "payload": {
+    "target": "C-50",
+    "method": "$MB",
+    "result": "holds",
+    "scope": "general",
+    "description": "path B run on C-50 with Python 3.13, pure standard library, exact arithmetic; the output line for C-50 matches the claimed values",
+    "formalization": "Let g = diag(-1, 1^8) in O(9) with ordinary (intrinsically even) three-form and Pin lift +-n.Gamma: tr_{Sym^2_0 V} g = 28, tr_{Lambda^3 V} g = 28, tr_{gamma-traceless V (x) S} g = 0.",
+    "input": {
+     "ref": "research/kleinflasche/pilot/input.json",
+     "sha256": "0560f0692c2f77a694d7c190875d0e6be54979e723c286e24953ca76d25bf431"
+    },
+    "output": {
+     "ref": "research/kleinflasche/pilot/path_b_matrices.txt",
+     "sha256": "438ee803c21a5483de7ca849c04c4607aad1049ae200a7d180fada4d193e3ce7"
+    }
+   }
+  },
+  {
+   "ref": "$U51A",
+   "op": "record_check",
+   "actor": "I-1",
+   "via": [
+    "$claude"
+   ],
+   "payload": {
+    "target": "C-51",
+    "method": "$MA",
+    "result": "holds",
+    "scope": "general",
+    "description": "path A run on C-51 with Python 3.13, pure standard library, exact arithmetic; the output line for C-51 matches the claimed values",
+    "formalization": "For the single reflection g = diag(-1, 1^8) with odd three-form, Pin lift squaring to +1, zero internal momentum and periodic covering translations, the +1 eigenspaces have dimensions 36 + 28 = 64 (bosons) and 64 (gravitino), and the reflection lift on the 32 real supercharges of Cl(10,1) keeps 16.",
+    "input": {
+     "ref": "research/kleinflasche/pilot/input.json",
+     "sha256": "0560f0692c2f77a694d7c190875d0e6be54979e723c286e24953ca76d25bf431"
+    },
+    "output": {
+     "ref": "research/kleinflasche/pilot/path_a_characters.txt",
+     "sha256": "a6dc05db4a8c659aba33341121545e103940cfe03422e3f3b416058b0b8cc5e3"
+    }
+   }
+  },
+  {
+   "ref": "$U51B",
+   "op": "record_check",
+   "actor": "I-1",
+   "via": [
+    "$claude"
+   ],
+   "payload": {
+    "target": "C-51",
+    "method": "$MB",
+    "result": "holds",
+    "scope": "general",
+    "description": "path B run on C-51 with Python 3.13, pure standard library, exact arithmetic; the output line for C-51 matches the claimed values",
+    "formalization": "For the single reflection g = diag(-1, 1^8) with odd three-form, Pin lift squaring to +1, zero internal momentum and periodic covering translations, the +1 eigenspaces have dimensions 36 + 28 = 64 (bosons) and 64 (gravitino), and the reflection lift on the 32 real supercharges of Cl(10,1) keeps 16.",
+    "input": {
+     "ref": "research/kleinflasche/pilot/input.json",
+     "sha256": "0560f0692c2f77a694d7c190875d0e6be54979e723c286e24953ca76d25bf431"
+    },
+    "output": {
+     "ref": "research/kleinflasche/pilot/path_b_matrices.txt",
+     "sha256": "438ee803c21a5483de7ca849c04c4607aad1049ae200a7d180fada4d193e3ce7"
+    }
+   }
+  }
+ ]
+}

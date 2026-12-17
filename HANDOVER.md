@@ -28,15 +28,26 @@ Zuletzt aktualisiert: 2026-12-17.
   - Hauptversuch (35 Fälle) **gesperrt**, bis der Pilot ausgewertet ist und ChatGPT erneut
     gegengeprüft hat.
 
-- **In Arbeit (Auftrag „Vom Forschungsarchiv zum selbstständig arbeitenden Prüfverfahren“):**
-  ADR-0010, Engine-Generation 6. Schritte 1–3 erledigt:
-  - Befund reproduziert;
-  - ADR geschrieben;
-  - Aufgabenableitung, `classify_check`, `examine_method`, Prüfplaner umgesetzt;
-  - Tests: 355 grün.
-
-  Offen: Schritt 4 (Methodeninventar Kleinflasche), 5 (Pilot C-48–C-51), 6 (`WORK_QUEUE.md`,
-  Gesamtbestand), 7 (Bericht). Stand: `docs/ADR-0010-work-queue-checkability.md`.
+- **ADR-0010 umgesetzt** (Auftrag „Vom Forschungsarchiv zum selbstständig arbeitenden
+  Prüfverfahren“). Engine-Generation 6.
+  - Commits: `99c7d80` (Schritte 1–3), `e112f7c` (Inventar, Pilotwege), danach Pilotvorschlag,
+    Bestandsaufnahme, `WORK_QUEUE.md` (siehe `git log`).
+  - Was umgesetzt ist:
+    - Aufgaben werden abgeleitet, jede mit Grund;
+    - Prüfbarkeitszuordnung (`classify_check`);
+    - Methodenfindung nur über `TESTS`;
+    - Methodenbewährung (`examine_method`), keine Selbstbestätigung;
+    - der Planer setzt keine Jury, wo ein deterministischer Weg besteht;
+    - `WORK_QUEUE.md` mit Workflow `work-queue.yml`.
+  - Tests: 365 grün, `ruff` sauber, `data/` verifiziert (187 Operationen, unverändert).
+  - **Kleinflasche:**
+    - Methodeninventar: `research/kleinflasche/methods.json`, lesbar in
+      `docs/findings/kleinflasche_methoden.md`.
+    - Pilot C-48 bis C-51 mit zwei Wegen: `docs/findings/kleinflasche_pilot_C48-C51.md`.
+    - Bestandsaufnahme der 52 Claims: `docs/findings/kleinflasche_bestand.md`.
+    - Alles liegt nur als **Vorschlag** vor (`research/kleinflasche/pilot/proposal.json`,
+      `research/kleinflasche/classification_proposal.json`). Es ist **nicht** auf `data/`
+      angewandt.
 
 ## 2. Abgeschlossene Entscheidungen
 
@@ -54,6 +65,7 @@ Zuletzt aktualisiert: 2026-12-17.
 | 2026-12-17 | ADR-0009 freigegeben mit P1–P9: unabhängig geprüfter, reproduzierter Gegenbeweis widerlegt ohne Mensch und gegen jede Mehrheit; Reproduktion zeigt nur Reproduzierbarkeit; `FORMALLY_VERIFIED` = eine Ableitungslinie; Beweis/symbolisch/Enumeration getrennt; Einwände gegen Prüfung oder Methode setzen beide Wirkungen aus; fehlerhafte Methode → abhängige Ergebnisse auffindbar, `needs_rereview`, keine automatische Umkehr; Parserbefunde zuerst behoben (v6); Hauptversuch getrennt | ADR-0009 Fassung 2 §8 |
 | 2026-12-17 | Korrektur K1 nach Gegenprüfung: angefochtene Reproduktion zählt nicht als Nachweis; ohne gültige Reproduktion beide Wirkungen ausgesetzt, Aussage `needs_rereview` | ADR-0009 §9a |
 | 2026-12-17 | Zukünftige Forschungsfrage FQ-1 (Anti-Delphi bei offenen Problemen ohne Referenz) festgehalten, **kein** Versuch entwickelt | `docs/RESEARCH_QUESTIONS.md` |
+| 2026-12-17 | ADR-0010: Arbeitsvorrat aus dem Zustand abgeleitet, Prüfbarkeitszuordnung, Methodenfindung über `TESTS`, Methodenbewährung durch Dritte, Planer ohne Ersatz-Jury; Pilotergebnisse nur als Vorschlag | ADR-0010 §2, §5 |
 | 2026-12-17 | Llama 3.3 70B statt 3.1 70B (Nutzer: „Llama 3.3 ja“). Gilt für den Versuch; die endgültige Modellauswahl für den Betrieb ist **nicht** festgelegt: sie soll themenabhängig sein und eine Wirtschaftlichkeitsprüfung enthalten. | ADR-0008 v5 |
 
 ## 3. Offene Aufgaben
@@ -74,6 +86,23 @@ Zuletzt aktualisiert: 2026-12-17.
    journalisierter Hash wirklich zu einem Lauf gehört, sichert erst die Reproduktion durch eine
    andere Identität.
 7. **FQ-1** (`docs/RESEARCH_QUESTIONS.md`): nur festgehalten, kein Versuch.
+8. **ADR-0010 Gegenreview durch ChatGPT:**
+   - Umsetzung und Abweichungen (ADR-0010 §5.2);
+   - Bestandsaufnahme der 52 Claims;
+   - Pilot C-48 bis C-51.
+9. **Freigabe der Vorschläge durch den Nutzer**, getrennt je Vorschlag:
+   - `pilot/proposal.json` (23 Operationen);
+   - `classification_proposal.json` (49 Operationen).
+
+   Anwenden mit `python tools/apply_proposal.py data <datei> --write`. Danach erzeugt der
+   Workflow `WORK_QUEUE.md` neu.
+10. **TESTS-Verknüpfungen der Quellskripte:** Erst nach Bestätigung der erschlossenen
+    Zuordnungen (KF-M*), sonst bleiben scheinbare METHOD_DEVELOPMENT-Aufgaben.
+11. **Unabhängige Arbeiten am Pilot**, nicht durch Claude:
+    - Prüfung der Methoden KF-P-A und KF-P-B;
+    - Reproduktion der 8 Prüfungen;
+    - eine unabhängige Herleitung;
+    - Fachbegutachtung der physikalischen Identifikation in C-51.
 
 ## 4. Bekannte Fehler und bisherige Lösungsversuche
 
@@ -87,6 +116,8 @@ Zuletzt aktualisiert: 2026-12-17.
 | Granite 8B scheitert in C an der Form (3 von 6) | Pilot ohne Rohantworten → nicht prüfbar; v4: Urteil trotz Formfehler getrennt plus Sensitivitätsanalyse | offen, Prüfung braucht zweiten Pilot |
 | 3 Runden im Pilot nicht regulär abgeschlossen (fehlende Revision) | Vorschlag B (Ausfall auch für Revisionen) | offen |
 | Angefochtene Reproduktion ließ Widerlegung und `FORMALLY_VERIFIED` bestehen (Gegenprüfung von `ff4e424`) | Reproduktion zählt nur ohne offenen Einwand gegen sie und ihre Methode; 3 Regressionstests | gelöst (ADR-0009 §9a) |
+| Planer empfahl Jury, wo nur die Methode fehlte (Befund des Gegenreviews, 52 ungeprüfte Claims, 0 Aufgaben) | ADR-0010 E3/E4: Aufgaben aus dem Zustand, fehlende Methode → METHOD_DEVELOPMENT | gelöst (ADR-0010) |
+| Importierte Annahmen-Verknüpfungen sind `proposed`, `_lost_foundation` sieht sie nicht | REASSESSMENT-Aufgabe statt Statusänderung (Replay bleibt gleich) | umgangen, ADR-0010 §5.2 |
 | Zu strenger Parser (DESi-Lehre) | Rohantworten, `reparse.py`, Formfehler ≠ Urteil | übernommen (v4) |
 
 ## 5. Relevante frühere Arbeiten
@@ -123,7 +154,12 @@ Zuletzt aktualisiert: 2026-12-17.
 
 ## 7. Nächster konkreter Schritt
 
-ADR-0008 Fassung 6 und ADR-0009 Fassung 2 sind gepusht. **Warten auf:**
+ADR-0010 ist umgesetzt und gepusht. Für Kleinflasche liegen nur Vorschläge vor. **Warten auf:**
+
+- das Gegenreview von ADR-0010 durch ChatGPT (offene Aufgabe 8);
+- die Freigabe der Vorschläge durch den Nutzer (offene Aufgabe 9).
+
+Unabhängig davon gilt für ADR-0008 Fassung 6 und ADR-0009 Fassung 2. **Warten auf:**
 
 - das Gegenreview durch ChatGPT (Fassung 6 und ADR-0009-Umsetzung);
 - die Entscheidungen des Nutzers zu offenen Aufgaben 2 und 4.

@@ -365,3 +365,32 @@ def test_method_inventory_fields_are_validated(w, tools):
         _method(w, "symbolic", artifact="x.py", routes=["numerical_sample"])
     with pytest.raises(OpError, match="location"):
         _method(w, "symbolic", artifact="y.py", location={"repo": "r"})
+
+
+# ── §8: WORK_QUEUE.md, the derived public view ────────────────────────────────────────────────
+
+def test_work_queue_view_is_deterministic_and_survives_rebuild(w, tools):
+    from layer9db import work_queue
+
+    src = _source(w)
+    c1 = _extracted_claim(w, 1, src)
+    _classify(w, w.gemini, c1, [("symbolic_derivation", "general")])
+    _, head = w.db.verify()
+    md = work_queue.render(w.db.conn, head)
+    assert md == work_queue.render(w.db.conn, head)
+    assert head in md and f"### {c1}" in md and "CHECK_CLASSIFICATION" not in md.split(
+        f"### {c1}")[1].split("###")[0]
+    w.db.rebuild()
+    assert work_queue.render(w.db.conn, head) == md
+
+
+def test_work_queue_view_hides_blind_claims_and_embargoed_work(w):
+    from layer9db import work_queue
+
+    c = w.claim("a synthetic statement under blind review",
+                assumptions=[w.assumption("synthetic premise")]).handle
+    w.open(c, [w.claude, w.gemini])
+    z = _classify(w, w.gemini, c, [("anti_delphi", "judgement")]).handle
+    md = work_queue.render(w.db.conn, "head")
+    assert f"### {c}" not in md and z not in md
+    assert "blinden Runde" in md and c in md.split("blinden Runde")[1].splitlines()[0]

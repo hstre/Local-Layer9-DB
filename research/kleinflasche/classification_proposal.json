@@ -1,0 +1,1032 @@
+{
+ "about": "Klassifikationsvorschlag für die 48 Kleinflaschen-Claims außerhalb des Piloten (ADR-0010 E1). Nicht angewandt. Anwenden nur nach Freigabe: python tools/apply_proposal.py data research/kleinflasche/classification_proposal.json --write",
+ "base_journal": "data/journal/ops.jsonl at aadaf52 (187 operations)",
+ "ops": [
+  {
+   "ref": "$claude",
+   "op": "register_identity",
+   "actor": "I-1",
+   "payload": {
+    "kind": "llm",
+    "label": "Claude · Bestandsaufnahme Kleinflasche (Prüfvorschlag)",
+    "model_family": "anthropic",
+    "declared_model": "Claude (hosted model, identity declared)"
+   }
+  },
+  {
+   "op": "classify_check",
+   "actor": "I-1",
+   "via": [
+    "$claude"
+   ],
+   "payload": {
+    "target": "C-1",
+    "routes": [
+     {
+      "route": "symbolic_derivation",
+      "reach": "general",
+      "reason": "count of invariant harmonic one-forms of metric and twisted two-form on the flat Klein bottle",
+      "domain": "flat K, free reduction, vanishing field strengths (A-1)"
+     }
+    ],
+    "scope_unclear": "to settle first: sign of the orientation twist on the two-form"
+   }
+  },
+  {
+   "op": "classify_check",
+   "actor": "I-1",
+   "via": [
+    "$claude"
+   ],
+   "payload": {
+    "target": "C-2",
+    "routes": [
+     {
+      "route": "symbolic_derivation",
+      "reach": "general",
+      "reason": "action of the residual reflection on the momentum-winding lattice",
+      "domain": "AOA normalisation of I (A-1)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "classify_check",
+   "actor": "I-1",
+   "via": [
+    "$claude"
+   ],
+   "payload": {
+    "target": "C-3",
+    "routes": [
+     {
+      "route": "symbolic_derivation",
+      "reach": "general",
+      "reason": "parity of (N+W, N-W) follows from the lattice definition",
+      "domain": "AOA normalisation"
+     },
+     {
+      "route": "finite_enumeration",
+      "reach": "bounded",
+      "reason": "direct check on a finite window of the lattice",
+      "domain": "|N|, |W| below a stated bound"
+     }
+    ]
+   }
+  },
+  {
+   "op": "classify_check",
+   "actor": "I-1",
+   "via": [
+    "$claude"
+   ],
+   "payload": {
+    "target": "C-4",
+    "routes": [
+     {
+      "route": "symbolic_derivation",
+      "reach": "general",
+      "reason": "massless charged vectors exist only at the self-dual radius",
+      "domain": "the stated AOA spectrum"
+     },
+     {
+      "route": "numerical_sample",
+      "reach": "bounded",
+      "reason": "scan of the spectrum over r",
+      "domain": "a grid of radii"
+     }
+    ],
+    "scope_unclear": "to settle first: which spectrum formula of I is meant"
+   }
+  },
+  {
+   "op": "classify_check",
+   "actor": "I-1",
+   "via": [
+    "$claude"
+   ],
+   "payload": {
+    "target": "C-5",
+    "routes": [
+     {
+      "route": "symbolic_derivation",
+      "reach": "general",
+      "reason": "coinvariants Z^2/(1-c)Z^2 for c = -1",
+      "domain": "c = -1 on Z^2, before screening"
+     }
+    ]
+   }
+  },
+  {
+   "op": "classify_check",
+   "actor": "I-1",
+   "via": [
+    "$claude"
+   ],
+   "payload": {
+    "target": "C-6",
+    "routes": [
+     {
+      "route": "symbolic_derivation",
+      "reach": "general",
+      "reason": "cellular cohomology of K with orientation coefficients (Smith form)",
+      "domain": "integral orientation coefficients o (A-2)"
+     },
+     {
+      "route": "formal_proof",
+      "reach": "general",
+      "reason": "small enough for a proof assistant once local coefficients are available",
+      "domain": "integral orientation coefficients o (A-2)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "classify_check",
+   "actor": "I-1",
+   "via": [
+    "$claude"
+   ],
+   "payload": {
+    "target": "C-7",
+    "routes": [
+     {
+      "route": "symbolic_derivation",
+      "reach": "general",
+      "reason": "cellular homology with local coefficients",
+      "domain": "A-2"
+     }
+    ]
+   }
+  },
+  {
+   "op": "classify_check",
+   "actor": "I-1",
+   "via": [
+    "$claude"
+   ],
+   "payload": {
+    "target": "C-8",
+    "routes": [
+     {
+      "route": "symbolic_derivation",
+      "reach": "general",
+      "reason": "action of S(y,z) = (y+1/2, z) on the two vector zero modes",
+      "domain": "A-2"
+     }
+    ]
+   }
+  },
+  {
+   "op": "classify_check",
+   "actor": "I-1",
+   "via": [
+    "$claude"
+   ],
+   "payload": {
+    "target": "C-9",
+    "routes": [
+     {
+      "route": "finite_enumeration",
+      "reach": "bounded",
+      "reason": "fixed-set enumeration on the quarter grid",
+      "domain": "the grid model, k = 0"
+     },
+     {
+      "route": "symbolic_derivation",
+      "reach": "general",
+      "reason": "fixed-point sets of the generators",
+      "domain": "k = 0, I §9"
+     }
+    ],
+    "scope_unclear": "to settle first: exactness of the quarter grid"
+   }
+  },
+  {
+   "op": "classify_check",
+   "actor": "I-1",
+   "via": [
+    "$claude"
+   ],
+   "payload": {
+    "target": "C-10",
+    "routes": [
+     {
+      "route": "expert_review",
+      "reach": "judgement",
+      "reason": "a statement about what does not follow: logical scope of an argument",
+      "domain": "the tension formula of the correction"
+     }
+    ]
+   }
+  },
+  {
+   "op": "classify_check",
+   "actor": "I-1",
+   "via": [
+    "$claude"
+   ],
+   "payload": {
+    "target": "C-11",
+    "routes": [
+     {
+      "route": "symbolic_derivation",
+      "reach": "general",
+      "reason": "induced action on H^1(K;o) in the stated basis",
+      "domain": "A-2, basis x, tau"
+     }
+    ]
+   }
+  },
+  {
+   "op": "classify_check",
+   "actor": "I-1",
+   "via": [
+    "$claude"
+   ],
+   "payload": {
+    "target": "C-12",
+    "routes": [
+     {
+      "route": "finite_enumeration",
+      "reach": "bounded",
+      "reason": "fixed-set enumeration on the quarter grid",
+      "domain": "the grid model, k = 1"
+     },
+     {
+      "route": "symbolic_derivation",
+      "reach": "general",
+      "reason": "fixed-point sets for k = 1",
+      "domain": "k = 1"
+     }
+    ]
+   }
+  },
+  {
+   "op": "classify_check",
+   "actor": "I-1",
+   "via": [
+    "$claude"
+   ],
+   "payload": {
+    "target": "C-13",
+    "routes": [
+     {
+      "route": "numerical_reproduction",
+      "reach": "instance",
+      "reason": "arithmetic on the two compact spectra",
+      "domain": "the spectra as listed in the correction"
+     },
+     {
+      "route": "source_check",
+      "reach": "provenance",
+      "reason": "the spectra are taken from the literature",
+      "domain": "cited sources"
+     }
+    ],
+    "scope_unclear": "to settle first: exact source of both spectra"
+   }
+  },
+  {
+   "op": "classify_check",
+   "actor": "I-1",
+   "via": [
+    "$claude"
+   ],
+   "payload": {
+    "target": "C-14",
+    "routes": [
+     {
+      "route": "symbolic_derivation",
+      "reach": "general",
+      "reason": "transformation of C_{mu y u} under the product action",
+      "domain": "K x S^1_u"
+     },
+     {
+      "route": "expert_review",
+      "reach": "judgement",
+      "reason": "whether the transfer to C_{mu y z} holds needs an identification, a modelling choice",
+      "domain": "the original AOA field"
+     }
+    ]
+   }
+  },
+  {
+   "op": "classify_check",
+   "actor": "I-1",
+   "via": [
+    "$claude"
+   ],
+   "payload": {
+    "target": "C-15",
+    "routes": [
+     {
+      "route": "symbolic_derivation",
+      "reach": "general",
+      "reason": "periods of the lift on the links and the outer boundary",
+      "domain": "excised X with periodic lifts (A-3)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "classify_check",
+   "actor": "I-1",
+   "via": [
+    "$claude"
+   ],
+   "payload": {
+    "target": "C-16",
+    "routes": [
+     {
+      "route": "numerical_reproduction",
+      "reach": "instance",
+      "reason": "kernel dimension of the stacked spinor conditions",
+      "domain": "the ansatz of the addendum"
+     },
+     {
+      "route": "symbolic_derivation",
+      "reach": "general",
+      "reason": "exact rank of the conditions",
+      "domain": "the ansatz of the addendum"
+     }
+    ]
+   }
+  },
+  {
+   "op": "classify_check",
+   "actor": "I-1",
+   "via": [
+    "$claude"
+   ],
+   "payload": {
+    "target": "C-17",
+    "routes": [
+     {
+      "route": "symbolic_derivation",
+      "reach": "general",
+      "reason": "Fourier transform of the charge array in u",
+      "domain": "the stated M5/OM5 array"
+     }
+    ]
+   }
+  },
+  {
+   "op": "classify_check",
+   "actor": "I-1",
+   "via": [
+    "$claude"
+   ],
+   "payload": {
+    "target": "C-18",
+    "routes": [
+     {
+      "route": "symbolic_derivation",
+      "reach": "general",
+      "reason": "Stiefel-Whitney classes w2 and w2 + w1^2 of Y_k",
+      "domain": "mapping tori of II (A-4)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "classify_check",
+   "actor": "I-1",
+   "via": [
+    "$claude"
+   ],
+   "payload": {
+    "target": "C-19",
+    "routes": [
+     {
+      "route": "symbolic_derivation",
+      "reach": "general",
+      "reason": "exact sequence of coefficient systems",
+      "domain": "A-4"
+     },
+     {
+      "route": "formal_proof",
+      "reach": "general",
+      "reason": "a short homological argument",
+      "domain": "mapping tori of A-4"
+     }
+    ]
+   }
+  },
+  {
+   "op": "classify_check",
+   "actor": "I-1",
+   "via": [
+    "$claude"
+   ],
+   "payload": {
+    "target": "C-20",
+    "routes": [
+     {
+      "route": "symbolic_derivation",
+      "reach": "general",
+      "reason": "degree argument in the Leray-Serre spectral sequence",
+      "domain": "the bundle of II"
+     },
+     {
+      "route": "finite_enumeration",
+      "reach": "bounded",
+      "reason": "cellular model evaluation",
+      "domain": "RP3 x S1 model"
+     }
+    ]
+   }
+  },
+  {
+   "op": "classify_check",
+   "actor": "I-1",
+   "via": [
+    "$claude"
+   ],
+   "payload": {
+    "target": "C-21",
+    "routes": [
+     {
+      "route": "expert_review",
+      "reach": "judgement",
+      "reason": "a choice of counting convention; correct only relative to what is counted",
+      "domain": "II §counting"
+     }
+    ]
+   }
+  },
+  {
+   "op": "classify_check",
+   "actor": "I-1",
+   "via": [
+    "$claude"
+   ],
+   "payload": {
+    "target": "C-22",
+    "routes": [
+     {
+      "route": "symbolic_derivation",
+      "reach": "general",
+      "reason": "2-adic argument for the projected test",
+      "domain": "N = 2^r h"
+     },
+     {
+      "route": "finite_enumeration",
+      "reach": "bounded",
+      "reason": "all classes for N up to a bound",
+      "domain": "even N <= 64"
+     }
+    ]
+   }
+  },
+  {
+   "op": "classify_check",
+   "actor": "I-1",
+   "via": [
+    "$claude"
+   ],
+   "payload": {
+    "target": "C-23",
+    "routes": [
+     {
+      "route": "symbolic_derivation",
+      "reach": "general",
+      "reason": "proof for every even N",
+      "domain": "M1, M0"
+     },
+     {
+      "route": "finite_enumeration",
+      "reach": "bounded",
+      "reason": "examples for N up to a bound",
+      "domain": "N <= 16"
+     }
+    ]
+   }
+  },
+  {
+   "op": "classify_check",
+   "actor": "I-1",
+   "via": [
+    "$claude"
+   ],
+   "payload": {
+    "target": "C-24",
+    "routes": [
+     {
+      "route": "symbolic_derivation",
+      "reach": "general",
+      "reason": "an existence claim: one explicit example with A = 0 settles it",
+      "domain": "the example stated in II"
+     }
+    ]
+   }
+  },
+  {
+   "op": "classify_check",
+   "actor": "I-1",
+   "via": [
+    "$claude"
+   ],
+   "payload": {
+    "target": "C-25",
+    "routes": [
+     {
+      "route": "symbolic_derivation",
+      "reach": "general",
+      "reason": "restriction of the mixed class and the differential for B = A",
+      "domain": "A-4"
+     }
+    ]
+   }
+  },
+  {
+   "op": "classify_check",
+   "actor": "I-1",
+   "via": [
+    "$claude"
+   ],
+   "payload": {
+    "target": "C-26",
+    "routes": [
+     {
+      "route": "symbolic_derivation",
+      "reach": "general",
+      "reason": "quadratic expansion of the 6D action of III",
+      "domain": "A-5"
+     }
+    ]
+   }
+  },
+  {
+   "op": "classify_check",
+   "actor": "I-1",
+   "via": [
+    "$claude"
+   ],
+   "payload": {
+    "target": "C-27",
+    "routes": [
+     {
+      "route": "symbolic_derivation",
+      "reach": "general",
+      "reason": "same expansion: no quadratic term for the metric vector",
+      "domain": "A-5"
+     }
+    ]
+   }
+  },
+  {
+   "op": "classify_check",
+   "actor": "I-1",
+   "via": [
+    "$claude"
+   ],
+   "payload": {
+    "target": "C-28",
+    "routes": [
+     {
+      "route": "symbolic_derivation",
+      "reach": "general",
+      "reason": "same expansion: scalar mass",
+      "domain": "A-5"
+     }
+    ]
+   }
+  },
+  {
+   "op": "classify_check",
+   "actor": "I-1",
+   "via": [
+    "$claude"
+   ],
+   "payload": {
+    "target": "C-29",
+    "routes": [
+     {
+      "route": "symbolic_derivation",
+      "reach": "general",
+      "reason": "Gysin sequence of the circle fibrations",
+      "domain": "A-6"
+     },
+     {
+      "route": "formal_proof",
+      "reach": "general",
+      "reason": "a homological equivalence",
+      "domain": "circle fibrations of A-6"
+     }
+    ]
+   }
+  },
+  {
+   "op": "classify_check",
+   "actor": "I-1",
+   "via": [
+    "$claude"
+   ],
+   "payload": {
+    "target": "C-30",
+    "routes": [
+     {
+      "route": "symbolic_derivation",
+      "reach": "general",
+      "reason": "images for k = 0, 1 on RP3 x S1",
+      "domain": "fixed sign, A-6"
+     },
+     {
+      "route": "finite_enumeration",
+      "reach": "bounded",
+      "reason": "Wang images on finite samples",
+      "domain": "sampled group triples"
+     }
+    ]
+   }
+  },
+  {
+   "op": "classify_check",
+   "actor": "I-1",
+   "via": [
+    "$claude"
+   ],
+   "payload": {
+    "target": "C-31",
+    "routes": [
+     {
+      "route": "symbolic_derivation",
+      "reach": "general",
+      "reason": "projected and full test in the suspension marking",
+      "domain": "A-6"
+     },
+     {
+      "route": "finite_enumeration",
+      "reach": "bounded",
+      "reason": "twisted product checks",
+      "domain": "even N <= 64"
+     }
+    ]
+   }
+  },
+  {
+   "op": "classify_check",
+   "actor": "I-1",
+   "via": [
+    "$claude"
+   ],
+   "payload": {
+    "target": "C-32",
+    "routes": [
+     {
+      "route": "symbolic_derivation",
+      "reach": "general",
+      "reason": "Smith forms of the cellular complex for all N",
+      "domain": "(S^3 x K)/C2"
+     },
+     {
+      "route": "finite_enumeration",
+      "reach": "bounded",
+      "reason": "Smith forms for N = 1..64",
+      "domain": "N <= 64"
+     }
+    ]
+   }
+  },
+  {
+   "op": "classify_check",
+   "actor": "I-1",
+   "via": [
+    "$claude"
+   ],
+   "payload": {
+    "target": "C-33",
+    "routes": [
+     {
+      "route": "symbolic_derivation",
+      "reach": "general",
+      "reason": "surface trace for every even N",
+      "domain": "A-6"
+     },
+     {
+      "route": "finite_enumeration",
+      "reach": "bounded",
+      "reason": "evaluation for even N = 2..64",
+      "domain": "N <= 64"
+     }
+    ]
+   }
+  },
+  {
+   "op": "classify_check",
+   "actor": "I-1",
+   "via": [
+    "$claude"
+   ],
+   "payload": {
+    "target": "C-34",
+    "routes": [
+     {
+      "route": "symbolic_derivation",
+      "reach": "general",
+      "reason": "splitting in the Leray-Serre or Gysin sequence",
+      "domain": "P_N of III"
+     }
+    ]
+   }
+  },
+  {
+   "op": "classify_check",
+   "actor": "I-1",
+   "via": [
+    "$claude"
+   ],
+   "payload": {
+    "target": "C-35",
+    "routes": [
+     {
+      "route": "symbolic_derivation",
+      "reach": "general",
+      "reason": "characteristic class lambda(TX) in both backgrounds",
+      "domain": "projective backgrounds of III"
+     }
+    ],
+    "scope_unclear": "to settle first: definition of lambda including the torsion part"
+   }
+  },
+  {
+   "op": "classify_check",
+   "actor": "I-1",
+   "via": [
+    "$claude"
+   ],
+   "payload": {
+    "target": "C-36",
+    "routes": [
+     {
+      "route": "symbolic_derivation",
+      "reach": "general",
+      "reason": "mass in the local product ansatz",
+      "domain": "embedding of III"
+     }
+    ]
+   }
+  },
+  {
+   "op": "classify_check",
+   "actor": "I-1",
+   "via": [
+    "$claude"
+   ],
+   "payload": {
+    "target": "C-37",
+    "routes": [
+     {
+      "route": "symbolic_derivation",
+      "reach": "general",
+      "reason": "no-go from the Einstein equations with positive warp factor",
+      "domain": "A-7"
+     },
+     {
+      "route": "analytic_counterexample",
+      "reach": "bounded",
+      "reason": "a solution would refute it",
+      "domain": "the ansatz of A-7"
+     }
+    ],
+    "scope_unclear": "to settle first: exact list of ansatz assumptions (A-7)"
+   }
+  },
+  {
+   "op": "classify_check",
+   "actor": "I-1",
+   "via": [
+    "$claude"
+   ],
+   "payload": {
+    "target": "C-38",
+    "routes": [
+     {
+      "route": "symbolic_derivation",
+      "reach": "general",
+      "reason": "trace identity for every reversing element",
+      "domain": "A-8"
+     },
+     {
+      "route": "numerical_sample",
+      "reach": "bounded",
+      "reason": "sampled angle pairs",
+      "domain": "328 + 119 pairs"
+     }
+    ]
+   }
+  },
+  {
+   "op": "classify_check",
+   "actor": "I-1",
+   "via": [
+    "$claude"
+   ],
+   "payload": {
+    "target": "C-39",
+    "routes": [
+     {
+      "route": "symbolic_derivation",
+      "reach": "general",
+      "reason": "follows from C-38 and positivity of the weights",
+      "domain": "common subtraction"
+     }
+    ]
+   }
+  },
+  {
+   "op": "classify_check",
+   "actor": "I-1",
+   "via": [
+    "$claude"
+   ],
+   "payload": {
+    "target": "C-40",
+    "routes": [
+     {
+      "route": "symbolic_derivation",
+      "reach": "general",
+      "reason": "fixed-axis argument for the gravitino trace",
+      "domain": "A-8, fixed momenta"
+     },
+     {
+      "route": "numerical_sample",
+      "reach": "bounded",
+      "reason": "sampled reversing elements",
+      "domain": "angle pairs of KF-M9"
+     }
+    ]
+   }
+  },
+  {
+   "op": "classify_check",
+   "actor": "I-1",
+   "via": [
+    "$claude"
+   ],
+   "payload": {
+    "target": "C-41",
+    "routes": [
+     {
+      "route": "finite_enumeration",
+      "reach": "general",
+      "reason": "4(c1 - c2)^2 over the finitely many crystallographic cosines",
+      "domain": "cos in {0, +-1/2, +-1}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "classify_check",
+   "actor": "I-1",
+   "via": [
+    "$claude"
+   ],
+   "payload": {
+    "target": "C-42",
+    "routes": [
+     {
+      "route": "finite_enumeration",
+      "reach": "general",
+      "reason": "characters for 1, 3, 5 mirrored axes",
+      "domain": "no further rotation"
+     }
+    ]
+   }
+  },
+  {
+   "op": "classify_check",
+   "actor": "I-1",
+   "via": [
+    "$claude"
+   ],
+   "payload": {
+    "target": "C-43",
+    "routes": [
+     {
+      "route": "symbolic_derivation",
+      "reach": "general",
+      "reason": "quarter-turn traces in the cyclic example",
+      "domain": "the free cyclic example"
+     }
+    ]
+   }
+  },
+  {
+   "op": "classify_check",
+   "actor": "I-1",
+   "via": [
+    "$claude"
+   ],
+   "payload": {
+    "target": "C-44",
+    "routes": [
+     {
+      "route": "symbolic_derivation",
+      "reach": "general",
+      "reason": "supertrace vanishes with periodic translations",
+      "domain": "determinant model of IV"
+     }
+    ]
+   }
+  },
+  {
+   "op": "classify_check",
+   "actor": "I-1",
+   "via": [
+    "$claude"
+   ],
+   "payload": {
+    "target": "C-45",
+    "routes": [
+     {
+      "route": "finite_enumeration",
+      "reach": "general",
+      "reason": "all compatible translation signs of K x T^5",
+      "domain": "2^5 sign choices"
+     }
+    ]
+   }
+  },
+  {
+   "op": "classify_check",
+   "actor": "I-1",
+   "via": [
+    "$claude"
+   ],
+   "payload": {
+    "target": "C-46",
+    "routes": [
+     {
+      "route": "symbolic_derivation",
+      "reach": "general",
+      "reason": "sign of U_J from the winding sum",
+      "domain": "the antiperiodic choice"
+     },
+     {
+      "route": "numerical_reproduction",
+      "reach": "instance",
+      "reason": "numerical winding sums",
+      "domain": "the test points"
+     }
+    ]
+   }
+  },
+  {
+   "op": "classify_check",
+   "actor": "I-1",
+   "via": [
+    "$claude"
+   ],
+   "payload": {
+    "target": "C-47",
+    "routes": [
+     {
+      "route": "numerical_reproduction",
+      "reach": "instance",
+      "reason": "re-run of the momentum and winding sums",
+      "domain": "cutoff 144, three test points"
+     },
+     {
+      "route": "source_check",
+      "reach": "provenance",
+      "reason": "the claim reports a result",
+      "domain": "IV table"
+     }
+    ]
+   }
+  },
+  {
+   "op": "classify_check",
+   "actor": "I-1",
+   "via": [
+    "$claude"
+   ],
+   "payload": {
+    "target": "C-52",
+    "routes": [
+     {
+      "route": "source_check",
+      "reach": "provenance",
+      "reason": "only the short description is in Layer 9; the full statement must be located first",
+      "domain": "Zenodo record"
+     },
+     {
+      "route": "symbolic_derivation",
+      "reach": "general",
+      "reason": "holonomy argument once the statement is fixed",
+      "domain": "A-10"
+     },
+     {
+      "route": "expert_review",
+      "reach": "judgement",
+      "reason": "which assumptions are needed is open (Q-4)",
+      "domain": "A-10"
+     }
+    ],
+    "scope_unclear": "to settle first: the full text of the theorem, not only its short description"
+   }
+  }
+ ]
+}

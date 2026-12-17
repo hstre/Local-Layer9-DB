@@ -180,7 +180,7 @@ wie bisher. Neu sind drei Regeln:
 
 ### E5 Arbeitsübersicht `WORK_QUEUE.md`
 
-Erzeugt mit `python -m layer9db queue --home data`. Es ist eine abgeleitete Ansicht; maßgeblich
+Erzeugt mit `python -m layer9db --home data queue --out WORK_QUEUE.md`. Es ist eine abgeleitete Ansicht; maßgeblich
 bleibt das Journal. Die Übersicht nennt:
 - je Aufgabe Grund, Vorarbeiten, verfügbare Methoden und Ausschlüsse;
 - was vor der eigenen Blindprüfung sichtbar sein darf;
@@ -214,4 +214,64 @@ committet sie. Das kostet nichts und ruft kein Modell auf.
 
 ## 5. Umsetzung und Prüfung
 
-Steht in §6 (Umsetzungsstand), wird nach der Implementierung ergänzt.
+### 5.1 Umsetzung
+
+| Teil | Wo |
+|---|---|
+| E1 Prüfbarkeitszuordnung | `engine._op_classify_check`, Tabelle `classifications`, `query.checkability`, `access.visible_classifications` |
+| E2 Methoden, Bewährung, Selbstbestätigung | `engine._op_examine_method`, `_check_method_description` (Feld `location`), `rules.method_lineage` / `method_examination`, `query.methods_testing` |
+| E3 Aufgaben | `tasks.research_tasks` (aus `derived_tasks`), jede Aufgabe mit `reason` |
+| E4 Prüfplanung | `research/check_plan.py` |
+| E5 Arbeitsübersicht | `work_queue.py`, `python -m layer9db --home data queue`, `.github/workflows/work-queue.yml`, `WORK_QUEUE.md` |
+| Generation | `ENGINE_GENERATION = 6`; `checks.gen`. Ab 6 gilt: Prüfung refused, wenn der Claim die eigene Methode betrifft; `verifies` nur mit geprüfter Methode. Ältere Journale laufen unverändert ab. |
+
+### 5.2 Abweichungen vom Entwurf
+
+1. **REASSESSMENT bei vorgeschlagenen Annahmen-Verknüpfungen.**
+   - Befund: `_lost_foundation` folgt nur aktiven `DEPENDS_ON`-Verknüpfungen. Die importierten
+     Verknüpfungen sind `proposed`.
+   - Folge: Eine veraltete Annahme hätte keinen Claim markiert.
+   - Lösung: `research_tasks` erzeugt in diesem Fall eine REASSESSMENT-Aufgabe.
+   - Die Ableitungsregel bleibt unverändert, damit alte Journale gleich ablaufen. Der Status
+     wird also nicht `needs_rereview`, nur die Aufgabe entsteht.
+2. **INDEPENDENT_DERIVATION** entsteht, wenn alle tragenden Prüfungen aus *einer Methodenkette
+   oder von einer Identität* stammen.
+   - Anlass: Der Pilot hat zwei Prinzipien, aber denselben Autor.
+3. **`location` statt `origin`.** `origin` ist ein kontrolliertes Feld und würde entfernt.
+4. **Planer-Tests umgeschrieben.**
+   - Alte Semantik: ohne Methode Jury primär.
+   - Neue Semantik (E4): ohne Zuordnung oder verknüpfte Methode `not_planned` mit nächstem
+     Schritt. Bewusste Änderung, nicht stillschweigend.
+5. **Kein Grund „Beleg fehlt“ für die 52 Claims.** Alle importierten Claims haben einen
+   Belegort. Die Aufgabe EVIDENCE_LOCATION ist synthetisch getestet.
+
+### 5.3 Prüfung
+
+- `tests/test_work_queue.py` (17 Tests). Er deckt die Abnahmekriterien §11 ab:
+  - 52 Claims ergeben einen begründeten Vorrat ohne Duplikate;
+  - der Vorrat ist nach einem Rebuild identisch;
+  - eine fehlende Methode ergibt eine Entwicklungsaufgabe;
+  - eine geänderte Annahme ergibt eine Neubewertung;
+  - eine Stichprobe erreicht nie den allgemeinen Status;
+  - eine ungeprüfte Methode verifiziert nicht;
+  - keine Selbstbestätigung einer Methode;
+  - erledigte Aufgaben schließen;
+  - Blindphasen bleiben geschützt;
+  - `WORK_QUEUE.md` ist deterministisch und blendet blinde Claims aus.
+- `tests/test_kleinflasche_pilot.py` (5) und `tests/test_kleinflasche_survey.py` (3) rechnen
+  die Pilotwege nach. Sie wenden die Vorschläge auf eine Kopie von `data/` an und prüfen, dass
+  kein Status sich ändert und `data/` unberührt bleibt.
+- Gesamt: 365 Tests grün, `ruff` sauber, `data/` verifiziert (187 Operationen).
+
+### 5.4 Ergebnis auf den echten Daten (Kopie, nichts angewandt)
+
+| Stand | Aufgaben |
+|---|---|
+| vorher | 0 |
+| mit Gen 6, unverändertes Journal | 108: CHECK_CLASSIFICATION 52, EXTRACTION_CHECK 52, OPEN_QUESTION 4 |
+| nach Pilotvorschlag | zusätzlich CHECK_REPRODUCTION 8, INDEPENDENT_DERIVATION 4, METHOD_EXAMINATION 2; CHECK_CLASSIFICATION 48 |
+| nach Klassifikationsvorschlag für die übrigen 48 | CHECK_CLASSIFICATION 4, METHOD_DEVELOPMENT 65, FORMALIZATION 44, SCOPE_CLARIFICATION 7 |
+
+Die 65 Entwicklungsaufgaben sind zum Teil scheinbar: Für viele Claims gibt es Skripte der
+Quelle (`docs/findings/kleinflasche_methoden.md`). Sie sind aber nicht per `TESTS` verknüpft,
+weil die Zuordnung meist nur erschlossen ist. Sie zu verknüpfen wäre ein eigener Vorschlag.

@@ -108,6 +108,15 @@ MIVP 2.1.
   decisive check marks the claim `needs_rereview`, never reverses it. Failed proofs never refute.
   Track record is a count, never a rate. Historical journals must replay byte-identically
   (`tests/test_replay_history.py`).
+- **Work queue and checkability (ADR-0010, generation 6).** Tasks are derived from the state
+  (`tasks.research_tasks`, each with a `reason`), never stored or assigned by hand. A method is
+  found for a claim only via a `TESTS` link; a method's fitness is its own object of review
+  (`examine_method`, never by its author); a check whose claim concerns its own method is refused;
+  `verifies` needs an examined method. The planner never makes a jury primary where a
+  deterministic route is classified: missing method → METHOD_DEVELOPMENT. `WORK_QUEUE.md` is a
+  derived view (`python -m layer9db --home data queue`), never edited by hand. Results of real
+  pilots are written as proposals (`tools/apply_proposal.py`, dry run by default), not applied to
+  `data/` without the user's approval.
 - **Honest MIVP.** Hosted chat models get at most `declared` identity; never label it attested.
 
 ## Working rules
