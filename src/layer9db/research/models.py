@@ -26,7 +26,9 @@ CHARS_PER_TOKEN = 3.0           # conservative (German, JSON): more tokens than 
 # small-vocabulary tokenizers may need fewer than 3 characters per token; some providers bill
 # hidden reasoning beyond max_tokens; OpenRouter may route to a provider above the listed price.
 RESERVE_CHARS_PER_TOKEN = 2.0
-RESERVE_OUTPUT_FACTOR = 1.5
+# 2.5 since the pilot (run 49946181947): a DeepSeek call billed about 14,000 output tokens at a
+# limit of 6,000 (hidden reasoning beyond max_tokens), 1.43 times its reservation at factor 1.5.
+RESERVE_OUTPUT_FACTOR = 2.5
 MAX_RETRIES = 2                 # technical errors only (HTTP 429/5xx, timeouts, empty answers)
 
 FAMILY_BY_PREFIX = {"openai": "openai", "anthropic": "anthropic", "google": "google",

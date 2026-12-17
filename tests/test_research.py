@@ -307,7 +307,7 @@ def test_openrouter_timeout_books_the_worst_case():
     b = Budget(1.0, {"m/a": (1e-6, 1e-5)})
     c = _Fake(b, [TimeoutError(), _ok("{}", cost=0.0)])
     c.complete("m/a", [{"role": "user", "content": "x" * 300}], 1000, "initial")
-    assert b.spent_usd == pytest.approx(150 * 1e-6 + 1500 * 1e-5)   # conservative reserve
+    assert b.spent_usd == pytest.approx(150 * 1e-6 + 2500 * 1e-5)   # conservative reserve
 
 
 def test_openrouter_requires_a_key(monkeypatch):

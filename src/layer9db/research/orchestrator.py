@@ -71,6 +71,10 @@ class RunResult:
     # model, purpose, cause (budget | content_filter | output_limit | http_error | network |
     # technical_other | unusable_answer | engine_rejected | no_task), detail
     failures: list[dict[str, Any]] = field(default_factory=list)
+    # every model answer as received, with its prompt and what the parser needed, so that a
+    # later parser correction can re-read it without a new model call (ADR-0008 §5, the DESi
+    # jury lesson). Synthetic case material only; never the API key.
+    responses: list[dict[str, Any]] = field(default_factory=list)
     stopped: str | None = None
 
 
@@ -170,18 +174,32 @@ class ResearchRun:
 
     # ── model calls ──────────────────────────────────────────────────────────────────────────
 
-    def _ask(self, model: str, messages: list[dict], max_tokens: int, purpose: str, parse):
-        """One call plus at most one repair request. Returns (parsed, error)."""
+    def _keep(self, model: str, purpose: str, attempt: int, messages: list[dict], text: str,
+              spec: dict[str, Any] | None, parse_error: str | None) -> None:
+        self.result.responses.append({
+            "model": model, "purpose": purpose, "attempt": attempt, "messages": messages,
+            "text": text, "parser": spec, "parse_error": parse_error})
+
+    def _ask(self, model: str, messages: list[dict], max_tokens: int, purpose: str, parse,
+             spec: dict[str, Any] | None = None):
+        """One call plus at most one repair request. Returns (parsed, error). Every answer is
+        kept as received (``result.responses``), usable or not."""
         try:
             c = self.client.complete(model, messages, max_tokens, purpose)
             try:
-                return parse(c.text), None
+                out = parse(c.text)
+                self._keep(model, purpose, 1, messages, c.text, spec, None)
+                return out, None
             except prompts.AnswerError as exc:
-                c2 = self.client.complete(model, prompts.repair(messages, c.text, str(exc)),
-                                          max_tokens, purpose + " (Korrektur)")
+                self._keep(model, purpose, 1, messages, c.text, spec, str(exc))
+                msgs2 = prompts.repair(messages, c.text, str(exc))
+                c2 = self.client.complete(model, msgs2, max_tokens, purpose + " (Korrektur)")
                 try:
-                    return parse(c2.text), None
+                    out = parse(c2.text)
+                    self._keep(model, purpose, 2, msgs2, c2.text, spec, None)
+                    return out, None
                 except prompts.AnswerError as exc2:
+                    self._keep(model, purpose, 2, msgs2, c2.text, spec, str(exc2))
                     return None, f"unbrauchbare Antwort: {exc2}"
         except BudgetExceeded as exc:
             return None, f"BUDGET: {exc}"
@@ -190,7 +208,8 @@ class ResearchRun:
 
     def _parallel(self, jobs: list[tuple]) -> list[tuple]:
         with ThreadPoolExecutor(max_workers=self.cfg.parallel) as ex:
-            return list(ex.map(lambda j: self._ask(*j), jobs))
+            return list(ex.map(lambda j: self._ask(*j[:5], spec=j[5] if len(j) > 5 else None),
+                               jobs))
 
     def _note_errors(self, keys: list, answers: list[tuple],
                      meta: list[dict[str, Any]] | None = None) -> None:
@@ -243,7 +262,7 @@ class ResearchRun:
                 parsed, err = self._ask(self.cfg.formulator, prompts.formulate(
                     case["question"], self._prior([case["question"]])),
                     self.cfg.max_tokens_formulation, f"{case['id']} Formulierung",
-                    prompts.parse_formulation)
+                    prompts.parse_formulation, spec={"parser": "formulation"})
                 if err:
                     self._note_errors([f"{case['id']} Formulierung"], [(None, err)])
                     continue
@@ -328,7 +347,8 @@ class ResearchRun:
             handles = [it["handle"] for it in its]
             for m in self.cfg.reviewers:
                 jobs.append((m, msgs, self.cfg.max_tokens_initial, f"{case['id']} Erstbeitrag",
-                             lambda t, h=handles: prompts.parse_initial(t, h)))
+                             lambda t, h=handles: prompts.parse_initial(t, h),
+                             {"parser": "initial", "handles": handles}))
                 keys.append((case["id"], m))
         answers = self._parallel(jobs)
         self._note_errors([f"{c} {m} Erstbeitrag" for c, m in keys], answers,
@@ -493,7 +513,8 @@ class ResearchRun:
                     continue
                 jobs.append((m, prompts.revision(case, items, n), self.cfg.max_tokens_revision,
                              f"{case['id']} Anti-Delphi {n}",
-                             lambda t, nd=need: prompts.parse_revision(t, nd)))
+                             lambda t, nd=need: prompts.parse_revision(t, nd),
+                             {"parser": "revision", "need": need}))
                 keys.append((case["id"], m))
                 needs.append(items)
         answers = self._parallel(jobs)

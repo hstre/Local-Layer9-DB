@@ -94,6 +94,22 @@ MIVP 2.1.
   every missing or refused contribution goes into the structured `failures` log with its cause.
 - **Honest MIVP.** Hosted chat models get at most `declared` identity; never label it attested.
 
+## Working rules
+
+- **Look back before you build (since ADR-0008 v4).** Before planning a new experiment or
+  implementing a new methodological component, search for comparable earlier work, documented
+  errors, failed approaches and corrections already developed — in this repo (`docs/`,
+  `docs/findings/`, `HANDOVER.md`) and in related projects (e.g. `hstre/DESi`, `ab_evidence/`).
+  Name what you found, or that you found nothing, in the plan. A working rule, not
+  infrastructure: do not build tooling for it.
+- **Keep `HANDOVER.md` current.** Update it at every completed work step (commit, decisions,
+  open tasks, known errors and attempts, related earlier work, budget spent and approved, next
+  concrete step), so that any model can resume after an interruption without the project lead
+  reconstructing the state from memory.
+- **Keep every raw model answer** of a research run (`responses.jsonl`); a parser correction
+  re-reads them (`research/reparse.py`) and is reported next to, never instead of, the
+  original evaluation.
+
 ## Commands
 
 ```bash

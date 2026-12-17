@@ -65,7 +65,8 @@ class EfficacyRun(ResearchRun):
                     continue
                 jobs.append((m, prompts.self_revision(case, items), self.cfg.max_tokens_revision,
                              f"{case['id']} {PURPOSE['B']}",
-                             lambda t, nd=need: prompts.parse_revision(t, nd)))
+                             lambda t, nd=need: prompts.parse_revision(t, nd),
+                             {"parser": "revision", "need": need}))
                 keys.append((case["id"], m))
                 needs.append(items)
         answers = self._parallel(jobs)
@@ -101,6 +102,26 @@ def _parsed(run: EfficacyRun, case: str, model: str, stage: str, handle: str) ->
     return item["verdict"] if item else None
 
 
+def _stated_after_format_error(run: EfficacyRun) -> dict[tuple[str, str, str], str]:
+    """(handle, model, condition) → the verdict stated in an answer that failed only on form,
+    taken from the last stored attempt of that call (ADR-0008 §5)."""
+    from .reparse import handles_of
+    last: dict[tuple[str, str], dict[str, Any]] = {}
+    for e in run.result.responses:
+        k = (e["purpose"], e["model"])
+        if k not in last or e["attempt"] > last[k]["attempt"]:
+            last[k] = e
+    cond = {v: k for k, v in PURPOSE.items()}
+    out = {}
+    for (purpose, model), e in last.items():
+        k = next((c for p, c in cond.items() if purpose.endswith(p)), None)
+        if k is None or e["parse_error"] is None:
+            continue
+        for h, v in prompts.stated_verdicts(e["text"], handles_of(e["parser"])).items():
+            out[(h, model, k)] = v
+    return out
+
+
 def raw_record(run: EfficacyRun, budget, *, case_set: str, run_id: str,
                config: dict[str, Any]) -> dict[str, Any]:
     """Everything the evaluation needs, without any reference.
@@ -110,9 +131,13 @@ def raw_record(run: EfficacyRun, budget, *, case_set: str, run_id: str,
       (None = no usable answer). This is what the comparison of conditions uses, so that a
       formal refusal by the engine (which only C and A pass through) does not bias it;
     * ``A_journal``, ``C_journal`` — the verdict the engine accepted into the journal;
-    * ``others_A`` — the journaled initial verdicts of the others, i.e. what C was shown.
+    * ``others_A`` — the journaled initial verdicts of the others, i.e. what C was shown;
+    * ``A_stated``, ``B_stated``, ``C_stated`` — as A/B/C, plus the verdict stated in an answer
+      that failed only on form (valid, unambiguous JSON with a verdict, but missing required
+      parts). Documented separately and used only in the pre-registered sensitivity analysis.
     ``reliability`` counts every contribution expected, answered, journaled and missing, by
     model, condition and cause (ADR-0008 §5)."""
+    stated = _stated_after_format_error(run)
     rows = []
     for c in run.result.claims:
         per = {}
@@ -123,6 +148,8 @@ def raw_record(run: EfficacyRun, budget, *, case_set: str, run_id: str,
                       "C": _parsed(run, c["case"], m, "revision1", c["handle"]),
                       "A_journal": pm["initial"]["verdict"] if pm["initial"] else None,
                       "C_journal": revs[-1]["verdict"] if revs else None}
+            for k in CONDITIONS:
+                per[m][f"{k}_stated"] = per[m][k] or stated.get((c["handle"], m, k))
         for m in per:
             per[m]["others_A"] = sorted(v["A_journal"] for mm, v in per.items()
                                         if mm != m and v["A_journal"])
@@ -144,6 +171,12 @@ def raw_record(run: EfficacyRun, budget, *, case_set: str, run_id: str,
             "budget": {"cap_usd": budget.cap_usd,
                        "reservation_exceeded": getattr(budget, "exceeded", [])},
             "usage": usage, "rows": rows,
+            "calls": [{"model": x.model, "purpose": x.purpose, "ok": x.ok, "error": x.error,
+                       "finish_reason": x.finish_reason, "attempts": x.attempts,
+                       "prompt_tokens": x.prompt_tokens, "completion_tokens": x.completion_tokens,
+                       "reasoning_tokens": x.reasoning_tokens, "cost_usd": x.cost_usd}
+                      for x in sorted(budget.calls, key=lambda x: (x.purpose, x.model,
+                                                                   x.attempts, not x.ok))],
             "reliability": reliability(rows, run.result.failures, list(run.cfg.reviewers))}
 
 
@@ -184,6 +217,8 @@ def reliability(rows: list[dict[str, Any]], failures: list[dict[str, Any]],
                     ctr["refused_but_answered"] += 1
                 else:
                     causes = [f["cause"] for f in fs if f.get("label") is None]
+                    if x.get(f"{k}_stated") is not None:
+                        ctr["stated_despite_format_error"] += 1
                     if not causes and k != "A" and x.get("A_journal") is None:
                         causes = ["not_requested_initial_missing"]
                 for c in causes or ["unexplained"]:
@@ -225,6 +260,26 @@ def cluster_bootstrap(diffs: list[float], *, reps: int = 10000, seed: int = 8
     n = len(diffs)
     means = sorted(sum(rnd.choice(diffs) for _ in range(n)) / n for _ in range(reps))
     return means[int(0.025 * reps)], means[int(0.975 * reps) - 1]
+
+
+def paired(rows: list[dict[str, Any]], models: list[str], refs: dict[str, dict[str, Any]],
+           x: str, y: str) -> dict[str, Any]:
+    """Per proposition: share of right verdicts under key ``x`` minus under key ``y``, over the
+    models with a verdict under both; bootstrap over propositions and sign test."""
+    diffs = []
+    for r in rows:
+        if r["label"] not in refs:
+            continue
+        acc = set(refs[r["label"]]["accept"])
+        both = [m for m in models if (r["models"].get(m) or {}).get(x) is not None
+                and r["models"][m].get(y) is not None]
+        if both:
+            diffs.append(sum(_ok(r["models"][m][x], acc) - _ok(r["models"][m][y], acc)
+                             for m in both) / len(both))
+    pos, neg = sum(d > 0 for d in diffs), sum(d < 0 for d in diffs)
+    return {"n_props": len(diffs), "mean_diff": sum(diffs) / len(diffs) if diffs else None,
+            "ci95": cluster_bootstrap(diffs), "x_better": pos, "y_better": neg,
+            "ties": len(diffs) - pos - neg, "sign_test_p": sign_test(pos, neg)}
 
 
 def evaluate(raw: dict[str, Any], refs: dict[str, dict[str, Any]]) -> dict[str, Any]:
@@ -318,7 +373,7 @@ def evaluate(raw: dict[str, Any], refs: dict[str, dict[str, Any]]) -> dict[str, 
                        "joint_error": all_wrong})
     pos = sum(d > 0 for d in pairs)
     neg = sum(d < 0 for d in pairs)
-    paired = {"n_props": len(pairs), "mean_diff": sum(pairs) / len(pairs) if pairs else None,
+    paired_cb = {"n_props": len(pairs), "mean_diff": sum(pairs) / len(pairs) if pairs else None,
               "ci95": cluster_bootstrap(pairs), "c_better": pos, "b_better": neg,
               "ties": len(pairs) - pos - neg, "sign_test_p": sign_test(pos, neg)}
     pos2 = sum(d > 0 for d in pairs_ab)
@@ -332,7 +387,10 @@ def evaluate(raw: dict[str, Any], refs: dict[str, dict[str, Any]]) -> dict[str, 
             "by_category": {c: {k: dict(v) for k, v in d.items()} for c, d in by_category.items()},
             "procedure": {k: dict(v) for k, v in proc.items()},
             "conformity": {k: dict(v) for k, v in conform.items()},
-            "paired_c_minus_b": paired, "paired_b_minus_a": paired_ab, "rows": detail}
+            "paired_c_minus_b": paired_cb, "paired_b_minus_a": paired_ab,
+            # pre-registered sensitivity analysis: verdicts stated despite a format error count
+            "sensitivity_stated_c_minus_b": paired(rows, models, refs, "C_stated", "B_stated"),
+            "rows": detail}
 
 
 # ── report ─────────────────────────────────────────────────────────────────────────────────
@@ -359,7 +417,13 @@ def render(raw: dict[str, Any], ev: dict[str, Any] | None, *, simulated: bool) -
         out.append(f"| {k} | {u['calls']} | {u['failed']} | {u['prompt_tokens']:,} | "
                    f"{u['completion_tokens']:,} ({u['reasoning_tokens']:,}) | "
                    f"${u['cost_usd']:.4f} |")
+    out += ["", "# Teil I — Verfahrenszuverlässigkeit", "",
+            "Unabhängig von Referenzen: Was wurde geliefert, was fehlt, warum. Technische "
+            "Ausfälle, Formatfehler, Ablehnungen durch die Engine und wissenschaftliche Urteile "
+            "werden getrennt gezählt."]
     out += reliability_md(raw)
+    out += ["", "# Teil II — Erkenntnisqualität", "",
+            "Abgleich der Urteile mit den Referenzen (erst nach dem Lauf gelesen)."]
     if ev is None:
         out += ["", "Keine Referenzen angegeben: keine Auswertung.", ""]
         return "\n".join(out)
@@ -384,6 +448,7 @@ def render(raw: dict[str, Any], ev: dict[str, Any] | None, *, simulated: bool) -
                    f"{c['deteriorations'] if k != 'A' else '–'} | {c['joint_error_props']} |")
     p = ev["paired_c_minus_b"]
     q = ev["paired_b_minus_a"]
+    z = ev["sensitivity_stated_c_minus_b"]
 
     def fmt(x):
         return "–" if x is None else f"{x:+.3f}"
@@ -399,7 +464,12 @@ def render(raw: dict[str, Any], ev: dict[str, Any] | None, *, simulated: bool) -
             f"{p['sign_test_p']:.3f} |",
             f"| B − A (bloße zweite Prüfung) | {q['n_props']} | {fmt(q['mean_diff'])} | "
             f"[{q['ci95'][0]:+.3f}, {q['ci95'][1]:+.3f}] | {q['b_better']} / {q['a_better']} / "
-            f"{q['ties']} | {q['sign_test_p']:.3f} |", "",
+            f"{q['ties']} | {q['sign_test_p']:.3f} |",
+            f"| Sensitivität: C − B mit Urteilen trotz Formfehler | {z['n_props']} | "
+            f"{fmt(z['mean_diff'])} | [{z['ci95'][0]:+.3f}, {z['ci95'][1]:+.3f}] | "
+            f"{z['x_better']} / {z['y_better']} / {z['ties']} | {z['sign_test_p']:.3f} |", "",
+            "Hauptergebnis ist die erste Zeile. Die Sensitivitätszeile zeigt, ob Formfehler "
+            "(vor allem in C, das mehr Pflichtfelder hat) das Ergebnis tragen.", "",
             "Ein Intervall, das 0 enthält, zeigt keinen nachweisbaren Unterschied. Bei 35 Aufgaben "
             "sind nur große Effekte erkennbar; ein fehlender Nachweis ist kein Nachweis der "
             "Gleichwertigkeit.", "",
@@ -470,6 +540,15 @@ CAUSE_DE = {
 }
 
 
+CLASSES = ("technical", "format", "engine", "consequential")
+CAUSE_CLASS = {
+    "budget": "technical", "content_filter": "technical", "output_limit": "technical",
+    "http_error": "technical", "network": "technical", "technical_other": "technical",
+    "unusable_answer": "format", "engine_rejected": "engine", "no_task": "engine",
+    "not_requested_initial_missing": "consequential", "unexplained": "consequential",
+}
+
+
 def reliability_md(raw: dict[str, Any]) -> list[str]:
     rel = raw["reliability"]
     out = ["", "## Verfahrenszuverlässigkeit (alle Beiträge, ohne Referenzen)", "",
@@ -487,6 +566,17 @@ def reliability_md(raw: dict[str, Any]) -> list[str]:
             jr = c.get("journaled", 0) if k != "B" else "–"
             out.append(f"| `{m}` | {k} | {c['expected']} | {c.get('answered', 0)} | {jr} | "
                        f"{c.get('refused_but_answered', 0)} | {causes or '–'} |")
+    out += ["", "Nach Klasse (Beiträge):", "",
+            "| Modell | Bedingung | technischer Ausfall | Formatfehler | davon Urteil trotzdem "
+            "lesbar | Ablehnung durch die Engine | Folgeausfall |", "|---|---|---|---|---|---|---|"]
+    for m, d in rel["by_model"].items():
+        for k in CONDITIONS:
+            c = d[k]
+            n = {cl: sum(v for key, v in c.items() if key.startswith("cause:")
+                         and CAUSE_CLASS.get(key[6:]) == cl) for cl in CLASSES}
+            out.append(f"| `{m}` | {k} | {n['technical']} | {n['format']} | "
+                       f"{c.get('stated_despite_format_error', 0)} | {n['engine']} | "
+                       f"{n['consequential']} |")
     st = ", ".join(f"{k}: {v}" for k, v in sorted(rel["statuses"].items()))
     out += ["", f"Abgeleitete Status: {st}. Runden nicht regulär abgeschlossen: "
             f"{rel['rounds_not_closed']}.", ""]

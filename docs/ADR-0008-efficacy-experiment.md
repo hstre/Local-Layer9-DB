@@ -1,7 +1,7 @@
 # ADR-0008 — Kontrollierter Wirksamkeitstest des Anti-Delphi-Austauschs
 
-Status: **Versuchsplan, eingefroren (Fassung 3); Hauptversuch gesperrt bis zur Auswertung des
-Piloten.** Datum: 2026-12-17.
+Status: **Versuchsplan, eingefroren (Fassung 4); Hauptversuch gesperrt bis zur Auswertung des
+Piloten und dem erneuten Gegenreview durch ChatGPT.** Datum: 2026-12-17.
 Auftrag: „Korrektur der Bewertungslogik und kontrollierter Wirksamkeitstest“, Abschnitte 4–8.
 Es gelten ADR-0001 bis ADR-0007.
 
@@ -20,9 +20,27 @@ Fassungen (alle vor jedem bezahlten Aufruf auf den 35 Fällen):
 
   Keine dieser Änderungen stützt sich auf die 35 Versuchsfälle; geprüft wurde nur mit
   synthetischen Tests und der Simulation.
+- **3 → Pilot** (`07b4155`, Lauf 49946181947): Pilot auf K1–K5, $0,36
+  (`docs/findings/pilot_efficacy_k1_k5.md`).
+- **4**: Übernahme der Erkenntnisse aus den früheren DESi-Versuchen (§9) und Befunde des
+  Piloten (Nutzerauftrag vom 2026-12-17, zweiter Teil):
+  1. jede Modellantwort wird roh mit Prompt und Parser-Angaben gespeichert
+     (`responses.jsonl`); spätere Parserkorrekturen brauchen keinen neuen Aufruf
+     (`research/reparse.py`);
+  2. ein in einer formal unvollständigen Antwort eindeutig angegebenes Urteil wird getrennt
+     dokumentiert (`*_stated`) und in einer vorab festgelegten Sensitivitätsanalyse
+     ausgewertet (§5);
+  3. Ausfälle werden in Klassen getrennt: technisch, Format, Engine, Folgeausfall (§5);
+  4. Bericht in zwei Teile getrennt: Verfahrenszuverlässigkeit und Erkenntnisqualität;
+  5. Protokoll jedes einzelnen Aufrufs in den Rohdaten;
+  6. Reservefaktor 1,5 → 2,5 nach dem Pilotbefund zu DeepSeek (§7).
 
-Freigaben: Pilot auf K1–K5 mit höchstens $1 freigegeben. Der Hauptversuch bleibt gesperrt, bis
-der Pilot ausgewertet ist.
+  Auch diese Änderungen stützen sich nicht auf die 35 Versuchsfälle. Die Modellkonfiguration
+  ist unverändert.
+
+Freigaben: Der Pilot auf K1–K5 mit höchstens $1 war freigegeben und ist auf Fassung 3 gelaufen.
+Ein zweiter Pilot auf Fassung 4 ist nicht freigegeben. Der Hauptversuch bleibt gesperrt bis zur
+Auswertung des Piloten und dem erneuten Gegenreview durch ChatGPT.
 
 ## 1. Forschungsfrage
 
@@ -115,6 +133,24 @@ Verfahren gebaut haben:
 | `qwen/qwen4-max` | qwen | „qwen 4.0“ als größtes gelistetes Qwen-4-Modell gelesen; vom Nutzer bestätigt |
 | `meta-llama/llama-3.1-70b-instruct` | meta | älteres Modell (2024), ohne JSON-Modus und ohne Reasoning-Parameter bei OpenRouter: beides wird ignoriert, der Parser liest das JSON aus dem Text; ersetzt `google/gemini-4-neon` (Fassung 1) aus Kostengründen |
 | `ibm-granite/granite-4.2-8b` | ibm | kleines Modell (8 Mrd. Parameter); mit mehr unbrauchbaren Antworten ist zu rechnen |
+
+**Llama 3.3 70B als mögliche Alternative zu Llama 3.1 70B** (geprüft am 2026-12-17, nicht
+übernommen; die Modellwahl ändert nur der Nutzer):
+
+| | Llama 3.1 70B (eingefroren) | Llama 3.3 70B |
+|---|---|---|
+| Listenpreis ein/aus je 1 Mio. Tokens | $0,72 / $0,72 | $0,59 / $0,79 |
+| Anbieter bei OpenRouter | 1 (Amazon Bedrock) | 7 (u. a. DeepInfra $0,10/$0,32, Groq, CoreWeave, Bedrock) |
+| JSON-Modus / strukturierte Ausgabe | nein / nein | ja / ja (6 von 7 Anbietern) |
+| frühere Erfahrung | Pilot: 18 von 18 Beiträgen lesbar | DESi-Mehrmodellversuch: gültige Antworten in beiden Varianten |
+
+- **Bewertung:** Llama 3.3 70B wäre die sinnvollere Wahl. Es hat vergleichbare Kosten,
+  unterstützt den JSON-Modus und hängt nicht an einem einzigen Anbieter. Fällt bei 3.1 der
+  einzige Anbieter aus, fehlt das Modell ganz.
+- **Nachteil:** Verschiedene Anbieter quantisieren unterschiedlich (meist fp8) und haben
+  verschiedene Preise; die Antworten können je nach Anbieter leicht variieren. Abgerechnet
+  wird der gemeldete Betrag.
+- **Kosten:** Ein Wechsel würde die Kostenschätzung kaum verändern.
 
 Die Leistungsunterschiede sind gewollt (Nutzerentscheidung). Ergebnisse je Modell werden
 getrennt berichtet; ein Mittel über Modelle ist kein Urteil über „LLMs“.
@@ -254,6 +290,44 @@ nur Modelle mit Beitrag in beiden Bedingungen.
 
 Grundlage ist das strukturierte Ausfallprotokoll des Laufs (`failures` in den Rohdaten).
 
+**Klassen der Ausfälle** (Fassung 4), getrennt berichtet:
+
+- **technisch:** Budget, Inhaltsfilter, Ausgabegrenze, HTTP, Netzwerk, sonstiges;
+- **Format:** Antwort auch nach der Korrekturanfrage unbrauchbar; davon gesondert gezählt, ob
+  das Urteil trotzdem eindeutig lesbar war;
+- **Engine:** formale Ablehnung, keine offene Aufgabe;
+- **Folgeausfall:** nicht angefragt, weil das Erstgutachten fehlt.
+
+Ein wissenschaftliches Urteil ist keine dieser Klassen. Es wird geführt, wann immer es lesbar
+ist.
+
+**Angegebenes Urteil trotz Formfehler** (Fassung 4):
+
+- Erfüllt eine Antwort die Form nicht (fehlende Prüfungen fremder Gutachten, leere
+  Pflichtlisten), enthält aber gültiges, eindeutiges JSON mit einem gültigen Urteil zur
+  Aussage, wird dieses Urteil als `A_stated` / `B_stated` / `C_stated` dokumentiert.
+- Es wird nicht bei der Engine eingereicht.
+- Freitext wird nie nach Urteilswörtern durchsucht.
+- Doppelte Schlüssel oder zwei Einträge für eine Aussage ergeben kein Urteil.
+
+**Hauptendpunkt und Sensitivität.** Der Hauptendpunkt bleibt bei formgerechten Antworten
+(`A`/`B`/`C`). Vorab festgelegt wird zusätzlich eine **Sensitivitätsanalyse**: C − B mit
+`*_stated`, gleiche Statistik. Weichen beide deutlich voneinander ab, tragen Formfehler das
+Ergebnis, und das wird so berichtet. Grund ist der Pilot: Granite 8B scheiterte in C dreimal
+an der Form, nicht nachweislich am Urteil. In DESi hätte ein zu strenger Parser beinahe ein
+falsches Gesamturteil erzeugt (§9).
+
+**Rohantworten.** Jede Antwort wird gespeichert, auch die Korrekturantworten und die
+unbrauchbaren, mit Prompt, Zweck, Versuch, Parser-Angaben und Parserfehler, in
+`experiments/<lauf>/responses.jsonl`.
+
+- **Ohne neue Aufrufe:** Eine spätere Parserkorrektur liest sie mit `research/reparse.py` neu.
+- **Prüfpflicht:** Eine solche Korrektur ist eine neue Version der Auswertung und wird neben
+  der ursprünglichen berichtet, nie an ihrer Stelle.
+- **Datenschutz:** Die Dateien enthalten nur synthetische oder fiktive Fallunterlagen und
+  Modellantworten, keine personenbezogenen Daten und nie den API-Schlüssel. Ein Test prüft,
+  dass weder `Authorization` noch `Bearer` vorkommt.
+
 **Fehlende Beiträge** werden gezählt, nie ersetzt und nie nachträglich neu angefragt. Der
 gepaarte Vergleich nutzt nur vollständige Paare. Wie viele das sind, zeigt die
 Zuverlässigkeitsauswertung.
@@ -300,7 +374,9 @@ Geschätzt zu den aktuellen OpenRouter-Listenpreisen; Ausgabe des Runners im Mod
 
 - **Je Aufruf** wird vorab reserviert:
   - Eingabe mit 2 statt 3 Zeichen je Token;
-  - Ausgabe mit dem 1,5-Fachen der Ausgabegrenze.
+  - Ausgabe mit dem **2,5-Fachen** der Ausgabegrenze. In Fassung 3 war es das 1,5-Fache.
+    Im Pilot kostete ein DeepSeek-Aufruf das 1,43-Fache seiner Reservierung (etwa 14 000
+    Ausgabetokens bei einer Grenze von 6000).
 - **Wiederholungen.** Jede Wiederholung reserviert erneut; nach Erreichen der Ausgabegrenze
   geschieht das mit doppeltem Limit.
 - **Zeitüberschreitung.** Sie wird mit der vollen Reservierung gebucht, weil der Anbieter
@@ -308,8 +384,8 @@ Geschätzt zu den aktuellen OpenRouter-Listenpreisen; Ausgabe des Runners im Mod
 - **Puffer für parallele Aufrufe.** Ihre Reservierungen bestehen gleichzeitig. Der Runner
   verlangt deshalb: Grenze ≥ pessimistische Schätzung + parallele Aufrufe × größte
   Einzelreservierung (C-Prompt, doppelte Ausgabegrenze).
-  - Hauptversuch (8 parallel): $4,50 + $0,74 = **$5,24 ≤ $6**.
-  - Pilot (2 parallel): $0,65 + $0,18 = **$0,83 ≤ $1**.
+  - Hauptversuch (8 parallel): $4,50 + $1,15 = **$5,65 ≤ $6**.
+  - Pilot (2 parallel): $0,65 + $0,28 = **$0,93 ≤ $1**.
 - **Kontrolle.** Übersteigt ein Aufruf seine Reservierung, wird das protokolliert und
   berichtet.
 
@@ -321,7 +397,8 @@ Geschätzt zu den aktuellen OpenRouter-Listenpreisen; Ausgabe des Runners im Mod
   Abgerechnet wird der gemeldete Betrag (`usage.cost`); fehlt er, wird nach Listenpreis
   gebucht. Das könnte zu niedrig sein.
 - **Verdecktes Reasoning** wird als Ausgabe berechnet. Ob ein Anbieter es auf `max_tokens`
-  anrechnet, ist nicht garantiert. Darum gilt der Faktor 1,5.
+  anrechnet, ist nicht garantiert; im Pilot tat es ein Anbieter nicht. Darum gilt der Faktor
+  2,5. Auch er ist keine Garantie.
 - **Tokenisierung.** Bei deutschem Text und JSON können Tokenizer kleiner Modelle unter
   2 Zeichen je Token fallen; dann ist die Eingabereserve zu knapp.
 - **Ungesehene Abrechnung.** Bei Netzwerkfehlern nach Abrechnung wird die Reservierung
@@ -335,7 +412,11 @@ Geschätzt zu den aktuellen OpenRouter-Listenpreisen; Ausgabe des Runners im Mod
 
 - **Ablauf und Kosten.** Dieselben vier Modelle, dieselben Bedingungen und Prompts, 2
   parallele Aufrufe. Erwartet etwa $0,36, pessimistisch $0,65, nötige Grenze mit Puffer
-  $0,83; Grenze $1,00.
+  $0,93 (Fassung 4); Grenze $1,00.
+- **Tatsächlich** (Fassung 3, Lauf 49946181947): **$0,36**, 70 Aufrufe, 15 Minuten.
+  Befunde in `docs/findings/pilot_efficacy_k1_k5.md`. Die Rohantworten dieses Piloten wurden
+  noch nicht gespeichert; die drei Granite-Formfehler lassen sich deshalb nicht nachträglich
+  prüfen.
 - **Zweck.**
   - Formattreue, vor allem Granite 8B und Llama 3.1 ohne JSON-Modus;
   - Inhaltsfilter;
@@ -353,11 +434,43 @@ Mit dem Commit dieses ADR sind eingefroren:
 - Referenzen: `research/references/efficacy-v1.references.json` und
   `tools/check_efficacy_references.py`;
 - Prompts: `src/layer9db/research/prompts.py`;
-- Ablauf: `orchestrator.py`, `efficacy.py`, `runner.py`, `models.py` (Budget) und die
-  Durchgangsregel in `engine.py`;
+- Ablauf: `orchestrator.py`, `efficacy.py`, `runner.py`, `reparse.py`, `models.py`
+  (Budget) und die Durchgangsregel in `engine.py`;
 - Modellwahl und Grenzen: `research/efficacy/config.json`;
 - Statusregeln: `rules.py`, Statuslogik 2;
 - Auswertungskriterien: dieses ADR §5 und `efficacy.evaluate`.
 
 Ein simulierter Probelauf liegt in `docs/findings/efficacy_dryrun_simulated.md`. Er beweist nur,
 dass Ablauf und Auswertung funktionieren, und sagt nichts über Modelle oder Wirksamkeit.
+
+## 9. Übernommene Erkenntnisse aus früheren Arbeiten (DESi)
+
+Quellen (Repository `hstre/DESi`, Stand `6b97621d6097`, Dateien seit `b2b968f` unverändert):
+
+- `ab_evidence/reports/jury_pilot_report.md` — DESi-Jury-Pilot mit Korrektur während der
+  Auswertung;
+- `ab_evidence/DESI_JURY_PREREGISTRATION.md` — Präregistrierung dazu;
+- `ab_evidence/jury_prompts.py` (`parse_review`) — korrigierter, formattoleranter Parser;
+- `ab_evidence/results/jury_pilot/items/*.json` — gespeicherte Rohantworten;
+- `ab_evidence/reports/multimodel_sweep_report.md` — A/B-Versuch mit elf Modellen;
+- `ab_evidence/results/multimodel_sweep.json` — maschinenlesbare Ergebnisse.
+
+| Erkenntnis aus DESi | Übernahme hier |
+|---|---|
+| Ein zu strenger Parser (nur Zeilen mit `Q1:`) verwarf 337 von 800 Antworten eines Gutachters. Unentschiedene Jury-Urteile: 43 % statt 1 %; Stabilität 80,0 % statt 91,8 %. Das negative Urteil über die Jury musste zurückgenommen werden. | Formfehler werden als eigene Klasse gezählt, getrennt vom Urteil. Ein trotz Formfehler eindeutig lesbares Urteil wird dokumentiert und in einer Sensitivitätsanalyse ausgewertet (§5). |
+| Korrigiert werden konnte nur, weil alle Rohantworten gespeichert waren; die Neuauswertung kam ohne neue API-Aufrufe aus. | Alle Rohantworten mit Prompt und Parser-Angaben in `responses.jsonl`; Nachauswertung mit `research/reparse.py` ohne Aufrufe (§5). |
+| Der Fehler fiel in fünf Minuten auf, weil man prüfte, *welcher* Gutachter die unbrauchbaren Antworten lieferte (nur Gemini). | Die Zuverlässigkeit wird je Modell, Bedingung und Ursache berichtet. Häufen sich Ausfälle bei einem Modell, werden dessen Rohantworten vor jeder inhaltlichen Schlussfolgerung angesehen. Im Pilot betraf das Granite in C; mangels Rohantworten war es dort nicht möglich. |
+| Der ursprüngliche und der korrigierte Bericht wurden beide aufbewahrt, damit die Korrektur nachvollziehbar bleibt. | Eine Parserkorrektur nach dem Lauf ist eine neue Version der Auswertung, neben der ursprünglichen berichtet (§5). |
+| Der Parser war nicht formattolerant, aber *eindeutig*. Die DESi-Korrektur nahm Werte auch ohne Präfix an. | Hier bleibt Eindeutigkeit Pflicht: doppelte Schlüssel und doppelte Einträge werden abgelehnt, Freitext wird nicht nach Urteilswörtern durchsucht. Toleranz nur bei der *Form* (fehlende Pflichtteile), nie beim *Urteil*. |
+| Selbstübereinstimmung bei Wiederholung: Single-Judge 95,2 %, Jury 92,9 %. Auch ohne inhaltlichen Grund ändern Modelle bei erneutem Aufruf ihr Urteil. | Erklärt, warum B die Kontrolle für C ist: Ein Teil jeder Änderung in B und C ist Zufall. Nur der Unterschied C − B misst den Austausch. Eine eigene Wiederholungsmessung ist nicht vorgesehen (Kosten); das ist eine Grenze des Designs. |
+| Die Jury kostete das 5,4-Fache des Single-Judge bei kleinem Zusatznutzen. | Die Kosten je Bedingung werden berichtet. C ist teurer als B (längere Prompts); ein Vorteil von C muss sich daran messen lassen. |
+| GPT-5 lieferte leere Antworten, weil Reasoning-Tokens das Ausgabebudget aufbrauchten. Gemini 2.5 Pro lief in eine Zeitüberschreitung. Beides wurde als Backend-Problem berichtet, nicht als Befund über das Verfahren. | Leere Antworten nach Erreichen der Ausgabegrenze werden einmal mit doppelter Grenze wiederholt. Technische Ausfälle sind eine eigene Klasse und gehen nie als Urteil in die Erkenntnisqualität ein. |
+| Präregistrierung vor jedem Aufruf; Schwellen und Aggregation danach nicht geändert. | Einfrieren per Commit vor jedem bezahlten Lauf; jede Änderung ist eine neue Fassung (§6, §8). |
+| Llama 3.3 70B lieferte im Mehrmodellversuch gültige Antworten. | Geprüft als Alternative zu Llama 3.1 70B (§3), nicht übernommen. |
+
+**Entwicklungsregel** (seit Fassung 4, in `CLAUDE.md`): Vor der Planung neuer Experimente und
+der Implementierung neuer methodischer Komponenten wird nach vergleichbaren früheren Arbeiten,
+dokumentierten Fehlern, gescheiterten Lösungswegen und bereits entwickelten Korrekturen gesucht.
+Anlass: Die DESi-Lehre zum Parser lag vor, wurde bei der Planung dieses Versuchs aber nicht
+herangezogen. Erst der Projektleiter stellte die Verbindung her, nachdem der Pilot ohne
+gespeicherte Rohantworten gelaufen war.

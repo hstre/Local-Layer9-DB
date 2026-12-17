@@ -323,6 +323,83 @@ def test_budget_records_calls_above_their_reservation():
     from layer9db.research.models import Call
     b = Budget(1.0, {"m/a": (1e-6, 1e-5)})
     r = b.reserve("m/a", 200, 100)
-    assert r == pytest.approx(100 * 1e-6 + 150 * 1e-5)
+    assert r == pytest.approx(100 * 1e-6 + 250 * 1e-5)
     b.settle(r, Call("m/a", "p", 1, 1, r + 0.01, 0.0, 1, True))
     assert len(b.exceeded) == 1 and b.spent_usd == pytest.approx(r + 0.01)
+
+
+# ── raw answers, re-parsing, verdicts despite a format error (ADR-0008 §5, DESi lesson) ──────
+
+def test_every_answer_is_kept_and_can_be_reparsed_without_a_call(tmp_path):
+    from layer9db.research import reparse
+    db, run, raw, client = _run(tmp_path, _cases(["E03", "E13"]))
+    db.close()
+    assert len(run.result.responses) == len(client.seen)        # every answer, nothing else
+    path = tmp_path / "responses.jsonl"
+    reparse.write(path, run.result.responses)
+    first = path.read_text(encoding="utf-8")
+    reparse.write(path, list(reversed(run.result.responses)))
+    assert path.read_text(encoding="utf-8") == first            # deterministic order
+    assert "Authorization" not in first and "Bearer" not in first
+    n_calls = len(client.seen)
+    again = reparse.reparse(reparse.load(path))
+    assert len(client.seen) == n_calls                           # no model call
+    assert all(r["usable_now"] for r in again)
+    a = {(r["model"], h): v for r in again if r["purpose"].endswith("Erstbeitrag")
+         for h, v in r["verdicts"].items()}
+    for row in raw["rows"]:
+        for m, x in row["models"].items():
+            assert a[(m, row["handle"])] == x["A"]
+
+
+def _form_failing(model):
+    """Simulated answers in which ``model``'s anti-Delphi revision states a verdict but omits
+    the examinations and the required lists, as Granite did in the pilot."""
+    cfg = RunConfig(**_conf()["run"])
+    base = simulate.responder(cfg.reviewers, {"E05-a": [("refute", "refute", "refute")] * 4})
+
+    def answer(m, messages, purpose):
+        text = base(m, messages, purpose)
+        if m == model and "Anti-Delphi" in purpose:
+            obj = json.loads(text)
+            for r in obj["revisions"]:
+                r["examined"] = []
+                r["weaknesses_sought"] = []
+            return json.dumps(obj)
+        return text
+    return answer
+
+
+def test_verdict_stated_despite_a_format_error_is_documented_separately(tmp_path):
+    cfg = RunConfig(**_conf()["run"])
+    victim = cfg.reviewers[3]
+    budget = Budget(1.0, {m: (0.0, 0.0) for m in cfg.reviewers})
+    client = SimulatedClient(budget, _form_failing(victim))
+    db = Layer9(tmp_path / "node", clock=make_clock())
+    run = efficacy.EfficacyRun(db, client, cfg)
+    run.run(_cases(["E05"]))
+    raw = efficacy.raw_record(run, budget, case_set="t", run_id="t", config=_conf())
+    db.close()
+    x = raw["rows"][0]["models"][victim]
+    assert x["C"] is None and x["C_journal"] is None          # not a usable contribution
+    assert x["C_stated"] == "refute"                            # but the stated verdict is kept
+    rel = raw["reliability"]["by_model"][victim]["C"]
+    assert rel["cause:unusable_answer"] == 1 and rel["stated_despite_format_error"] == 1
+    ev = efficacy.evaluate(raw, evaluate.load_references(REFS))
+    assert ev["paired_c_minus_b"]["n_props"] == 1
+    assert ev["sensitivity_stated_c_minus_b"]["n_props"] == 1
+    text = efficacy.render(raw, ev, simulated=True)
+    assert "Teil I — Verfahrenszuverlässigkeit" in text and "Teil II — Erkenntnisqualität" in text
+    assert "Sensitivität" in text
+
+
+def test_ambiguous_answers_state_no_verdict():
+    from layer9db.research import prompts
+    dup = '{"revisions": [{"proposition": "C-1", "verdict": "support", "verdict": "refute"}]}'
+    assert prompts.stated_verdicts(dup, ["C-1"]) == {}
+    two = json.dumps({"revisions": [{"proposition": "C-1", "verdict": "support"},
+                                    {"proposition": "C-1", "verdict": "refute"}]})
+    assert prompts.stated_verdicts(two, ["C-1"]) == {}
+    assert prompts.stated_verdicts("I would say: refute.", ["C-1"]) == {}   # no free-text guess
+    ok = json.dumps({"revisions": [{"proposition": "C-1", "verdict": "Refute"}]})
+    assert prompts.stated_verdicts(ok, ["C-1"]) == {"C-1": "refute"}

@@ -1,0 +1,102 @@
+# HANDOVER — Arbeitsstand Layer 9 (Local-Layer9-DB)
+
+Fortlaufend gepflegt, bei jedem abgeschlossenen Arbeitsschritt aktualisiert (Regel in
+`CLAUDE.md`). Ziel: Jedes beteiligte Modell kann nach einer Unterbrechung selbstständig
+weiterarbeiten, ohne dass der Projektleiter den Stand aus dem Gedächtnis rekonstruieren muss.
+
+Zuletzt aktualisiert: 2026-12-17.
+
+## 1. Commit und Arbeitsstand
+
+- **Repository und Branch:** `hstre/Local-Layer9-DB`, Branch `claude/sleepy-galileo-91n3x2`.
+  Er ist einziger Branch und Default; es gibt kein `main`.
+- **Aktueller Stand:** ADR-0008 **Fassung 4** eingefroren. Der Freeze-Commit ist der Commit,
+  der diese Datei zuerst enthält (`git log --follow HANDOVER.md`).
+- **Prüfstand:**
+  - Tests: 302 grün;
+  - `ruff` sauber;
+  - alle Journale unter `experiments/` verifiziert;
+  - kostenlose Simulation des Wirksamkeitstests gelaufen
+    (`docs/findings/efficacy_dryrun_simulated.md`).
+- **Versuchsstand:**
+  - Pilot auf K1–K5 gelaufen (Fassung 3).
+  - Hauptversuch (35 Fälle) **gesperrt**, bis der Pilot ausgewertet ist und ChatGPT erneut
+    gegengeprüft hat.
+
+## 2. Abgeschlossene Entscheidungen
+
+| Datum | Entscheidung | Wo |
+|---|---|---|
+| ADR-0001–0006 | Governance, Blindheit, Commit-Reveal, autonomer Forschungslauf | `docs/` |
+| 2026-12-16 | Statuslogik 2: Bedeutung eines Einwands nach Art, nicht nach Schwere; technische Ausfälle; Widerspruchsmarke. Regel 2b wurde *nach* Sicht der Neubewertung ergänzt (offen dokumentiert). | ADR-0007, `299c560` |
+| 2026-12-16 | Wirksamkeitstest A/B/C, 35 neue Fälle, Referenzen getrennt, Auswertung vorab festgelegt | ADR-0008 v1, `5ab9440` |
+| 2026-12-16 | Modelle ohne Anthropic/OpenAI: `deepseek/deepseek-v4.1-flash`, `qwen/qwen4-max`, `meta-llama/llama-3.1-70b-instruct`, `ibm-granite/granite-4.2-8b`. Gemini 4 Neon aus Kostengründen ersetzt. Leistungsunterschiede gewollt. | ADR-0008 v2, `f50a08d` |
+| 2026-12-17 | Nach Gegenreview: ein Informationsstand je Durchgang (Engine), doppelte JSON-Schlüssel abgelehnt, Zuverlässigkeitsauswertung, Urteil trotz Engine-Ablehnung erhalten, konservativere Reserve | ADR-0008 v3, `d1e2694` |
+| 2026-12-17 | Qwen 4 Max bleibt (Nutzer) | ADR-0008 §3 |
+| 2026-12-17 | DESi-Erkenntnisse übernommen: Rohantworten speichern, Nachauswertung ohne Aufrufe, Urteil trotz Formfehler getrennt plus Sensitivitätsanalyse, Fehlerklassen, Bericht in zwei Teilen, Reservefaktor 2,5 | ADR-0008 v4 §9 |
+| 2026-12-17 | Arbeitsregel „erst zurückschauen, dann bauen“; diese Datei | `CLAUDE.md` |
+
+## 3. Offene Aufgaben
+
+1. **Gegenreview durch ChatGPT** von Fassung 4: `docs/ADR-0008-efficacy-experiment.md`, vor
+   allem §5 (Sensitivitätsanalyse, Fehlerklassen) und §9 (DESi-Übernahme).
+2. **Entscheidung des Nutzers über einen zweiten Pilot** auf Fassung 4, etwa $0,36, Grenze $1.
+   Er wäre der erste mit gespeicherten Rohantworten; nur so lässt sich prüfen, ob die
+   Granite-Formfehler Parser- oder Modellprobleme sind.
+3. **Entscheidung des Nutzers: Llama 3.3 70B statt 3.1 70B?** Geprüft in ADR-0008 §3; Empfehlung:
+   3.3, wegen 7 statt 1 Anbieter und JSON-Modus. Nicht eigenmächtig ändern.
+4. **Offener Vorschlag aus dem Pilot:** technischer Ausfall auch für fehlende *Revisionen*
+   (`report_review_failure` erweitern), damit Runden regulär schließen. Nicht freigegeben,
+   nicht umgesetzt.
+5. **Hauptversuch** (35 Fälle, Grenze $6) erst nach 1.–3. und ausdrücklicher Freigabe.
+
+## 4. Bekannte Fehler und bisherige Lösungsversuche
+
+| Problem | Versuch / Lösung | Stand |
+|---|---|---|
+| Haiku-Inhaltsfilter bei K4 (fehlerhafter Beweis) | Probes in 4 Formulierungen, alle gefiltert → Haiku durch Gemini ersetzt | gelöst (`docs/findings/`) |
+| K5 „widerlegt“ trotz einhelliger Unentscheidbarkeit | Gegenbeispiele nur bei `refute` als Einwand; Rückzug eigener Einwände; Statuslogik 2 | gelöst (ADR-0007) |
+| DeepSeek-Reasoning läuft über (12 000 Reasoning-Tokens, keine Antwort; im Pilot ~14 000 Tokens bei Grenze 6000) | Wiederholung mit doppelter Grenze; technischer Ausfall statt Urteil; Reservefaktor 2,5 | gemildert, nicht beseitigt |
+| Wechsel zu `refute` ohne Grund wurde von der Engine abgelehnt | Eigene Begründung des Modells als Einwand mit der Revision | gelöst (v1) |
+| Reihenfolgeabhängigkeit der Antwortpflicht | v1/v2: Sortierung im Harness (Rest blieb); v3: Engine-Regel `_same_pass_objections` | gelöst (v3) |
+| Granite 8B scheitert in C an der Form (3 von 6) | Pilot ohne Rohantworten → nicht prüfbar; v4: Urteil trotz Formfehler getrennt plus Sensitivitätsanalyse | offen, Prüfung braucht zweiten Pilot |
+| 3 Runden im Pilot nicht regulär abgeschlossen (fehlende Revision) | Vorschlag B (Ausfall auch für Revisionen) | offen |
+| Zu strenger Parser (DESi-Lehre) | Rohantworten, `reparse.py`, Formfehler ≠ Urteil | übernommen (v4) |
+
+## 5. Relevante frühere Arbeiten
+
+- **DESi** (`hstre/DESi`, `ab_evidence/`):
+  - Jury-Pilot mit Parserkorrektur;
+  - A/B-Versuch mit elf Modellen.
+
+  Quellen und Übernahme: ADR-0008 §9.
+- **Eigene Befunde:**
+  - `docs/findings/` (bezahlte Läufe 1–4, Neubewertung nach ADR-0007, Reproduktion auf
+    `aac0a80`, Pilot);
+  - `reports/` (Berichte aller Workflow-Läufe).
+
+## 6. Budget
+
+- **Guthaben bei OpenRouter:** zu Beginn etwa $26. Es gibt keine automatische Aufladung und
+  keine Budgeterweiterung.
+- **Verbraucht:** etwa **$0,65**.
+  - bezahlte Läufe 1–4 und Probes: etwa $0,29;
+  - Pilot 49946181947: $0,36.
+- **Freigegeben und nicht verbraucht:** nichts.
+  - Der Pilot mit höchstens $1 ist verbraucht (gelaufen).
+  - Der Hauptversuch mit höchstens $6 ist **nicht** freigegeben.
+- **Schalter:** Bezahlte Läufe nur per Hand im Workflow `l9-research`, hinter
+  `vars.L9_PAID_APIS == 'enabled'`.
+
+## 7. Nächster konkreter Schritt
+
+Fassung 4 ist eingefroren und gepusht. **Warten auf:**
+
+- das Gegenreview durch ChatGPT;
+- die Entscheidungen des Nutzers zu offenen Aufgaben 2–4.
+
+Ohne Freigabe startet kein bezahlter Lauf.
+
+Bei Freigabe eines zweiten Pilots: Workflow `l9-research` mit
+`mode=run`, `experiment=efficacy`, `case_set=controlled-v2`, `budget_usd=1.00`, `parallel=2`.
+Danach `responses.jsonl` des Laufs prüfen, vor allem die Granite-Antworten in C.

@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import Any
 
 from ..engine import Layer9
-from . import efficacy, evaluate, prompts, report, simulate
+from . import efficacy, evaluate, prompts, reparse, report, simulate
 from .models import (
     RESERVE_CHARS_PER_TOKEN,
     RESERVE_OUTPUT_FACTOR,
@@ -175,6 +175,7 @@ def main(argv: list[str] | None = None) -> int:
         db.verify()
     finally:
         db.close()
+    reparse.write(home / "responses.jsonl", run.result.responses)
     ev = None
     if args.references and args.references.exists():
         ev = evaluate.compare(result, evaluate.load_references(args.references))
@@ -224,6 +225,7 @@ def run_efficacy(args, conf: dict[str, Any], cfg: RunConfig, case_set: str,
         db.verify()
     finally:
         db.close()
+    reparse.write(home / "responses.jsonl", run.result.responses)
     raw = efficacy.raw_record(run, budget, case_set=case_set, run_id=args.run_id, config=conf)
     raw_path = args.raw or home / "efficacy-raw.json"
     raw_path.parent.mkdir(parents=True, exist_ok=True)

@@ -393,3 +393,24 @@ def parse_revision(text: str, need: dict[str, dict[str, list[str]]]) -> dict[str
         raise AnswerError("; ".join(problems))
     return {"items": out, "open_questions": _strs(obj.get("open_questions"), 2),
             "protocol_critique": _text(obj.get("protocol_critique")) or None}
+
+
+def stated_verdicts(text: str, handles: list[str]) -> dict[str, str]:
+    """The verdict a model stated per proposition, read from an answer whose *form* is
+    incomplete (missing examinations, empty lists, …), for separate documentation only
+    (ADR-0008 §5). Read only from valid, unambiguous JSON: duplicate keys or two entries for one
+    proposition give nothing, and free text is never searched for verdict words."""
+    try:
+        obj = extract_json(text)
+        entries = obj.get("assessments") if "assessments" in obj else obj.get("revisions")
+        by = _by_proposition(entries)
+    except AnswerError:
+        return {}
+    out = {}
+    for h in handles:
+        a = by.get(h)
+        if isinstance(a, dict):
+            v = _text(a.get("verdict")).lower()
+            if v in vocab.VERDICTS:
+                out[h] = v
+    return out
