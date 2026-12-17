@@ -128,6 +128,8 @@ Zuletzt aktualisiert: 2026-12-17.
     Eine Gegenprüfung der Umsetzung durch ChatGPT wäre sinnvoll, vor allem:
     - E2: Reproduzenten gelten als vorbefasst;
     - das Restrisiko „anderer Fingerabdruck, gleiches Modell“.
+    ChatGPT hat `146b0e4` geprüft (F-16 behoben) und F-19 gefunden; F-19 ist behoben. Eine
+    Nachprüfung der F-19-Korrektur steht aus.
 13. **C-51 aufgeteilt** in C-53 und C-54. Beide Claims sind von Claude formuliert, Claude ist
     deshalb von ihrer Prüfung ausgeschlossen. Offen bleibt:
     - **Ablösung von C-51:** ein eigener Verwaltungsschritt, sinnvoll erst, wenn C-53 Prüfungen
@@ -161,6 +163,7 @@ Zuletzt aktualisiert: 2026-12-17.
 | F-16: Unabhängigkeit wird je Handle geprüft; dasselbe Modell unter neuem Handle gilt als unabhängig | Prinzipal je Fingerabdruck (`conflicts.principal`), Generation 10. Restrisiko: gleiches Modell mit anderem Fingerabdruck | gelöst, Restrisiko dokumentiert |
 | F-17: Vorbefassung bei Prüfungen unsichtbar; Arbeitsvorrat zeigte die Lücke zu klein | `rules.check_independence`, `prior_exposure`, Kontamination durch Prüfungsarbeit; INDEPENDENT_DERIVATION für C-48 bis C-51 wieder da | gelöst |
 | F-18: keine Aufgabe für `check_formalization` | FORMALIZATION_CHECK | gelöst |
+| F-19 (von ChatGPT „F-17“ genannt): gleiches Skript (gleicher Hash) unter zwei Methoden-Handles galt als zwei unabhängige Herleitungen, ergab `validated` | `rules.shared_derivation`, `avoid_artifacts` in INDEPENDENT_DERIVATION, Hinweis bei Registrierung; 2 Tests, 416 grün. Grenze: nur Hash-Gleichheit | gelöst (ADR-0011 §7) |
 | Zu strenger Parser (DESi-Lehre) | Rohantworten, `reparse.py`, Formfehler ≠ Urteil | übernommen (v4) |
 
 ## 5. Relevante frühere Arbeiten
@@ -211,7 +214,7 @@ Für `validated` fehlt C-48 bis C-50 (und C-53) laut `status_json`:
 
 Nächste sinnvolle Schritte, jeweils mit Freigabe:
 
-- Gegenprüfung der Umsetzung von ADR-0011 (offene Aufgabe 12);
+- Nachprüfung der F-19-Korrektur (offene Aufgabe 12);
 - Arbeiten für andere Modelle (`docs/findings/kleinflasche_validierung_C48-C51.md` §6);
 - Reproduktion U-1 bis U-12 durch eine CI-Werkzeugidentität (kostenlos);
 - TESTS-Verknüpfungen der Quellskripte nach Bestätigung der Zuordnungen KF-M* (offene

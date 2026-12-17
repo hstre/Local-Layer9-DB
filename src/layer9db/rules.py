@@ -1125,6 +1125,30 @@ def flag_names(mask: int) -> list[str]:
 
 # ── ADR-0011: the deterministic validation route (status logic 4) ───────────────────────────
 
+def _artifact_shas(conn: sqlite3.Connection, method: str) -> set[str]:
+    out = set()
+    for h in method_lineage(conn, method):
+        row = conn.execute("SELECT data_json FROM nodes WHERE handle=?", (h,)).fetchone()
+        art = json.loads(row[0] or "{}").get("artifact") if row else None
+        if isinstance(art, dict) and art.get("sha256"):
+            out.add(art["sha256"])
+    return out
+
+
+def shared_derivation(conn: sqlite3.Connection, method_a: str, method_b: str) -> str | None:
+    """F-19: why two methods are one derivation path, or None. The same lineage (SUPERSEDES), or
+    the same executed artifact anywhere in either lineage: running the same script under another
+    method handle shows reproducibility, never a second independent derivation."""
+    la, lb = set(method_lineage(conn, method_a)), set(method_lineage(conn, method_b))
+    if la & lb:
+        return f"{method_a} and {method_b} belong to one method lineage"
+    same = _artifact_shas(conn, method_a) & _artifact_shas(conn, method_b)
+    if same:
+        return (f"{method_a} and {method_b} run the same artifact (sha256 "
+                f"{sorted(same)[0][:12]}…)")
+    return None
+
+
 def check_independence(conn: sqlite3.Connection, claim: str, chk: sqlite3.Row) -> list[str]:
     """Why a recorded check is *not* an independent derivation path (empty: independent).
     Derived from the journal (ADR-0011 E2): the author's principal asserted the claim, or had
@@ -1273,24 +1297,30 @@ def deterministic_route(conn: sqlite3.Connection, node: sqlite3.Row, claim: str,
     else:
         indep = {h: check_independence(conn, claim, rows[h]) for h in chains}
         free = [h for h in sorted(chains, key=lambda x: rows[x]["seq"]) if not indep[h]]
+        shared: list[str] = []
         for i, a in enumerate(free):
             for b in free[i + 1:]:
-                la = set(method_lineage(conn, rows[a]["method"]))
-                lb = set(method_lineage(conn, rows[b]["method"]))
-                if la & lb or conflicts.same_principal(conn, rows[a]["author"],
-                                                      rows[b]["author"]):
+                why = shared_derivation(conn, rows[a]["method"], rows[b]["method"])
+                if why:
+                    shared.append(f"{a}/{b}: {why}")
+                    continue
+                if conflicts.same_principal(conn, rows[a]["author"], rows[b]["author"]):
+                    shared.append(f"{a}/{b}: one principal")
                     continue
                 mode, used = "two_derivations", [a, b]
                 break
             if mode:
                 break
         if mode is None and chains:
-            gaps.append("no two independent derivation paths (different method lineages, "
-                        "different principals, neither involved before) and no machine-checked "
-                        "formal proof; not independent: " + "; ".join(
+            gaps.append("no two independent derivation paths (different method lineages and "
+                        "artifacts, different principals, neither involved before) and no "
+                        "machine-checked formal proof"
+                        + ("; not independent: " + "; ".join(
                             f"{h}: {', '.join(w)}" for h, w in indep.items() if w)
-                        if any(indep.values()) else
-                        "only one independent verifying derivation path")
+                           if any(indep.values()) else "")
+                        + ("; one derivation: " + "; ".join(shared) if shared else "")
+                        + ("" if any(indep.values()) or shared
+                           else "; only one independent verifying derivation path"))
     if gaps or mode is None:
         return None, gaps
     fams = sorted({chains[h]["family"] for h in used})

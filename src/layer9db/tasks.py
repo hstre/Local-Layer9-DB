@@ -268,6 +268,12 @@ def result_mismatch(conn: sqlite3.Connection, ttype: str, pack: dict[str, Any],
             if root in pack["avoid_lineage"]:
                 return ("wrong_method", f"{got_m} belongs to the lineage {root} the task asks "
                         "to avoid")
+            # F-19: the same script under another method handle is no independent derivation
+            same = (rules._artifact_shas(conn, got_m) if isinstance(got_m, str) else set()) \
+                & set(pack.get("avoid_artifacts") or [])
+            if same:
+                return ("wrong_method", f"{got_m} runs an artifact the existing checks already "
+                        "ran; that shows reproducibility, not an independent derivation")
     elif rop == "examine_method" and ttype == "METHOD_EXAMINATION" and want_m:
         if p.get("method") != want_m:
             return ("wrong_method", f"the task asks to examine {want_m}, the result examines "
@@ -571,8 +577,7 @@ def research_tasks(conn: sqlite3.Connection, frozen: dict[str, int] | None = Non
         # formal proof is the exception that needs no second path
         free = [k for k in holding if not rules.check_independence(conn, h, k)]
         pair = any(
-            not (set(rules.method_lineage(conn, a["method"]))
-                 & set(rules.method_lineage(conn, b["method"])))
+            rules.shared_derivation(conn, a["method"], b["method"]) is None
             and not conflicts.same_principal(conn, a["author"], b["author"])
             for i, a in enumerate(free) for b in free[i + 1:])
         proof = any(k["kind"] == "formal_proof" for k in holding)
@@ -581,9 +586,10 @@ def research_tasks(conn: sqlite3.Connection, frozen: dict[str, int] | None = Non
             # independent derivations (ADR-0010 §4)
             involved = {m for k in holding if rules.check_independence(conn, h, k)
                         for m in conflicts.principal_members(conn, k["author"])}
+            arts = sorted({a for k in holding for a in rules._artifact_shas(conn, k["method"])})
             add("INDEPENDENT_DERIVATION",
                 f"Check {h} independently of {', '.join(sorted(lines))}",
-                {"avoid_lineage": sorted(lines)},
+                {"avoid_lineage": sorted(lines), "avoid_artifacts": arts},
                 why=("all holding checks come from one method lineage" if len(lines) == 1
                      else "all holding checks come from one identity" if len(principals) == 1
                      else "no two independent derivation paths: holding checks by principals "

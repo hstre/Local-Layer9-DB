@@ -140,7 +140,8 @@ MIVP 2.1.
   methods, examinations, reviews); `prior_exposure` can only remove independence. `validated` has
   two routes and always names it in `status_json.validation`: a review round, or the
   deterministic route (`rules.deterministic_route`: faithful extraction → faithful formalisation →
-  examined method → reproduced run; two independent derivation paths from different lineages and
+  examined method → reproduced run; two independent derivation paths from different lineages,
+  artifacts (`rules.shared_derivation`: one artifact sha run twice is one derivation, F-19) and
   principals as the rule, one verifying `formal_proof` as the exception; numerical checks never
   count). A documented rule change (`adopt_ruleset`, human only, with reason) governs every claim
   from its seq on; the evaluation before it is kept in `reevaluations`.

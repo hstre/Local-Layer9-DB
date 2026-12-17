@@ -379,3 +379,56 @@ def test_the_extraction_must_be_confirmed_by_another_principal(w, t):
     w.op("check_extraction", {"link": lk, "verdict": "faithful",
                               "note": "page 2 states it with the same range"}, via=[w.gemini])
     _both(w, c, "validated", "formal_proof")
+
+
+# ── F-19 (found in the cross-review of 146b0e4): one script under two method handles ─────────
+
+def test_f19_the_same_artifact_under_two_method_handles_is_one_derivation(w, t):
+    c = _claim(w)
+    _classified(w, c, t[7])
+    _path(w, c, author=t[0], reproducer=t[1], examiner=t[2], confirmer=t[2], artifact="same.py")
+    _, u2 = _path(w, c, author=t[3], reproducer=t[4], examiner=t[5], confirmer=t[5],
+                  artifact="same.py")
+    _adopt(w)
+    _both(w, c, "unchecked")
+    assert any("run the same artifact" in r for r in rules.derive(w.db.conn, c).reasons)
+    # the planner keeps asking for an independent derivation, and the same script again under
+    # a third handle cannot answer it
+    (ind,) = _open(w, c, "INDEPENDENT_DERIVATION")
+    m3 = _method(w, "symbolic", artifact="same.py", actor=t[6])
+    w.op("link", {"src": m3, "rel": "TESTS", "dst": c})
+    tk = w.db.submit("task_claim", {"task": ind["task_key"]}, actor=t[6]).handle
+    row = tasks.find(w.db.conn, tk)
+    with pytest.raises(OpError, match="artifact"):
+        w.db.submit("task_submit", {"task": tk, "input_hash": row["input_hash"],
+                                    "request_id": "t6-f19", "result": {
+                                        "op": "record_check", "payload": {
+                                            "target": c, "method": m3, "result": "holds",
+                                            "scope": "general", "description": "re-run",
+                                            "formalization": "forall n in [1, 10], P n",
+                                            "input": _ref("in-9"), "output": _ref("out-9")}}},
+                    actor=t[6])
+    # t[6] linked a method to the claim, so it is involved now; a genuinely different artifact
+    # by an uninvolved principal is a second path
+    fresh = _tool(w, "ci-runner-fresh")
+    _path(w, c, author=fresh, reproducer=t[7], examiner=t[5], confirmer=t[5],
+          artifact="other.py", inp="in-2", out="out-2")
+    _both(w, c, "validated", "two_derivations")
+
+
+def test_f19_an_artifact_shared_with_an_earlier_version_counts_too(w, t):
+    """The comparison covers the whole lineage: re-using the predecessor's script of the other
+    path under a new lineage is still one derivation."""
+    c = _claim(w)
+    m_old = _method(w, "symbolic", artifact="v1.py", actor=t[0])
+    _path(w, c, author=t[0], reproducer=t[1], examiner=t[2], confirmer=t[2], artifact="v2.py")
+    m_new = w.db.conn.execute("SELECT handle FROM nodes WHERE type='method' ORDER BY "
+                              "created_seq DESC LIMIT 1").fetchone()[0]
+    w.op("link", {"src": m_new, "rel": "SUPERSEDES", "dst": m_old})
+    _path(w, c, author=t[3], reproducer=t[4], examiner=t[5], confirmer=t[5], artifact="v1.py",
+          inp="in-2", out="out-2")
+    _adopt(w)
+    _both(w, c, "unchecked")
+    assert rules.shared_derivation(w.db.conn, m_new, w.db.conn.execute(
+        "SELECT handle FROM nodes WHERE type='method' ORDER BY created_seq DESC LIMIT 1"
+    ).fetchone()[0])

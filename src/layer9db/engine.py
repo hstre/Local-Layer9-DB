@@ -898,6 +898,17 @@ class Layer9:
             # merged (ADR-0003)
             sim = similarity_key(str(text))
             self._note_lookalikes(ctx, ntype, sim)
+        art = p.get("artifact") if ntype == "method" else None
+        if isinstance(art, dict) and art.get("sha256"):
+            same = [r[0] for r in self.conn.execute(
+                "SELECT handle FROM nodes WHERE type='method' AND "
+                "json_extract(data_json, '$.artifact.sha256')=? ORDER BY created_seq",
+                (art["sha256"],))]
+            if same:
+                # F-19: recorded, never refused; the derivation rules treat both as one path
+                ctx.notes.append("the artifact is already the artifact of " + ", ".join(same)
+                                 + ": runs of either show reproducibility, not an independent "
+                                 "derivation")
         data = {k: v for k, v in p.items() if k not in ("type", self._TEXT_FIELD.get(ntype))}
         h = self._insert_node(ctx, ntype, str(text).strip(), dedupe_key=dedupe,
                               similarity_key=sim, data_json=canonical_json(data))

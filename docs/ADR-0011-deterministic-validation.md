@@ -283,6 +283,30 @@ Weg.
 - Gesamtsuite: 414 Tests grün, einschließlich Replay der historischen Journale.
 - `data/` vor dem Regelwechsel beim Neuaufbau byte-gleich.
 
+**Korrektur F-19 (innerhalb von Generation 10, Gegenprüfung durch ChatGPT auf `146b0e4`):**
+- Befund (dort „F-17“ genannt; umbenannt, weil F-17 schon die Vorbefassung bei Prüfungen
+  bezeichnet): Dieselbe Methode, zweimal registriert mit gleichem Skript-Hash, gleicher Eingabe
+  und gleichem Ergebnis, unter verschiedenen Methoden-Handles und Autoren, ergab `validated`,
+  auch nach Neuaufbau. Ursache: Der Paarvergleich in `rules.deterministic_route` verglich nur
+  Methodenlinien und Prinzipale.
+- Regel: Zwei Läufe desselben Artefakts (gleicher `artifact.sha256`, irgendwo in der Linie einer
+  der beiden Methoden) sind eine Herleitung. Mehrere Läufe belegen Reproduzierbarkeit, keinen
+  zweiten unabhängigen Weg.
+- Umsetzung: eine Funktion `rules.shared_derivation` (gleiche Linie oder gemeinsames Artefakt),
+  genutzt vom Statusweg und vom Planer. Die Aufgabe INDEPENDENT_DERIVATION nennt die zu
+  meidenden Artefakte (`avoid_artifacts`); `tasks.result_mismatch` weist ein Ergebnis zurück, das
+  eines davon ausführt. Die Engine vermerkt bei der Registrierung eine Methode, deren Artefakt
+  schon registriert ist (Hinweis, keine Ablehnung: Mehrfachregistrierung kann legitim sein).
+- Kein neuer Generationsschritt: Vor der Korrektur gab es in keinem Journal eine deterministische
+  Validierung; `data/` ergibt beim Neuaufbau denselben Stand (M-1, M-2, M-3 haben verschiedene
+  Artefakte). Nur die Aufgabenkennungen in `WORK_QUEUE.md` ändern sich, weil das Paket der
+  Aufgabe jetzt `avoid_artifacts` enthält.
+- Grenze: Erkannt wird Gleichheit des Hashes. Ein inhaltlich gleiches Skript mit geänderter
+  Formatierung hat einen anderen Hash und wird nicht erkannt. Dagegen wirken die Methodenprüfung
+  (`examine_method`) und die Vorbefassung (E2), nicht eine Ähnlichkeitsheuristik.
+- Tests: 2 neue (gleiches Artefakt unter zwei Handles; gemeinsames Artefakt mit einer früheren
+  Version). Gesamtsuite 416 Tests grün.
+
 **Angewandt auf `data/`** (Freigabe im selben Auftrag):
 - Operationen 270–280: Aufteilung von C-51 in C-53 (Mathematik) und C-54 (Deutung).
   Vorschlag: `research/kleinflasche/c51_split/proposal.json`.
