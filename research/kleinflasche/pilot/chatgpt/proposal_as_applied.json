@@ -1,0 +1,200 @@
+{
+  "about": "Angewandte Fassung von proposal.json (Commit bc81092). Einzige Abweichung: Statt eine neue Identität zu registrieren, handelt die bestehende ChatGPT-Identität I-2. I-2 hat C-48 bis C-51 extrahiert und ist deren Autor im Sinn von conflicts.claim_authors. Eine neue Identität desselben Modells wäre für das Engine eine unabhängige Identität (Unabhängigkeit wird je Handle geprüft) und würde die Vorbefassung verdecken. So bleibt sie strukturell erhalten: I-2 kann Formalisierungen dieser Claims nicht bestätigen. Alle übrigen Operationen sind wörtlich übernommen. Nur Prüfvorschlag, keine Statusvergabe.",
+  "source_proposal": {
+    "path": "research/kleinflasche/pilot/chatgpt/proposal.json",
+    "commit": "bc81092"
+  },
+  "base_journal": "2bb0c3f (259)",
+  "ops": [
+    {
+      "op": "create",
+      "payload": {
+        "type": "method",
+        "title": "Direct index counts with gamma pairing and 9D field decomposition",
+        "check_kind": "symbolic",
+        "scope": "general",
+        "preconditions": [
+          "light-cone little group SO(9); field content 44 / 84 / 128",
+          "odd three-form: intrinsic parity equals det g",
+          "Pin lift of a reflection is n.Gamma; zero internal momentum (translation phase 1)",
+          "C-51: periodic covering translations"
+        ],
+        "limits": [
+          "Prior exposure to both methods and outcomes. Shares parity assumptions and combinatorics with M-1. Do not credit as blind or independent verification.",
+          "Spinor pairing is analytic, script prints its consequence. Bulk zero modes only."
+        ],
+        "principle": "Count even and odd components directly. Analytic gamma pairing. Count SO(7) physical components separately.",
+        "inputs": "Fixed transformations and field content in count.py",
+        "outputs": "Traces and bulk zero-mode counts",
+        "routes": [
+          "symbolic_derivation"
+        ],
+        "artifact": {
+          "ref": "research/kleinflasche/pilot/chatgpt/count.py",
+          "sha256": "2642ece1eeb3d2c3812d9e28dc993991d32c6e023f19011b3289ae3c67e4b901"
+        },
+        "location": {
+          "repo": "hstre/Local-Layer9-DB",
+          "commit": "3c404564a3bf0eb68914d84d48b8008dd776c6d2",
+          "path": "research/kleinflasche/pilot/chatgpt/count.py"
+        }
+      },
+      "ref": "$count",
+      "actor": "I-1",
+      "via": [
+        "I-2"
+      ]
+    },
+    {
+      "op": "link",
+      "payload": {
+        "src": "$count",
+        "rel": "TESTS",
+        "dst": "C-48"
+      },
+      "actor": "I-1",
+      "via": [
+        "I-2"
+      ]
+    },
+    {
+      "op": "record_check",
+      "payload": {
+        "target": "C-48",
+        "method": "$count",
+        "scope": "general",
+        "result": "holds",
+        "description": "Non-blind cross-check. Analytic spinor argument in script docstring. C-48 (28, -28, 0) det -1",
+        "formalization": "Let g = diag(-1, 1^8) in O(9) act on the light-cone little-group representations of the free 11D multiplet. With intrinsically odd three-form (parity det g) and Pin lift +-n.Gamma: tr_{Sym^2_0 V} g = 28, tr_{Lambda^3 V (x) det} g = -28, tr_{gamma-traceless V (x) S} g = 0.",
+        "input": {
+          "ref": "research/kleinflasche/pilot/chatgpt/count.py",
+          "sha256": "2642ece1eeb3d2c3812d9e28dc993991d32c6e023f19011b3289ae3c67e4b901"
+        },
+        "output": {
+          "ref": "research/kleinflasche/pilot/chatgpt/count.txt",
+          "sha256": "289860b3779785b94b30ba4cbf648ef5e9ab06bf0eae7efa50cc99a72c6b459b"
+        }
+      },
+      "actor": "I-1",
+      "via": [
+        "I-2"
+      ]
+    },
+    {
+      "op": "link",
+      "payload": {
+        "src": "$count",
+        "rel": "TESTS",
+        "dst": "C-49"
+      },
+      "actor": "I-1",
+      "via": [
+        "I-2"
+      ]
+    },
+    {
+      "op": "record_check",
+      "payload": {
+        "target": "C-49",
+        "method": "$count",
+        "scope": "general",
+        "result": "holds",
+        "description": "Non-blind cross-check. Analytic spinor argument in script docstring. C-49 (16, 0, 0) det 1",
+        "formalization": "Let g = diag(-1, -1, 1^7) in SO(9) (plane rotation by pi), Spin lift (n.Gamma)(m.Gamma). Then tr_{Sym^2_0 V} g = 16, tr_{Lambda^3 V} g = 0, tr_{gamma-traceless V (x) S} g = 0, and det g = +1.",
+        "input": {
+          "ref": "research/kleinflasche/pilot/chatgpt/count.py",
+          "sha256": "2642ece1eeb3d2c3812d9e28dc993991d32c6e023f19011b3289ae3c67e4b901"
+        },
+        "output": {
+          "ref": "research/kleinflasche/pilot/chatgpt/count.txt",
+          "sha256": "289860b3779785b94b30ba4cbf648ef5e9ab06bf0eae7efa50cc99a72c6b459b"
+        }
+      },
+      "actor": "I-1",
+      "via": [
+        "I-2"
+      ]
+    },
+    {
+      "op": "link",
+      "payload": {
+        "src": "$count",
+        "rel": "TESTS",
+        "dst": "C-50"
+      },
+      "actor": "I-1",
+      "via": [
+        "I-2"
+      ]
+    },
+    {
+      "op": "record_check",
+      "payload": {
+        "target": "C-50",
+        "method": "$count",
+        "scope": "general",
+        "result": "holds",
+        "description": "Non-blind cross-check. Analytic spinor argument in script docstring. C-50 (28, 28, 0) det -1",
+        "formalization": "Let g = diag(-1, 1^8) in O(9) with ordinary (intrinsically even) three-form and Pin lift +-n.Gamma: tr_{Sym^2_0 V} g = 28, tr_{Lambda^3 V} g = 28, tr_{gamma-traceless V (x) S} g = 0.",
+        "input": {
+          "ref": "research/kleinflasche/pilot/chatgpt/count.py",
+          "sha256": "2642ece1eeb3d2c3812d9e28dc993991d32c6e023f19011b3289ae3c67e4b901"
+        },
+        "output": {
+          "ref": "research/kleinflasche/pilot/chatgpt/count.txt",
+          "sha256": "289860b3779785b94b30ba4cbf648ef5e9ab06bf0eae7efa50cc99a72c6b459b"
+        }
+      },
+      "actor": "I-1",
+      "via": [
+        "I-2"
+      ]
+    },
+    {
+      "op": "link",
+      "payload": {
+        "src": "$count",
+        "rel": "TESTS",
+        "dst": "C-51"
+      },
+      "actor": "I-1",
+      "via": [
+        "I-2"
+      ]
+    },
+    {
+      "op": "record_check",
+      "payload": {
+        "target": "C-51",
+        "method": "$count",
+        "scope": "general",
+        "result": "holds",
+        "description": "Non-blind cross-check. Analytic spinor argument in script docstring. C-51 Q 16 bosons 64 fermions 64",
+        "formalization": "For the single reflection g = diag(-1, 1^8) with odd three-form, Pin lift squaring to +1, zero internal momentum and periodic covering translations, the +1 eigenspaces have dimensions 36 + 28 = 64 (bosons) and 64 (gravitino), and the reflection lift on the 32 real supercharges of Cl(10,1) keeps 16.",
+        "input": {
+          "ref": "research/kleinflasche/pilot/chatgpt/count.py",
+          "sha256": "2642ece1eeb3d2c3812d9e28dc993991d32c6e023f19011b3289ae3c67e4b901"
+        },
+        "output": {
+          "ref": "research/kleinflasche/pilot/chatgpt/count.txt",
+          "sha256": "289860b3779785b94b30ba4cbf648ef5e9ab06bf0eae7efa50cc99a72c6b459b"
+        }
+      },
+      "actor": "I-1",
+      "via": [
+        "I-2"
+      ]
+    },
+    {
+      "op": "annotate",
+      "payload": {
+        "target": "C-51",
+        "text": "Geltungsbereich der Gegenrechnung: Nur Nullmoden der 11D-Supergravitation auf flacher Kleinflasche mit periodischen Überlagerungstranslationen, Pin-Lift mit Quadrat +1 und ungerader Dreiform. Zusätzliche masselose Zustände an Symmetrieerweiterungspunkten sind nicht erfasst. Fachbegutachtung bleibt offen."
+      },
+      "actor": "I-1",
+      "via": [
+        "I-2"
+      ]
+    }
+  ]
+}

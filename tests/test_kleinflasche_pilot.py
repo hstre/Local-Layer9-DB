@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from layer9db import Layer9, query, tasks
+from layer9db import Layer9, conflicts, query, tasks
 
 ROOT = Path(__file__).resolve().parent.parent
 PILOT = ROOT / "research" / "kleinflasche" / "pilot"
@@ -108,15 +108,21 @@ def test_proposal_applied_to_a_copy_has_exactly_the_intended_effect(tmp_path):
 
 def test_data_holds_the_applied_pilot_and_nothing_decided():
     """Applied with the user's approval after the cross-review: eight documented checks, four
-    classifications, two unexamined methods; no status, no flag changed."""
+    classifications, two unexamined methods; then ChatGPT's non-blind cross-check (M-3,
+    U-9..U-12) under I-2, the extractor of these claims, so its prior involvement stays
+    structural (not a fresh identity). No status, no flag changed."""
     db = Layer9(ROOT / "data")
     try:
         for c in CLAIMS:
             view = query.get(db.conn, c)
             assert view["epistemic_status"] == "unchecked" and not view["flags"]
             assert [x["derived"]["level"] for x in query.checks_of(db.conn, c)] == [
-                "documented", "documented"]
-        for m in ("M-1", "M-2"):
+                "documented"] * 3
+            assert "I-2" in conflicts.claim_authors(db.conn, c)
+            authors = [r[0] for r in db.conn.execute(
+                "SELECT author FROM checks WHERE claim=? ORDER BY seq", (c,))]
+            assert authors == ["I-3", "I-3", "I-2"]
+        for m in ("M-1", "M-2", "M-3"):
             assert query.method_status(db.conn, m)["status"] == "unexamined"
     finally:
         db.close()

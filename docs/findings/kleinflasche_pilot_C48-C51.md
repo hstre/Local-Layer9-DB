@@ -10,6 +10,8 @@ gleich) und auf ausdrückliche Freigabe des Nutzers. Journal `data/`, Operatione
 Kein Status und kein Flag hat sich geändert. Der Abschnitt unten beschreibt den Stand vor der
 Anwendung.
 
+Fortsetzung: `docs/findings/kleinflasche_validierung_C48-C51.md` (Gegenrechnung ChatGPT, Voraussetzungen, ADR-0011).
+
 Stand: ADR-0010, Auftrag §7. Ausführender: Claude (gehostetes Modell, Identität nur
 `declared`). **Dies ist ein nachvollziehbarer Prüfvorschlag, keine fachliche Freigabe.** Das
 öffentliche Journal `data/` ist unverändert. Der Vorschlag liegt in
