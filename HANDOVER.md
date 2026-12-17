@@ -10,8 +10,9 @@ Zuletzt aktualisiert: 2026-12-17.
 
 - **Repository und Branch:** `hstre/Local-Layer9-DB`, Branch `claude/sleepy-galileo-91n3x2`.
   Er ist einziger Branch und Default; es gibt kein `main`.
-- **Aktueller Stand:** ADR-0008 **Fassung 4** eingefroren. Der Freeze-Commit ist der Commit,
-  der diese Datei zuerst enthält (`git log --follow HANDOVER.md`).
+- **Aktueller Stand:** ADR-0008 **Fassung 4** eingefroren. Freeze-Commit: `7b6214a`
+  (Code, Tests, ADR, Fälle, Referenzen; spätere Commits ändern nur Dokumentation, sofern
+  nicht anders vermerkt).
 - **Prüfstand:**
   - Tests: 302 grün;
   - `ruff` sauber;
