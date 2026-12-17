@@ -378,6 +378,87 @@ def test_objection_against_the_check_suspends_refutation(w, tools):
     assert w.status(claim) == "refuted"
 
 
+def _object_to(w, claim, check, text="the reproduction ran a patched copy of the script"):
+    return w.db.submit("raise_objection", {
+        "target": claim, "against": check, "kind": "formal_error", "severity": "critical",
+        "text": text}, actor=w.human, via=[w.claude]).handle
+
+
+def _withdraw(w, o):
+    w.db.submit("respond_objection", {"objection": o, "stance": "withdraw",
+                                      "reason": "the copy was byte-identical after all"},
+                actor=w.human, via=[w.claude])
+
+
+def _state(w, claim):
+    (st,) = [c["derived"] for c in query.checks_of(w.db.conn, claim) if "derived" in c]
+    return st
+
+
+def _reproductions(w, claim):
+    return [r[0] for r in w.db.conn.execute(
+        "SELECT handle FROM checks WHERE claim=? AND reproduces IS NOT NULL ORDER BY seq",
+        (claim,))]
+
+
+def test_contested_only_reproduction_suspends_refutation(w, tools):
+    """Cross-review of ff4e424: an objection against the only reproduction left the claim
+    refuted. A contested reproduction is no evidence; without a valid one the check is suspended
+    and the claim needs re-review — no reversal, and the effect returns once the objection goes."""
+    claim, _, chk = _refuting_check(w, tools)
+    assert w.status(claim) == "refuted"
+    (rep,) = _reproductions(w, claim)
+    o = _object_to(w, claim, rep)
+    assert w.status(claim) == "needs_rereview"
+    st = _state(w, claim)
+    assert st["level"] == "documented" and st["contested_reproductions"] == [rep]
+    assert not st["refutes"] and st["would_refute"]
+    assert any(rep in s for s in st["suspended"])
+    _withdraw(w, o)
+    assert w.status(claim) == "refuted"
+
+
+def test_contested_only_reproduction_suspends_formal_verification(w, tools):
+    c = _claim(w)
+    chk = _verified(w, tools, c)
+    assert "FORMALLY_VERIFIED" in w.flags(c)
+    (rep,) = _reproductions(w, c)
+    o = _object_to(w, c, rep)
+    assert "FORMALLY_VERIFIED" not in w.flags(c)
+    assert "FORMAL_PROOF_CHECKED" not in w.flags(c)
+    assert w.status(c) == "needs_rereview"
+    _withdraw(w, o)
+    assert "FORMALLY_VERIFIED" in w.flags(c)
+    assert chk
+
+
+def test_one_contested_reproduction_among_several(w, tools):
+    """Several reproductions, one contested: the others still carry the level and the effect;
+    contesting all of them suspends it."""
+    a, b, c3 = tools
+    d = _tool(w, "ci-runner-d")
+    claim, method, chk = _refuting_check(w, tools)
+    _check(w, d, claim, method, result="witness_against", scope="bounded",
+           bound="n in 1..10", reproduces=chk)
+    r1, r2 = _reproductions(w, claim)
+    _object_to(w, claim, r1)
+    assert w.status(claim) == "refuted"
+    st = _state(w, claim)
+    assert st["reproduced_by"] == [r2] and st["contested_reproductions"] == [r1]
+    _object_to(w, claim, r2, text="this run also used the patched copy")
+    assert w.status(claim) == "needs_rereview"
+
+    v = _claim(w, "every n in 1..10 satisfies Q")
+    vchk = _verified(w, tools, v, artifact="Q.lean")
+    m = w.db.conn.execute("SELECT method FROM checks WHERE handle=?", (vchk,)).fetchone()[0]
+    _check(w, d, v, m, reproduces=vchk, inp="Q.lean")
+    v1, v2 = _reproductions(w, v)
+    _object_to(w, v, v1)
+    assert "FORMALLY_VERIFIED" in w.flags(v)
+    _object_to(w, v, v2, text="this run also used the patched copy")
+    assert "FORMALLY_VERIFIED" not in w.flags(v) and w.status(v) == "needs_rereview"
+
+
 def test_objection_against_the_method_suspends_verification_and_refutation(w, tools):
     c1 = _claim(w)
     chk = _verified(w, tools, c1)

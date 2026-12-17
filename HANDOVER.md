@@ -14,9 +14,10 @@ Zuletzt aktualisiert: 2026-12-17.
   und widersprüchliche Urteile werden abgelehnt). Fassung 4: `7b6214a`, Fassung 5: `a6cca00`.
   Fassung 6: `git log -- src/layer9db/research/prompts.py`.
   ADR-0009 **Fassung 2 umgesetzt** (Engine-Generation 5, Präzisierungen P1–P9;
-  Abweichungen in ADR-0009 §9, Grenzen in §10). Commit: `git log -- tests/test_verification.py`.
+  Abweichungen in ADR-0009 §9, Grenzen in §10). Umsetzung: `ff4e424`. Korrektur K1
+  (angefochtene Reproduktionen zählen nicht, ADR-0009 §9a): `git log -- tests/test_verification.py`.
 - **Prüfstand:**
-  - Tests: 337 grün (davon 26 ADR-0009, 6 Replay historischer Journale);
+  - Tests: 340 grün (davon 29 ADR-0009, 6 Replay historischer Journale);
   - Replay-Vergleich: 258 Journale vor/nach der Änderung tabellenweise gleich (0 Abweichungen);
   - `ruff` sauber;
   - alle Journale unter `experiments/` verifiziert;
@@ -41,6 +42,7 @@ Zuletzt aktualisiert: 2026-12-17.
 | 2026-12-17 | Arbeitsregel „erst zurückschauen, dann bauen“; diese Datei | `CLAUDE.md` |
 | 2026-12-17 | Grundprinzip „stärkstes geeignetes, wirtschaftlich vertretbares Prüfverfahren; keine automatische Jury, wo deterministisch prüfbar“: Bestandsaufnahme und minimale Erweiterungen E1–E7 dokumentiert, **nicht umgesetzt** | ADR-0009 (Vorschlag) |
 | 2026-12-17 | ADR-0009 freigegeben mit P1–P9: unabhängig geprüfter, reproduzierter Gegenbeweis widerlegt ohne Mensch und gegen jede Mehrheit; Reproduktion zeigt nur Reproduzierbarkeit; `FORMALLY_VERIFIED` = eine Ableitungslinie; Beweis/symbolisch/Enumeration getrennt; Einwände gegen Prüfung oder Methode setzen beide Wirkungen aus; fehlerhafte Methode → abhängige Ergebnisse auffindbar, `needs_rereview`, keine automatische Umkehr; Parserbefunde zuerst behoben (v6); Hauptversuch getrennt | ADR-0009 Fassung 2 §8 |
+| 2026-12-17 | Korrektur K1 nach Gegenprüfung: angefochtene Reproduktion zählt nicht als Nachweis; ohne gültige Reproduktion beide Wirkungen ausgesetzt, Aussage `needs_rereview` | ADR-0009 §9a |
 | 2026-12-17 | Zukünftige Forschungsfrage FQ-1 (Anti-Delphi bei offenen Problemen ohne Referenz) festgehalten, **kein** Versuch entwickelt | `docs/RESEARCH_QUESTIONS.md` |
 | 2026-12-17 | Llama 3.3 70B statt 3.1 70B (Nutzer: „Llama 3.3 ja“). Gilt für den Versuch; die endgültige Modellauswahl für den Betrieb ist **nicht** festgelegt: sie soll themenabhängig sein und eine Wirtschaftlichkeitsprüfung enthalten. | ADR-0008 v5 |
 
@@ -74,6 +76,7 @@ Zuletzt aktualisiert: 2026-12-17.
 | Reihenfolgeabhängigkeit der Antwortpflicht | v1/v2: Sortierung im Harness (Rest blieb); v3: Engine-Regel `_same_pass_objections` | gelöst (v3) |
 | Granite 8B scheitert in C an der Form (3 von 6) | Pilot ohne Rohantworten → nicht prüfbar; v4: Urteil trotz Formfehler getrennt plus Sensitivitätsanalyse | offen, Prüfung braucht zweiten Pilot |
 | 3 Runden im Pilot nicht regulär abgeschlossen (fehlende Revision) | Vorschlag B (Ausfall auch für Revisionen) | offen |
+| Angefochtene Reproduktion ließ Widerlegung und `FORMALLY_VERIFIED` bestehen (Gegenprüfung von `ff4e424`) | Reproduktion zählt nur ohne offenen Einwand gegen sie und ihre Methode; 3 Regressionstests | gelöst (ADR-0009 §9a) |
 | Zu strenger Parser (DESi-Lehre) | Rohantworten, `reparse.py`, Formfehler ≠ Urteil | übernommen (v4) |
 
 ## 5. Relevante frühere Arbeiten

@@ -358,16 +358,32 @@ def check_states(conn: sqlite3.Connection, claim: str,
             continue
         documented = bool(c["input_sha"] and c["output_sha"]
                           and (c["method_sha"] or c["kind"] == "empirical_data"))
-        matching = sorted(r["handle"] for r in repro[c["handle"]]
-                          if r["author"] != c["author"] and r["method_sha"] == c["method_sha"]
-                          and r["input_sha"] == c["input_sha"]
-                          and r["output_sha"] == c["output_sha"])
-        level = ("reproduced" if documented and matching
-                 else "documented" if documented else "claimed")
+        for r in repro[c["handle"]]:
+            if r["method"] not in method_cache:
+                method_cache[r["method"]] = method_suspension(conn, r["method"])
         if c["method"] not in method_cache:
             method_cache[c["method"]] = method_suspension(conn, c["method"])
+        matching_rows = [r for r in repro[c["handle"]]
+                         if r["author"] != c["author"] and r["method_sha"] == c["method_sha"]
+                         and r["input_sha"] == c["input_sha"]
+                         and r["output_sha"] == c["output_sha"]]
+        # A reproduction that is itself under an open or sustained objection, or whose method is
+        # suspended, is no evidence of reproducibility while the objection stands (cross-review
+        # of ff4e424). It still counts for ``would_*``: losing the last valid reproduction
+        # suspends the check (claim -> needs_rereview), it never silently drops the effect.
+        contested = {r["handle"]: [f"{o['state']} objection {o['handle']} against "
+                                   f"reproduction {r['handle']}" for o in against[r["handle"]]]
+                     + ([] if r["method"] == c["method"] else method_cache[r["method"]])
+                     for r in matching_rows}
+        matching = sorted(h for h, why in contested.items() if not why)
+        contested_only = sorted(h for h, why in contested.items() if why)
+        level = ("reproduced" if documented and matching
+                 else "documented" if documented else "claimed")
         suspended = [f"{o['state']} objection {o['handle']} against {c['handle']}"
                      for o in against[c["handle"]]] + method_cache[c["method"]]
+        if documented and contested_only and not matching:
+            suspended += [why for h in contested_only for why in contested[h]]
+        reproducible = documented and bool(matching or contested_only)
         evs = events[c["handle"]]
         faithful = sorted({a["actor"] for a in evs if a["kind"] == "formalization_check"
                            and a["verdict"] == "faithful"
@@ -375,15 +391,16 @@ def check_states(conn: sqlite3.Connection, claim: str,
                            == c["formalization_sha"]})
         witness = sorted({a["actor"] for a in evs if a["kind"] == "witness_check"
                           and a["verdict"] == "confirms"})
-        would_refute = (c["result"] == "witness_against" and level == "reproduced"
+        would_refute = (c["result"] == "witness_against" and reproducible
                         and bool(witness))
         would_verify = (c["result"] == "holds" and c["kind"] in vocab.FORMAL_CHECK_FLAG
-                        and c["scope"] == "general" and level == "reproduced"
+                        and c["scope"] == "general" and reproducible
                         and bool(c["formalization_sha"]) and bool(faithful))
         out.append({
             "handle": c["handle"], "method": c["method"], "kind": c["kind"],
             "result": c["result"], "scope": c["scope"], "level": level,
-            "reproduced_by": matching, "formalization_confirmed_by": faithful,
+            "reproduced_by": matching, "contested_reproductions": contested_only,
+            "formalization_confirmed_by": faithful,
             "witness_confirmed_by": witness, "suspended": suspended,
             "would_refute": would_refute, "would_verify": would_verify,
             "refutes": would_refute and not suspended,

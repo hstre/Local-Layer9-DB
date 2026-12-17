@@ -103,7 +103,8 @@ MIVP 2.1.
   distinct) needs general scope, reproduction and a formalisation confirmed faithful
   (`check_formalization`); numerical checks, reviews and juries never set it; under
   `status_logic: 3` it is exactly one derivation line. An open or sustained objection against a
-  check (`against: U-n`) or its method (`target: M-n`) suspends both effects; a suspended
+  check (`against: U-n`) or its method (`target: M-n`) suspends both effects; a contested
+  reproduction is no evidence, and with no valid reproduction left the check is suspended; a suspended
   decisive check marks the claim `needs_rereview`, never reverses it. Failed proofs never refute.
   Track record is a count, never a rate. Historical journals must replay byte-identically
   (`tests/test_replay_history.py`).

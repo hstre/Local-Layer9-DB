@@ -1,6 +1,6 @@
 # ADR-0009 — Prüfverfahren nach Stärke: stärkste geeignete Prüfung statt automatischer Jury
 
-Status: **freigegeben und umgesetzt (Fassung 2), Engine-Generation 5.** Datum: 2026-12-17.
+Status: **freigegeben und umgesetzt (Fassung 2, Korrektur K1), Engine-Generation 5.** Datum: 2026-12-17.
 Auftrag: „Ergänze die Architektur von Layer 9 um folgendes Grundprinzip …“ (Nutzer, 2026-12-17);
 Freigabe aller fünf Schritte mit den Präzisierungen P1–P9 (Nutzer, 2026-12-17, §8).
 Es gelten ADR-0001 bis ADR-0008.
@@ -400,6 +400,44 @@ eingefrorenen Plan nicht zu berühren):
 8. **Keine Beispielmethode aus `tools/check_efficacy_references.py`.** Die Nachrechnungen
    gehören zu den Referenzlösungen des Wirksamkeitstests; sie dürfen keinem Modell zugänglich
    werden und bleiben deshalb außerhalb jedes Wissensspeichers.
+
+## 9a. Korrektur K1 nach Gegenprüfung von `ff4e424`
+
+**Befund (Gegenprüfung, synthetisch, reproduzierbar).** Ein kritischer Einwand gegen die
+*einzige Reproduktion* einer Prüfung ließ die Aussage `refuted`. Ebenso blieb
+`FORMALLY_VERIFIED` trotz angefochtener Reproduktion gesetzt. Ein Einwand gegen die ursprüngliche
+Prüfung wirkte dagegen richtig (`needs_rereview`).
+
+**Ursache.** `rules.check_states` berücksichtigte Einwände nur gegen die ursprüngliche Prüfung und
+ihre Methode. Jede passende Reproduktion zählte als Nachweis, auch eine angefochtene. Das
+verletzte P2 und P5.
+
+**Korrektur.**
+- Eine Reproduktion zählt für die Nachweisstufe nur, solange gegen sie selbst kein offener oder
+  aufrechterhaltener Einwand vorliegt. Läuft sie über eine andere Methode, darf auch diese nicht
+  ausgesetzt sein.
+- Bleibt keine gültige Reproduktion übrig, sinkt die Stufe auf `documented`, und die Prüfung gilt
+  als **ausgesetzt**. Damit entfallen Widerlegungswirkung und formale Verifikation, und die
+  Aussage wird `needs_rereview`, genau wie bei einem Einwand gegen die Prüfung selbst (P6). Eine
+  angefochtene Reproduktion lässt die Wirkung also nicht stillschweigend verschwinden.
+- Fällt der Einwand weg (zurückgezogen, verworfen), wirkt die Reproduktion wieder.
+- Angefochtene Reproduktionen werden als `contested_reproductions` ausgewiesen.
+
+**Tests.** Drei Regressionstests in `tests/test_verification.py`:
+- einzige Reproduktion angefochten (Widerlegung);
+- einzige Reproduktion angefochten (formale Verifikation);
+- mehrere Reproduktionen, nur eine angefochten: die Wirkung bleibt; erst wenn alle angefochten
+  sind, wird sie ausgesetzt.
+
+Alle drei scheitern auf `ff4e424` und bestehen nach der Korrektur.
+
+**Replay.** Prüfungen gibt es erst ab Generation 5. Kein historisches Journal enthält eine, die
+Replay-Tests bleiben unverändert grün.
+
+**Nicht geändert.** Das ältere Merkmal `COMPUTATION_REPRODUCED` (ADR-0002, Rechnungen in Reviews)
+ist ein reines Nachweismerkmal ohne Widerlegungs- oder Verifikationswirkung. Es ist nicht
+Gegenstand dieser Korrektur. Eine Änderung dort würde die Wiedergabe historischer Journale
+berühren und bräuchte ein Gen-Gate.
 
 ## 10. Grenzen
 
