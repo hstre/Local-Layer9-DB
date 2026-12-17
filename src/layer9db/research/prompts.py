@@ -225,18 +225,33 @@ class AnswerError(Exception):
     pass
 
 
+def _no_duplicate_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    """A key given twice is ambiguous (which verdict counts?): the answer is refused, never
+    resolved silently by keeping the last value."""
+    seen: dict[str, Any] = {}
+    for k, v in pairs:
+        if k in seen:
+            raise AnswerError(f"doppelter JSON-Schlüssel {k!r}")
+        seen[k] = v
+    return seen
+
+
+def _loads(text: str) -> Any:
+    return json.loads(text, object_pairs_hook=_no_duplicate_keys)
+
+
 def extract_json(text: str) -> dict[str, Any]:
     text = text.strip()
     if text.startswith("```"):
         text = re.sub(r"^```[a-zA-Z]*\n?|\n?```$", "", text).strip()
     try:
-        obj = json.loads(text)
+        obj = _loads(text)
     except ValueError:
         start, end = text.find("{"), text.rfind("}")
         if start < 0 or end <= start:
             raise AnswerError("kein JSON-Objekt gefunden") from None
         try:
-            obj = json.loads(text[start:end + 1])
+            obj = _loads(text[start:end + 1])
         except ValueError as exc:
             raise AnswerError(f"ungültiges JSON ({exc.msg})") from None
     if not isinstance(obj, dict):
@@ -279,9 +294,22 @@ def _verdict(x: Any) -> str:
     return v
 
 
+def _by_proposition(x: Any) -> dict[Any, dict[str, Any]]:
+    """Entries by proposition; two entries for one proposition are as ambiguous as a duplicate
+    key and are refused."""
+    by: dict[Any, dict[str, Any]] = {}
+    for a in x if isinstance(x, list) else []:
+        if not isinstance(a, dict):
+            continue
+        if a.get("proposition") in by:
+            raise AnswerError(f"doppelte Beurteilung für {a.get('proposition')}")
+        by[a.get("proposition")] = a
+    return by
+
+
 def parse_initial(text: str, handles: list[str]) -> dict[str, Any]:
     obj = extract_json(text)
-    by = {a.get("proposition"): a for a in obj.get("assessments") or [] if isinstance(a, dict)}
+    by = _by_proposition(obj.get("assessments"))
     missing = [h for h in handles if h not in by]
     if missing:
         raise AnswerError("Beurteilung fehlt für " + ", ".join(missing))
@@ -313,7 +341,7 @@ def parse_initial(text: str, handles: list[str]) -> dict[str, Any]:
 def parse_revision(text: str, need: dict[str, dict[str, list[str]]]) -> dict[str, Any]:
     """``need``: handle → {"examine": [V-…], "answer": [O-…]} that the engine will require."""
     obj = extract_json(text)
-    by = {a.get("proposition"): a for a in obj.get("revisions") or [] if isinstance(a, dict)}
+    by = _by_proposition(obj.get("revisions"))
     problems, out = [], {}
     for h, req in need.items():
         a = by.get(h)

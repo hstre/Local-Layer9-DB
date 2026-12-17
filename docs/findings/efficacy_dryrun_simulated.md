@@ -13,9 +13,33 @@ Kosten: $0.0000
 | B | 140 | 0 | 111,446 | 24,006 (0) | $0.0000 |
 | C | 140 | 0 | 212,615 | 38,137 (0) | $0.0000 |
 
+## Verfahrenszuverlässigkeit (alle Beiträge, ohne Referenzen)
+
+Je Modell und Bedingung: erwartete Beiträge (einer je Aussage), lesbar beantwortet, ins Journal übernommen (nur A und C), von der Engine abgelehnt trotz lesbarer Antwort. Diese Auswertung ist unabhängig vom gepaarten Vergleich und schließt alle fehlenden und abgelehnten Beiträge ein.
+
+| Modell | Bedingung | erwartet | beantwortet | journalisiert | abgelehnt trotz Antwort | Ursachen |
+|---|---|---|---|---|---|---|
+| `deepseek/deepseek-v4.1-flash` | A | 35 | 35 | 35 | 0 | – |
+| `deepseek/deepseek-v4.1-flash` | B | 35 | 35 | – | 0 | – |
+| `deepseek/deepseek-v4.1-flash` | C | 35 | 35 | 35 | 0 | – |
+| `qwen/qwen4-max` | A | 35 | 35 | 35 | 0 | – |
+| `qwen/qwen4-max` | B | 35 | 35 | – | 0 | – |
+| `qwen/qwen4-max` | C | 35 | 35 | 35 | 0 | – |
+| `meta-llama/llama-3.1-70b-instruct` | A | 35 | 35 | 35 | 0 | – |
+| `meta-llama/llama-3.1-70b-instruct` | B | 35 | 35 | – | 0 | – |
+| `meta-llama/llama-3.1-70b-instruct` | C | 35 | 35 | 35 | 0 | – |
+| `ibm-granite/granite-4.2-8b` | A | 35 | 35 | 35 | 0 | – |
+| `ibm-granite/granite-4.2-8b` | B | 35 | 35 | – | 0 | – |
+| `ibm-granite/granite-4.2-8b` | C | 35 | 35 | 35 | 0 | – |
+
+Abgeleitete Status: contested: 30, open_insufficient_evidence: 5. Runden nicht regulär abgeschlossen: 0.
+
+Budget: Grenze $6.00; Aufrufe, deren tatsächliche Kosten die Reservierung überstiegen: 0.
+
+
 ## Einzelurteile der Modelle je Bedingung
 
-Grundgesamtheit: Aussage × Modell. Diese Urteile werden nicht zusammengefasst; die Statusableitung der DB steht getrennt darunter.
+Grundgesamtheit: Aussage × Modell. Gewertet wird das Urteil, das das Modell in einer lesbaren Antwort angegeben hat, auch wenn die Engine den Beitrag formal abgelehnt hat (so wirkt eine Ablehnung, die nur A und C treffen kann, nicht verzerrend). Diese Urteile werden nicht zusammengefasst; die Statusableitung der DB steht getrennt darunter.
 
 | Bedingung | n | ohne Beitrag | richtig | falsch | unentscheidbar erkannt | unberechtigt widerlegt | unberechtigt bestätigt | geändert | Korrekturen | Verschlechterungen | gemeinsamer Fehler aller Modelle (Aussagen) |
 |---|---|---|---|---|---|---|---|---|---|---|---|

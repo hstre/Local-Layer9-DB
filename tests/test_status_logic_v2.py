@@ -272,3 +272,51 @@ def test_4b_claim_that_a_proof_is_valid_is_refuted_by_the_confirmed_gap(w):
                          w.gemini: ("refute", gap)}, {})
     assert w.status(c) == "refuted"
     assert "VERDICT_OBJECTION_CONFLICT" not in w.flags(c)
+
+
+# ── ADR-0008 §2: one information state per anti-Delphi pass ─────────────────────────────────
+
+def _new_reason(who):
+    return {"objections": [{"kind": "other", "severity": "major",
+                            "text": f"{who}: on re-reading, the claim's case n = 1 fails"}],
+            "change_reason": f"{who}: re-examined the base case"}
+
+
+@pytest.mark.parametrize("order", [(0, 1, 2), (2, 1, 0), (1, 0, 2)])
+def test_revisions_of_one_pass_are_checked_against_the_same_state(w, order):
+    c = _setup(w, 2)
+    rv = [w.claude, w.gpt, w.gemini]
+    rnd = w.open(c, rv).handle
+    for who in rv:
+        w.review(rnd, who, "support")
+    w.op("advance_review", {"round": rnd, "to": "anti_delphi"})
+    # two reviewers switch to refute with a new reason, one keeps support: in any order every
+    # revision of this pass is accepted, none has to answer an objection it could not see
+    plan = {w.claude: ("support", {}), w.gpt: ("refute", _new_reason("gpt")),
+            w.gemini: ("refute", _new_reason("gemini"))}
+    for i in order:
+        who = rv[i]
+        verdict, extra = plan[who]
+        w.revise(rnd, who, verdict, responses=[], **extra)
+    # the next pass must answer them
+    with pytest.raises(OpError) as e:
+        w.revise(rnd, w.claude, "support", responses=[])
+    assert e.value.code == "response_required"
+    owed = _owed(w, rnd, w.claude)
+    assert len(owed) == 2
+    w.revise(rnd, w.claude, "support", responses=[
+        {"objection": o["handle"], "stance": "rebut", "reason": "n = 1 satisfies the claim"}
+        for o in owed])
+
+
+def test_status_logic_1_keeps_the_old_order_dependent_check(w):
+    c = _setup(w, 1)
+    rv = [w.claude, w.gpt, w.gemini]
+    rnd = w.open(c, rv).handle
+    for who in rv:
+        w.review(rnd, who, "support")
+    w.op("advance_review", {"round": rnd, "to": "anti_delphi"})
+    w.revise(rnd, w.gpt, "refute", responses=[], **_new_reason("gpt"))
+    with pytest.raises(OpError) as e:
+        w.revise(rnd, w.claude, "support", responses=[])
+    assert e.value.code == "response_required"

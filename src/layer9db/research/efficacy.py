@@ -69,7 +69,8 @@ class EfficacyRun(ResearchRun):
                 keys.append((case["id"], m))
                 needs.append(items)
         answers = self._parallel(jobs)
-        self._note_errors([f"{c} {m} {PURPOSE['B']}" for c, m in keys], answers)
+        self._note_errors([f"{c} {m} {PURPOSE['B']}" for c, m in keys], answers,
+                          [{"case": c, "model": m, "purpose": PURPOSE["B"]} for c, m in keys])
         for (_cid, m), items, (parsed, _) in zip(keys, needs, answers, strict=True):
             if parsed is None:
                 continue
@@ -94,23 +95,40 @@ class EfficacyRun(ResearchRun):
         return self.result
 
 
+def _parsed(run: EfficacyRun, case: str, model: str, stage: str, handle: str) -> str | None:
+    out = run.outputs.get((case, model, stage))
+    item = (out or {}).get("items", {}).get(handle)
+    return item["verdict"] if item else None
+
+
 def raw_record(run: EfficacyRun, budget, *, case_set: str, run_id: str,
                config: dict[str, Any]) -> dict[str, Any]:
-    """Everything the evaluation needs, without any reference. Per proposition and model the
-    three verdicts (None = no usable contribution), and what C was shown of the others."""
+    """Everything the evaluation needs, without any reference.
+
+    Per proposition and model:
+    * ``A``, ``B``, ``C`` — the scientific verdict as the model stated it in a parseable answer
+      (None = no usable answer). This is what the comparison of conditions uses, so that a
+      formal refusal by the engine (which only C and A pass through) does not bias it;
+    * ``A_journal``, ``C_journal`` — the verdict the engine accepted into the journal;
+    * ``others_A`` — the journaled initial verdicts of the others, i.e. what C was shown.
+    ``reliability`` counts every contribution expected, answered, journaled and missing, by
+    model, condition and cause (ADR-0008 §5)."""
     rows = []
     for c in run.result.claims:
         per = {}
         for m, pm in c["per_model"].items():
-            a = pm["initial"]["verdict"] if pm["initial"] else None
             revs = pm["revisions"]
-            per[m] = {"A": a,
+            per[m] = {"A": _parsed(run, c["case"], m, "initial", c["handle"]),
                       "B": (run.self_revisions.get((c["handle"], m)) or {}).get("verdict"),
-                      "C": revs[-1]["verdict"] if revs else None}
+                      "C": _parsed(run, c["case"], m, "revision1", c["handle"]),
+                      "A_journal": pm["initial"]["verdict"] if pm["initial"] else None,
+                      "C_journal": revs[-1]["verdict"] if revs else None}
         for m in per:
-            per[m]["others_A"] = sorted(v["A"] for mm, v in per.items() if mm != m and v["A"])
-        rows.append({"label": c["label"], "handle": c["handle"], "status": c["status"],
-                     "flags": c["flags"], "phase": c["phase"], "models": per})
+            per[m]["others_A"] = sorted(v["A_journal"] for mm, v in per.items()
+                                        if mm != m and v["A_journal"])
+        rows.append({"label": c["label"], "case": c["case"], "handle": c["handle"],
+                     "status": c["status"], "flags": c["flags"], "phase": c["phase"],
+                     "models": per})
     usage = {}
     for k, purpose in PURPOSE.items():
         calls = [x for x in budget.calls if purpose in x.purpose]
@@ -122,7 +140,59 @@ def raw_record(run: EfficacyRun, budget, *, case_set: str, run_id: str,
     return {"experiment": "efficacy", "case_set": case_set, "run_id": run_id,
             "mode": run.result.mode, "models": list(run.cfg.reviewers), "config": config,
             "stopped": run.result.stopped, "problems": run.result.problems,
-            "spent_usd": budget.spent_usd, "usage": usage, "rows": rows}
+            "failures": run.result.failures, "spent_usd": budget.spent_usd,
+            "budget": {"cap_usd": budget.cap_usd,
+                       "reservation_exceeded": getattr(budget, "exceeded", [])},
+            "usage": usage, "rows": rows,
+            "reliability": reliability(rows, run.result.failures, list(run.cfg.reviewers))}
+
+
+def reliability(rows: list[dict[str, Any]], failures: list[dict[str, Any]],
+                models: list[str]) -> dict[str, Any]:
+    """Procedure reliability, independent of any reference: for every model and condition the
+    contributions expected (one per proposition), answered (parseable), journaled (A, C) and
+    missing, each missing or refused one with its cause. A failed call is a case-level event; it
+    is attributed to every proposition of that case."""
+    cond_of = {PURPOSE["A"]: "A", PURPOSE["B"]: "B", PURPOSE["C"]: "C"}
+    by_case: dict[tuple, list[dict[str, Any]]] = {}
+    for f in failures:
+        k = cond_of.get(f.get("purpose"))
+        if k:
+            by_case.setdefault((f["case"], f["model"], k), []).append(f)
+    out: dict[str, dict[str, Any]] = {}
+    for m in models:
+        out[m] = {}
+        for k in CONDITIONS:
+            ctr: Counter = Counter()
+            for r in rows:
+                x = r["models"].get(m) or {}
+                ctr["expected"] += 1
+                answered = x.get(k) is not None
+                ctr["answered"] += answered
+                journaled = None
+                if k in ("A", "C"):
+                    journaled = x.get(f"{k}_journal") is not None
+                    ctr["journaled"] += journaled
+                if answered and journaled is not False:
+                    continue
+                fs = [f for f in by_case.get((r["case"], m, k), [])
+                      if f.get("label") in (None, r["label"])]
+                if answered:
+                    # the model answered, the engine refused it: the verdict is kept in A/C
+                    causes = [f["cause"] for f in fs if f["cause"] in ("engine_rejected",
+                                                                       "no_task")]
+                    ctr["refused_but_answered"] += 1
+                else:
+                    causes = [f["cause"] for f in fs if f.get("label") is None]
+                    if not causes and k != "A" and x.get("A_journal") is None:
+                        causes = ["not_requested_initial_missing"]
+                for c in causes or ["unexplained"]:
+                    ctr[f"cause:{c}"] += 1
+            out[m][k] = dict(ctr)
+    rounds = Counter(r["status"] for r in rows)
+    return {"by_model": out, "statuses": dict(rounds),
+            "rounds_not_closed": sum(r["phase"] != "closed" for r in rows),
+            "failure_count": len(failures)}
 
 
 # ── evaluation (after the run; the only place that reads references) ────────────────────────
@@ -289,12 +359,16 @@ def render(raw: dict[str, Any], ev: dict[str, Any] | None, *, simulated: bool) -
         out.append(f"| {k} | {u['calls']} | {u['failed']} | {u['prompt_tokens']:,} | "
                    f"{u['completion_tokens']:,} ({u['reasoning_tokens']:,}) | "
                    f"${u['cost_usd']:.4f} |")
+    out += reliability_md(raw)
     if ev is None:
         out += ["", "Keine Referenzen angegeben: keine Auswertung.", ""]
         return "\n".join(out)
     out += ["", "## Einzelurteile der Modelle je Bedingung", "",
-            "Grundgesamtheit: Aussage × Modell. Diese Urteile werden nicht zusammengefasst; die "
-            "Statusableitung der DB steht getrennt darunter.", "",
+            "Grundgesamtheit: Aussage × Modell. Gewertet wird das Urteil, das das Modell in einer "
+            "lesbaren Antwort angegeben hat, auch wenn die Engine den Beitrag formal abgelehnt "
+            "hat (so wirkt eine Ablehnung, die nur A und C treffen kann, nicht verzerrend). "
+            "Diese Urteile werden nicht zusammengefasst; die Statusableitung der DB steht "
+            "getrennt darunter.", "",
             "| Bedingung | n | ohne Beitrag | richtig | falsch | unentscheidbar erkannt | "
             "unberechtigt widerlegt | unberechtigt bestätigt | geändert | Korrekturen | "
             "Verschlechterungen | gemeinsamer Fehler aller Modelle (Aussagen) |",
@@ -383,3 +457,50 @@ def render(raw: dict[str, Any], ev: dict[str, Any] | None, *, simulated: bool) -
         out += [f"- {x}" for x in raw["problems"]]
     out.append("")
     return "\n".join(out)
+
+
+CAUSE_DE = {
+    "budget": "Budgetgrenze", "content_filter": "Inhaltsfilter des Anbieters",
+    "output_limit": "Ausgabegrenze erreicht", "http_error": "HTTP-Fehler",
+    "network": "Netzwerk/Zeitüberschreitung", "technical_other": "sonstiger technischer Fehler",
+    "unusable_answer": "unbrauchbare Antwort (auch nach Korrektur)",
+    "engine_rejected": "von der Engine abgelehnt", "no_task": "keine offene Aufgabe",
+    "not_requested_initial_missing": "nicht angefragt (Erstgutachten fehlt)",
+    "unexplained": "ungeklärt",
+}
+
+
+def reliability_md(raw: dict[str, Any]) -> list[str]:
+    rel = raw["reliability"]
+    out = ["", "## Verfahrenszuverlässigkeit (alle Beiträge, ohne Referenzen)", "",
+           "Je Modell und Bedingung: erwartete Beiträge (einer je Aussage), lesbar beantwortet, "
+           "ins Journal übernommen (nur A und C), von der Engine abgelehnt trotz lesbarer "
+           "Antwort. Diese Auswertung ist unabhängig vom gepaarten Vergleich und schließt alle "
+           "fehlenden und abgelehnten Beiträge ein.", "",
+           "| Modell | Bedingung | erwartet | beantwortet | journalisiert | abgelehnt trotz "
+           "Antwort | Ursachen |", "|---|---|---|---|---|---|---|"]
+    for m, d in rel["by_model"].items():
+        for k in CONDITIONS:
+            c = d[k]
+            causes = ", ".join(f"{CAUSE_DE.get(key[6:], key[6:])}: {n}"
+                               for key, n in sorted(c.items()) if key.startswith("cause:"))
+            jr = c.get("journaled", 0) if k != "B" else "–"
+            out.append(f"| `{m}` | {k} | {c['expected']} | {c.get('answered', 0)} | {jr} | "
+                       f"{c.get('refused_but_answered', 0)} | {causes or '–'} |")
+    st = ", ".join(f"{k}: {v}" for k, v in sorted(rel["statuses"].items()))
+    out += ["", f"Abgeleitete Status: {st}. Runden nicht regulär abgeschlossen: "
+            f"{rel['rounds_not_closed']}.", ""]
+    diff = [(r["label"], m, x["A"], x["A_journal"], x["C"], x["C_journal"])
+            for r in raw["rows"] for m, x in r["models"].items()
+            if (x["A"] != x["A_journal"]) or (x["C"] != x["C_journal"])]
+    if diff:
+        out += ["Gelesenes und journalisiertes Urteil weichen ab (Ablehnung oder fehlender "
+                "Beitrag):", "", "| Aussage | Modell | A gelesen | A Journal | C gelesen | "
+                "C Journal |", "|---|---|---|---|---|---|"]
+        out += [f"| {a} | `{b}` | {c or '–'} | {d or '–'} | {e or '–'} | {f or '–'} |"
+                for a, b, c, d, e, f in diff]
+        out.append("")
+    ex = raw.get("budget", {}).get("reservation_exceeded") or []
+    out += [f"Budget: Grenze ${raw.get('budget', {}).get('cap_usd', 0):.2f}; Aufrufe, deren "
+            f"tatsächliche Kosten die Reservierung überstiegen: {len(ex)}.", ""]
+    return out

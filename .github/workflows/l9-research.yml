@@ -56,6 +56,10 @@ on:
         description: "Nur für probe: Fall-Kennung"
         type: string
         default: "K4"
+      parallel:
+        description: "Parallele Aufrufe (leer = Konfiguration); weniger = kleinerer Reservierungspuffer"
+        type: string
+        default: ""
       budget_usd:
         description: "Budgetgrenze in USD (höchstens research/config.json max_budget_usd)"
         type: string
@@ -91,6 +95,7 @@ jobs:
           RUN_ID: ${{ github.run_id }}
           PROBE_CASE: ${{ inputs.probe_case }}
           EXPERIMENT: ${{ inputs.experiment }}
+          PARALLEL: ${{ inputs.parallel }}
           OPENROUTER_API_KEY: ${{ (inputs.mode == 'run' || inputs.mode == 'probe') && secrets.OPENROUTER_API_KEY || '' }}
         run: |
           set -euo pipefail
@@ -100,6 +105,7 @@ jobs:
             REPORT="reports/efficacy-$RUN_ID-$CASE_SET-$MODE.md"
             ARGS=(--budget "$BUDGET" --run-id "$RUN_ID" --report "$REPORT"
                   --experiment efficacy --config research/efficacy/config.json)
+            if [ -n "$PARALLEL" ]; then ARGS+=(--parallel "$PARALLEL"); fi
           elif [ "$CASE_SET" = efficacy-v1 ]; then
             echo "efficacy-v1 is only for experiment=efficacy" >&2; exit 2
           fi

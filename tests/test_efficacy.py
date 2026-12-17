@@ -142,18 +142,18 @@ def test_references_never_reach_a_model(tmp_path):
     db.close()
 
 
-def test_refute_switch_without_a_reason_is_not_lost(tmp_path):
-    # every model supports first; two switch to refute in C with no objection on record
+def test_simultaneous_refute_switches_are_all_journaled(tmp_path):
+    # every model supports first; two switch to refute in C with no objection on record. Both
+    # revisions are checked against the same information state (ADR-0008 §2): none is lost.
     cfg = RunConfig(**_conf()["run"])
     plan = {"E01-a": [("support", "support", "refute"), ("support", "support", "support"),
                       ("support", "support", "refute"), ("support", "support", "support")]}
-    db, _, raw, _ = _run(tmp_path, _cases(["E01"]), plan)
-    got = {m: v["C"] for m, v in raw["rows"][0]["models"].items()}
-    # the first switcher's reason travels with its revision; the second must then answer an
-    # objection it was never shown and is reported missing rather than invented
-    assert list(got.values()).count("support") == 2
-    assert list(got.values()).count("refute") + list(got.values()).count(None) == 2
-    assert got[cfg.reviewers[0]] == "refute"
+    db, run, raw, _ = _run(tmp_path, _cases(["E01"]), plan)
+    row = raw["rows"][0]["models"]
+    assert [row[m]["C_journal"] for m in cfg.reviewers] == ["refute", "support", "refute",
+                                                            "support"]
+    assert all(row[m]["C"] == row[m]["C_journal"] for m in cfg.reviewers)
+    assert not run.result.failures
     db.close()
 
 
@@ -253,3 +253,76 @@ def test_efficacy_estimate_is_bounded():
     est = runner.efficacy_estimate(_cases(), cfg, prices)
     assert est["calls"] == 3 * 35 * 4
     assert 0 < est["expected"] < est["pessimistic"] < est["ceiling"]
+
+
+# ── corrections after the cross-review ──────────────────────────────────────────────────────
+
+def test_duplicate_json_keys_and_duplicate_assessments_are_refused():
+    from layer9db.research import prompts
+    with pytest.raises(prompts.AnswerError, match="doppelter JSON-Schlüssel"):
+        prompts.extract_json('{"verdict": "support", "verdict": "refute"}')
+    with pytest.raises(prompts.AnswerError, match="doppelter JSON-Schlüssel"):
+        prompts.extract_json('Antwort: {"a": {"x": 1, "x": 2}}')
+    two = {"assessments": [{"proposition": "C-1", "verdict": "support", "result": "r"},
+                           {"proposition": "C-1", "verdict": "refute", "result": "r"}]}
+    with pytest.raises(prompts.AnswerError, match="doppelte Beurteilung"):
+        prompts.parse_initial(json.dumps(two), ["C-1"])
+
+
+def test_reliability_counts_every_missing_and_refused_contribution():
+    rows = [
+        {"label": "X1-a", "case": "X1", "status": "contested", "phase": "closed", "models": {
+            "m1": {"A": "support", "B": "support", "C": "refute", "A_journal": "support",
+                   "C_journal": None, "others_A": []},
+            "m2": {"A": None, "B": None, "C": None, "A_journal": None, "C_journal": None,
+                   "others_A": []}}},
+    ]
+    failures = [
+        {"case": "X1", "label": "X1-a", "model": "m1", "purpose": "Anti-Delphi 1",
+         "cause": "engine_rejected", "detail": "[response_required] …"},
+        {"case": "X1", "label": None, "model": "m2", "purpose": "Erstbeitrag",
+         "cause": "content_filter", "detail": "m2: empty answer (finish_reason content_filter)"},
+    ]
+    rel = efficacy.reliability(rows, failures, ["m1", "m2"])
+    m1, m2 = rel["by_model"]["m1"], rel["by_model"]["m2"]
+    assert m1["C"]["answered"] == 1 and m1["C"]["journaled"] == 0
+    assert m1["C"]["refused_but_answered"] == 1 and m1["C"]["cause:engine_rejected"] == 1
+    assert m2["A"]["cause:content_filter"] == 1
+    assert m2["B"]["cause:not_requested_initial_missing"] == 1
+    assert m2["C"]["cause:not_requested_initial_missing"] == 1
+    assert "unexplained" not in json.dumps(rel)
+    raw = {"rows": rows, "reliability": rel, "budget": {"cap_usd": 1.0,
+                                                        "reservation_exceeded": []}}
+    text = "\n".join(efficacy.reliability_md(raw))
+    assert "von der Engine abgelehnt: 1" in text and "Inhaltsfilter" in text
+    assert "| X1-a | `m1` | support | support | refute | – |" in text
+
+
+def test_scientific_verdict_kept_when_the_engine_refuses(tmp_path, monkeypatch):
+    # force a refusal of every C revision of one model: its stated verdict stays in the record
+    cfg = RunConfig(**_conf()["run"])
+    victim = cfg.reviewers[1]
+    orig = efficacy.EfficacyRun._via_task
+
+    def refuse(self, model, rnd, ttype, payload, what, meta=None):
+        if ttype == "ANTI_DELPHI" and model == victim:
+            payload = {**payload, "revises": "V-999"}      # the engine refuses this
+        return orig(self, model, rnd, ttype, payload, what, meta=meta)
+
+    monkeypatch.setattr(efficacy.EfficacyRun, "_via_task", refuse)
+    plan = {"E02-a": [("support", "support", "support")] * 4}
+    db, run, raw, _ = _run(tmp_path, _cases(["E02"]), plan)
+    x = raw["rows"][0]["models"][victim]
+    assert x["C"] == "support" and x["C_journal"] is None
+    rel = raw["reliability"]["by_model"][victim]["C"]
+    assert rel["refused_but_answered"] == 1 and rel["cause:engine_rejected"] == 1
+    db.close()
+
+
+def test_budget_records_calls_above_their_reservation():
+    from layer9db.research.models import Call
+    b = Budget(1.0, {"m/a": (1e-6, 1e-5)})
+    r = b.reserve("m/a", 200, 100)
+    assert r == pytest.approx(100 * 1e-6 + 150 * 1e-5)
+    b.settle(r, Call("m/a", "p", 1, 1, r + 0.01, 0.0, 1, True))
+    assert len(b.exceeded) == 1 and b.spent_usd == pytest.approx(r + 0.01)

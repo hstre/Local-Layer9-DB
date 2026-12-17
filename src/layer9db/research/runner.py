@@ -22,6 +22,8 @@ from typing import Any
 from ..engine import Layer9
 from . import efficacy, evaluate, prompts, report, simulate
 from .models import (
+    RESERVE_CHARS_PER_TOKEN,
+    RESERVE_OUTPUT_FACTOR,
     Budget,
     BudgetExceeded,
     ModelError,
@@ -114,10 +116,14 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--experiment", choices=["standard", "efficacy"], default="standard",
                     help="efficacy: conditions A/B/C (ADR-0008)")
     ap.add_argument("--raw", type=Path, help="efficacy: path of the raw record (JSON)")
+    ap.add_argument("--parallel", type=int, help="override the number of parallel calls "
+                    "(operational only: fewer parallel calls need less reservation headroom)")
     args = ap.parse_args(argv)
 
     conf = load_config(args.config)
     cfg = RunConfig(**conf["run"])
+    if args.parallel:
+        cfg.parallel = args.parallel
     cap = args.budget if args.budget is not None else conf["budget_usd"]
     if cap > conf["max_budget_usd"]:
         print(f"refused: budget ${cap} exceeds the configured maximum "
@@ -191,10 +197,10 @@ def run_efficacy(args, conf: dict[str, Any], cfg: RunConfig, case_set: str,
         return 2
     if args.mode == "run":
         est = efficacy_estimate(cases, cfg, prices)
-        if est["pessimistic"] > cap:
+        if est["required_cap"] > cap:
             # a cap that could be hit midway would leave the last cases without condition C
-            print(f"refused: pessimistic estimate ${est['pessimistic']:.2f} exceeds the cap "
-                  f"${cap:.2f}", file=sys.stderr)
+            print(f"refused: pessimistic estimate ${est['pessimistic']:.2f} plus reservation "
+                  f"headroom ${est['headroom']:.2f} exceeds the cap ${cap:.2f}", file=sys.stderr)
             return 2
     budget = Budget(cap, prices)
     if args.mode == "simulate":
@@ -245,6 +251,7 @@ def efficacy_estimate(cases: list[dict[str, Any]], cfg: RunConfig,
     rows = []
     tot = {"expected": 0.0, "pessimistic": 0.0, "ceiling": 0.0}
     k_others = len(cfg.reviewers) - 1
+    max_single = 0.0
     for m in cfg.reviewers:
         pin, pout = prices[m]
         r = {"model": m, "price_in_per_M": pin * 1e6, "price_out_per_M": pout * 1e6,
@@ -257,6 +264,9 @@ def efficacy_estimate(cases: list[dict[str, Any]], cfg: RunConfig,
             b_in = a_in + REVIEW_TOKENS
             c_in = a_in + REVIEW_TOKENS * (1 + k_others) + 400 * k_others
             ins = a_in + b_in + c_in
+            # the largest single reservation: the C prompt with a doubled output limit
+            max_single = max(max_single, c_in * 3.0 / RESERVE_CHARS_PER_TOKEN * pin
+                             + 2 * cfg.max_tokens_revision * RESERVE_OUTPUT_FACTOR * pout)
             r["expected"] += 1.1 * (ins * pin + 3 * EXPECTED_OUT * pout)
             r["pessimistic"] += 1.3 * (ins * pin + 3 * PESSIMISTIC_OUT * pout)
             # every call uses its whole limit, hits it once (doubled retry) and needs a repair
@@ -265,7 +275,12 @@ def efficacy_estimate(cases: list[dict[str, Any]], cfg: RunConfig,
         rows.append(r)
         for k in tot:
             tot[k] += r[k]
-    return {"rows": rows, **tot, "calls": 3 * len(cases) * len(cfg.reviewers)}
+    # calls run in parallel: their reservations are held at the same time, so the cap must leave
+    # room for them on top of the pessimistic spend, or the guard stops the run before the end
+    headroom = cfg.parallel * max_single
+    return {"rows": rows, **tot, "headroom": headroom,
+            "required_cap": tot["pessimistic"] + headroom,
+            "calls": 3 * len(cases) * len(cfg.reviewers)}
 
 
 def efficacy_estimate_md(est: dict[str, Any], cap: float) -> str:
@@ -284,6 +299,12 @@ def efficacy_estimate_md(est: dict[str, Any], cap: float) -> str:
             f"- Theoretische Obergrenze ohne Budgetgrenze: ${est['ceiling']:.2f} (jeder Aufruf "
             "schöpft sein Limit aus, wird mit doppeltem Limit wiederholt und braucht eine "
             "Korrektur) — praktisch ausgeschlossen, die Budgetgrenze greift vorher.",
+            f"- Reservierungspuffer für gleichzeitige Aufrufe: "
+            f"${est['headroom']:.2f} (parallele Aufrufe × größte Einzelreservierung: C-Prompt, "
+            f"{RESERVE_CHARS_PER_TOKEN:g} Zeichen je Token, doppelte Ausgabegrenze × "
+            f"{RESERVE_OUTPUT_FACTOR:g})",
+            f"- **Nötige Budgetgrenze: ${est['required_cap']:.2f}** (pessimistisch + Puffer); "
+            "darunter verweigert der Runner den Lauf.",
             f"- Aufrufe ohne Korrekturen: {est['calls']} (A, B und C je Aussage und Modell)", "",
             "Preise: aktuelle Listenpreise von OpenRouter. Abgerechnet wird der gemeldete "
             "tatsächliche Betrag.", ""]

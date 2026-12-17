@@ -22,6 +22,11 @@ from typing import Any
 OPENROUTER = "https://openrouter.ai/api/v1"
 KEY_ENV = "OPENROUTER_API_KEY"
 CHARS_PER_TOKEN = 3.0           # conservative (German, JSON): more tokens than usual estimates
+# Reservation before a call (ADR-0008 §7), deliberately more conservative than the estimate:
+# small-vocabulary tokenizers may need fewer than 3 characters per token; some providers bill
+# hidden reasoning beyond max_tokens; OpenRouter may route to a provider above the listed price.
+RESERVE_CHARS_PER_TOKEN = 2.0
+RESERVE_OUTPUT_FACTOR = 1.5
 MAX_RETRIES = 2                 # technical errors only (HTTP 429/5xx, timeouts, empty answers)
 
 FAMILY_BY_PREFIX = {"openai": "openai", "anthropic": "anthropic", "google": "google",
@@ -68,6 +73,8 @@ class Budget:
     prices: dict[str, tuple[float, float]]          # model → (USD per prompt token, per output)
     spent_usd: float = 0.0
     calls: list[Call] = field(default_factory=list)
+    # calls whose reported cost exceeded their reservation (evidence that the reserve is too low)
+    exceeded: list[dict[str, Any]] = field(default_factory=list)
     _lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
     _reserved: float = 0.0
 
@@ -75,7 +82,8 @@ class Budget:
         if model not in self.prices:
             raise BudgetExceeded(f"no listed price for {model}: refusing to call it")
         pin, pout = self.prices[model]
-        return prompt_chars / CHARS_PER_TOKEN * pin + max_tokens * pout
+        return (prompt_chars / RESERVE_CHARS_PER_TOKEN * pin
+                + max_tokens * RESERVE_OUTPUT_FACTOR * pout)
 
     def reserve(self, model: str, prompt_chars: int, max_tokens: int) -> float:
         wc = self.worst_case(model, prompt_chars, max_tokens)
@@ -91,6 +99,9 @@ class Budget:
         with self._lock:
             self._reserved -= reserved
             self.spent_usd += call.cost_usd
+            if call.cost_usd > reserved:
+                self.exceeded.append({"model": call.model, "purpose": call.purpose,
+                                      "reserved_usd": reserved, "cost_usd": call.cost_usd})
             self.calls.append(call)
 
 

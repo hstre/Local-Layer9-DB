@@ -1634,6 +1634,28 @@ class Layer9:
     def _status_logic(self, r: sqlite3.Row) -> int:
         return int(rules.load_params(self.conn, r["ruleset"]).get("status_logic", 1))
 
+    def _same_pass_objections(self, r: sqlite3.Row, me: str, n_mine: int) -> set[str]:
+        """Status logic 2 (ADR-0008 §2): a revision in anti-Delphi pass k answers the objections
+        that existed before that pass. Objections raised with another reviewer's k-th or later
+        revision belong to the same (or a later) pass and bind the next one, so every revision of
+        a pass is checked against the same information state, whatever the order of submission.
+        ``n_mine``: the reviewer's reviews so far (initial + revisions), so this is pass n_mine."""
+        if self._status_logic(r) < 2:
+            return set()
+        k = n_mine
+        out = set()
+        for o in self.conn.execute(
+                "SELECT o.handle, o.raised_by, v.seq AS vseq FROM objections o "
+                "JOIN reviews v ON v.handle=o.review WHERE o.round=? AND o.raised_by!=? "
+                "AND v.stage='revision'", (r["handle"], me)):
+            j = self.conn.execute(
+                "SELECT COUNT(*) FROM reviews WHERE round=? AND reviewer=? AND "
+                "stage='revision' AND seq<=?", (r["handle"], o["raised_by"], o["vseq"])
+            ).fetchone()[0]
+            if j >= k:
+                out.add(o["handle"])
+        return out
+
     def _failures_account_for(self, r: sqlite3.Row, outstanding: list[str], n_submitted: int,
                               cfg: dict[str, Any]) -> bool:
         if self._status_logic(r) < 2 or n_submitted < cfg["min_reviews"]:
@@ -1848,11 +1870,13 @@ class Layer9:
             raise OpError("bad_field", "responses must be a list")
         answered = {x.get("objection") for x in responses if isinstance(x, dict)}
         if stage == "revision":
+            same_pass = self._same_pass_objections(rnd, me, len(mine))
             owed = [
                 o["handle"] for o in self.conn.execute(
                     "SELECT handle, raised_by FROM objections WHERE round=? AND raised_by!=? "
                     "ORDER BY seq", (rnd["handle"], me))
                 if rules.objection_state(self.conn, o["handle"]) == "open"
+                and o["handle"] not in same_pass
                 and self.conn.execute(
                     "SELECT 1 FROM objection_responses WHERE objection=? AND responder=?",
                     (o["handle"], me)).fetchone() is None

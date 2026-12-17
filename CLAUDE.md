@@ -82,11 +82,16 @@ MIVP 2.1.
   (`status_logic`), not in `DEFAULT_PARAMS`, so `rs-2` and journaled packet hashes stay
   byte-identical. A technical failure (`report_review_failure`) is no review and no position.
   `force_logic` is for read-only re-evaluation only, never inside the engine.
+  Under logic 2 every revision of an anti-Delphi pass is checked against the same information
+  state: objections raised with another reviewer's revision of the same pass bind only the next
+  pass (`_same_pass_objections`, ADR-0008 §2).
 - **Efficacy test (ADR-0008).** Conditions A (initial), B (independent self-revision, own initial
   only, not journaled), C (one anti-Delphi pass) from the same journaled initial review;
   `research/efficacy.py`. Cases, references, prompts, config and evaluation are frozen by the ADR
   commit: no change tuned on the new cases; any change is a new version and needs new approval.
-  The paid run needs the user's approval and an independent cross-review first.
+  The paid run needs the user's approval and an independent cross-review first. Individual
+  verdicts are the ones the model stated (kept even if the engine refuses the contribution);
+  every missing or refused contribution goes into the structured `failures` log with its cause.
 - **Honest MIVP.** Hosted chat models get at most `declared` identity; never label it attested.
 
 ## Commands

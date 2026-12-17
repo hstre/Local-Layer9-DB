@@ -67,6 +67,10 @@ class RunResult:
     claims: list[dict[str, Any]] = field(default_factory=list)       # per proposition
     contributions: list[dict[str, Any]] = field(default_factory=list)
     problems: list[str] = field(default_factory=list)
+    # structured: one entry per missing or refused contribution (ADR-0008 §5): case, label,
+    # model, purpose, cause (budget | content_filter | output_limit | http_error | network |
+    # technical_other | unusable_answer | engine_rejected | no_task), detail
+    failures: list[dict[str, Any]] = field(default_factory=list)
     stopped: str | None = None
 
 
@@ -137,12 +141,32 @@ class ResearchRun:
     def as_model(self, model: str, op: str, payload: dict[str, Any]):
         return self.db.submit(op, payload, actor=self.harness, via=[self.result.models[model]])
 
-    def _try(self, what: str, fn, *args):
+    def _try(self, what: str, fn, *args, meta: dict[str, Any] | None = None):
         try:
             return fn(*args)
         except OpError as exc:
             self.result.problems.append(f"{what}: abgelehnt [{exc.code}] {exc.message}")
+            if meta:
+                self._fail(meta, "engine_rejected", f"[{exc.code}] {exc.message}")
             return None
+
+    def _fail(self, meta: dict[str, Any], cause: str, detail: str) -> None:
+        self.result.failures.append({"case": meta.get("case"), "label": meta.get("label"),
+                                     "model": meta.get("model"), "purpose": meta.get("purpose"),
+                                     "cause": cause, "detail": detail})
+
+    @staticmethod
+    def _cause(err: str) -> str:
+        if err.startswith("BUDGET"):
+            return "budget"
+        if err.startswith("unbrauchbare Antwort"):
+            return "unusable_answer"
+        for key, cause in (("content_filter", "content_filter"), ("output limit", "output_limit"),
+                           ("HTTP", "http_error"), ("Timeout", "network"), ("URLError", "network"),
+                           ("OSError", "network")):
+            if key in err:
+                return cause
+        return "technical_other"
 
     # ── model calls ──────────────────────────────────────────────────────────────────────────
 
@@ -168,10 +192,13 @@ class ResearchRun:
         with ThreadPoolExecutor(max_workers=self.cfg.parallel) as ex:
             return list(ex.map(lambda j: self._ask(*j), jobs))
 
-    def _note_errors(self, keys: list, answers: list[tuple]) -> None:
-        for k, (_, err) in zip(keys, answers, strict=True):
+    def _note_errors(self, keys: list, answers: list[tuple],
+                     meta: list[dict[str, Any]] | None = None) -> None:
+        for i, (k, (_, err)) in enumerate(zip(keys, answers, strict=True)):
             if err:
                 self.result.problems.append(f"{k}: {err}")
+                if meta:
+                    self._fail(meta[i], self._cause(err), err)
                 if err.startswith("BUDGET") and not self.result.stopped:
                     self.result.stopped = "Budgetgrenze erreicht: keine weiteren Aufrufe"
 
@@ -266,20 +293,23 @@ class ResearchRun:
                 return t["task_key"]
         return None
 
-    def _via_task(self, model: str, rnd: str, ttype: str, payload: dict[str, Any], what: str):
+    def _via_task(self, model: str, rnd: str, ttype: str, payload: dict[str, Any], what: str,
+                  meta: dict[str, Any] | None = None):
         mh = self.result.models[model]
         key = self._task_key(rnd, mh, ttype)
         if key is None:
             self.result.problems.append(f"{what}: keine offene {ttype}-Aufgabe gefunden")
+            if meta:
+                self._fail(meta, "no_task", f"keine offene {ttype}-Aufgabe")
             return None
-        w = self._try(what, self.as_model, model, "task_claim", {"task": key})
+        w = self._try(what, self.as_model, model, "task_claim", {"task": key}, meta=meta)
         if w is None:
             return None
         w = w.handles[0]
         pack = tasks.task_pack(self.conn, w, reader=mh)
         return self._try(what, self.as_model, model, "task_submit", {
             "task": w, "input_hash": pack["input_hash"], "request_id": f"{w}-{mh}",
-            "result": {"op": "submit_review", "payload": payload}})
+            "result": {"op": "submit_review", "payload": payload}}, meta=meta)
 
     def _packet_hash(self, rnd: str) -> str:
         return self.conn.execute("SELECT packet_hash FROM rounds WHERE handle=?",
@@ -301,7 +331,8 @@ class ResearchRun:
                              lambda t, h=handles: prompts.parse_initial(t, h)))
                 keys.append((case["id"], m))
         answers = self._parallel(jobs)
-        self._note_errors([f"{c} {m} Erstbeitrag" for c, m in keys], answers)
+        self._note_errors([f"{c} {m} Erstbeitrag" for c, m in keys], answers,
+                          [{"case": c, "model": m, "purpose": "Erstbeitrag"} for c, m in keys])
         for (cid, m), (parsed, err) in zip(keys, answers, strict=True):
             if parsed is None:
                 # no answer is no position: recorded as a technical failure (ADR-0007), so the
@@ -319,7 +350,9 @@ class ResearchRun:
                     continue
                 a = parsed["items"][it["handle"]]
                 self._via_task(m, it["round"], "BLIND_REVIEW", self._initial_payload(it, a),
-                               f"{it['label']} {m} Erstgutachten")
+                               f"{it['label']} {m} Erstgutachten",
+                               meta={"case": cid, "label": it["label"], "model": m,
+                                     "purpose": "Erstbeitrag"})
 
     def _initial_payload(self, it: dict[str, Any], a: dict[str, Any]) -> dict[str, Any]:
         # in the blind phase there is no other review to aim at
@@ -464,7 +497,9 @@ class ResearchRun:
                 keys.append((case["id"], m))
                 needs.append(items)
         answers = self._parallel(jobs)
-        self._note_errors([f"{c} {m} Anti-Delphi {n}" for c, m in keys], answers)
+        self._note_errors([f"{c} {m} Anti-Delphi {n}" for c, m in keys], answers,
+                          [{"case": c, "model": m, "purpose": f"Anti-Delphi {n}"}
+                           for c, m in keys])
         new_objections, submissions = [], []
         for (cid, m), items, (parsed, _) in zip(keys, needs, answers, strict=True):
             if parsed is None:
@@ -487,15 +522,18 @@ class ResearchRun:
                             (o["against"], rnd)).fetchone():
                         o.pop("against")
                     payload["objections"] = [o]
-                submissions.append((m, rnd, payload, what))
+                submissions.append((m, rnd, payload, what,
+                                    {"case": cid, "label": item["label"], "model": m,
+                                     "purpose": f"Anti-Delphi {n}"}))
                 new_objections += [(m, item["handle"], rnd, o) for o in r["new_objections"]]
-        # revisions that carry a new objection go last: an objection on record binds every
-        # revision submitted after it, and the others were never shown this one
-        for m, rnd, payload, what in sorted(submissions, key=lambda x: "objections" in x[2]):
+        # every revision of this pass is checked against the same information state: the
+        # engine does not let an objection raised with a revision of this pass bind the others
+        # (ADR-0008 §2), so the order of submission does not matter
+        for m, rnd, payload, what, meta in submissions:
             if n == 1:
-                self._via_task(m, rnd, "ANTI_DELPHI", payload, what)
+                self._via_task(m, rnd, "ANTI_DELPHI", payload, what, meta=meta)
             else:
-                self._try(what, self.as_model, m, "submit_review", payload)
+                self._try(what, self.as_model, m, "submit_review", payload, meta=meta)
         # raised after the pass, so that they bind the next pass rather than this one
         for m, claim, rnd, o in new_objections:
             o = dict(o)

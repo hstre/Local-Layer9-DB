@@ -1,11 +1,28 @@
 # ADR-0008 — Kontrollierter Wirksamkeitstest des Anti-Delphi-Austauschs
 
-Status: **Versuchsplan, eingefroren (Fassung 2); nicht durchgeführt.** Datum: 2026-12-16.
-Fassung 2 (vor jedem bezahlten Aufruf): `google/gemini-4-neon` auf Wunsch des Nutzers aus
-Kostengründen durch `meta-llama/llama-3.1-70b-instruct` ersetzt; Budgetgrenze $16 → $6.
+Status: **Versuchsplan, eingefroren (Fassung 3); Hauptversuch gesperrt bis zur Auswertung des
+Piloten.** Datum: 2026-12-17.
 Auftrag: „Korrektur der Bewertungslogik und kontrollierter Wirksamkeitstest“, Abschnitte 4–8.
-Es gelten ADR-0001 bis ADR-0007. Der kostenpflichtige Versuch beginnt erst nach Freigabe durch
-den Nutzer **und** nach dem unabhängigen Gegenreview durch ChatGPT.
+Es gelten ADR-0001 bis ADR-0007.
+
+Fassungen (alle vor jedem bezahlten Aufruf auf den 35 Fällen):
+
+- **1** (`5ab9440`): Erstfassung.
+- **2** (`f50a08d`): `google/gemini-4-neon` auf Wunsch des Nutzers aus Kostengründen durch
+  `meta-llama/llama-3.1-70b-instruct` ersetzt; Budgetgrenze $16 → $6.
+- **3**: Korrekturen nach dem Gegenreview durch ChatGPT (Nutzerauftrag vom 2026-12-17):
+  1. keine Reihenfolgeabhängigkeit mehr innerhalb eines Durchgangs (§2);
+  2. doppelte JSON-Schlüssel und doppelte Beurteilungen werden abgelehnt (§5);
+  3. eigene Auswertung der Verfahrenszuverlässigkeit (§5);
+  4. das gelesene Urteil wird auch bei formaler Ablehnung dokumentiert (§5);
+  5. konservativere Budgetreserve und dokumentierte Restunsicherheit (§7);
+  6. Pilotkosten berichtigt (§7).
+
+  Keine dieser Änderungen stützt sich auf die 35 Versuchsfälle; geprüft wurde nur mit
+  synthetischen Tests und der Simulation.
+
+Freigaben: Pilot auf K1–K5 mit höchstens $1 freigegeben. Der Hauptversuch bleibt gesperrt, bis
+der Pilot ausgewertet ist.
 
 ## 1. Forschungsfrage
 
@@ -53,25 +70,39 @@ Erläuterungen zu Urteilen und Einwandarten sind gleich.
 - **Wortlaut.** C sagt „eine Einigung ist nicht verlangt“, B sagt „ein unverändertes Urteil ist
   ebenso zulässig“. Beide sollen Druck zur Änderung vermeiden; die Formulierungen sind
   verschieden.
-- **Ablehnung durch die Engine.** C wird über die Engine eingereicht. Sie lehnt Revisionen ab,
-  die ihre Regeln verletzen, etwa fehlende Antworten. Ein abgelehnter C-Beitrag fehlt, während
-  B nur geparst wird. Fehlende Beiträge werden gezählt und aus Paarvergleichen ausgeschlossen,
-  nie ersetzt.
+- **Ablehnung durch die Engine.** A und C werden über die Engine eingereicht, B nur gelesen.
+  Lehnt die Engine einen A- oder C-Beitrag formal ab, bleibt das lesbar angegebene
+  wissenschaftliche Urteil trotzdem erhalten. Es wird im Vergleich der Bedingungen gewertet,
+  getrennt vom journalisierten Urteil dokumentiert und als Ablehnung mit Ursache gezählt (§5).
+  So verzerrt eine Ablehnung, die B nicht treffen kann, den Vergleich nicht. Fehlt eine
+  lesbare Antwort, wird nichts ersetzt.
 - **Reihenfolge.** B läuft vor C. Da jeder Aufruf zustandslos ist, gibt es keinen
   Informationsfluss. Eine Abhängigkeit von Tageszeit oder Anbieterlast ist nicht
   ausgeschlossen.
 
-### Harness-Änderungen in diesem Schritt (gelten auch für Standardläufe)
+### Ein Informationsstand je Durchgang (Fassung 3)
 
-- Wechselt ein Modell in der Revision zu `refute`, ohne dass ein eigener Einwand oder ein
-  Zugeständnis vorliegt, reicht der Harness die eigene Begründung des Modells als dessen
-  Einwand mit der Revision ein. Sonst lehnt die Engine die Revision ab (Alexandria V.6).
-  Beim Erstgutachten war das schon so. Es kommt kein Inhalt hinzu.
-- **Reihenfolge der Einreichung.** Revisionen mit neuem Einwand werden zuletzt eingereicht.
-  Ein Einwand bindet jede später eingereichte Revision, und die anderen Modelle haben ihn nie
-  gesehen.
-- **Bekannter Rest.** Wechseln zwei Modelle bei derselben Aussage ohne vorhandenen Grund zu
-  `refute`, scheitert das zweite und fehlt. Das ist per Test belegt und wird berichtet.
+Alle Revisionen eines Anti-Delphi-Durchgangs werden gegen denselben Informationsstand geprüft.
+Die Reihenfolge ihrer Einreichung spielt keine Rolle.
+
+- **Regel in der Engine** (`Layer9._same_pass_objections`, nur bei Statuslogik 2): Eine
+  Revision im Durchgang k muss alle offenen fremden Einwände beantworten, die vor diesem
+  Durchgang bestanden. Einwände, die andere Gutachter mit ihrer eigenen k-ten oder späteren
+  Revision vorbringen, gehören zum selben Durchgang. Sie binden erst den nächsten.
+- **Vorher** galt die Antwortpflicht für jeden zum Zeitpunkt der Einreichung offenen Einwand.
+  Wer später einreichte, musste dadurch Einwände beantworten, die er nie gesehen hatte.
+- **Wiederabspielen.** Die neue Regel ist nur lockerer. Alte Journale (Statuslogik 1) spielen
+  unverändert ab; für sie gilt die alte Prüfung weiter (Test
+  `test_status_logic_1_keeps_the_old_order_dependent_check`).
+- **Belegt** durch `test_revisions_of_one_pass_are_checked_against_the_same_state`: drei
+  Einreichungsreihenfolgen, alle Revisionen angenommen, im nächsten Durchgang sind die neuen
+  Einwände zu beantworten. In `test_simultaneous_refute_switches_are_all_journaled` werden
+  zwei gleichzeitige Wechsel zu `refute` beide journalisiert. Die Sortierung der Fassungen 1
+  und 2 ist entfallen, ebenso deren „bekannter Rest“.
+- **Begründung bei Wechsel zu `refute`.** Wechselt ein Modell zu `refute`, ohne dass ein
+  eigener Einwand oder ein Zugeständnis vorliegt, reicht der Harness die eigene Begründung
+  des Modells als dessen Einwand mit der Revision ein (Alexandria V.6). Beim Erstgutachten war
+  das schon so. Es kommt kein Inhalt hinzu.
 
 ## 3. Modelle und Herkunft (offengelegt)
 
@@ -81,12 +112,12 @@ Verfahren gebaut haben:
 | Modell (OpenRouter) | Familie | Anmerkung |
 |---|---|---|
 | `deepseek/deepseek-v4.1-flash` | deepseek | war Gutachter in den Läufen zu K1–K5 (nicht zu den neuen Fällen) |
-| `qwen/qwen4-max` | qwen | „qwen 4.0“ ist mehrdeutig; gewählt ist das größte gelistete Qwen-4-Modell. Alternative: `qwen/qwen4-35b-a3b` (deutlich billiger, kleiner). **Bitte bestätigen.** |
+| `qwen/qwen4-max` | qwen | „qwen 4.0“ als größtes gelistetes Qwen-4-Modell gelesen; vom Nutzer bestätigt |
 | `meta-llama/llama-3.1-70b-instruct` | meta | älteres Modell (2024), ohne JSON-Modus und ohne Reasoning-Parameter bei OpenRouter: beides wird ignoriert, der Parser liest das JSON aus dem Text; ersetzt `google/gemini-4-neon` (Fassung 1) aus Kostengründen |
 | `ibm-granite/granite-4.2-8b` | ibm | kleines Modell (8 Mrd. Parameter); mit mehr unbrauchbaren Antworten ist zu rechnen |
 
-Die Größenunterschiede sind erheblich. Ergebnisse je Modell werden getrennt berichtet; ein
-Mittel über Modelle ist kein Urteil über „LLMs“.
+Die Leistungsunterschiede sind gewollt (Nutzerentscheidung). Ergebnisse je Modell werden
+getrennt berichtet; ein Mittel über Modelle ist kein Urteil über „LLMs“.
 
 **Herkunft und Vorbefassung:**
 
@@ -143,8 +174,19 @@ darauf haben. Ein Restrisiko bleibt, dass künftige Trainingsdaten sie enthalten
 
 ## 5. Auswertung (vorab festgelegt)
 
-**Ebenen.** Die Einzelurteile der Modelle und die Statusableitung der DB werden getrennt
-ausgewertet.
+**Ebenen.** Drei Auswertungen stehen getrennt nebeneinander: die Einzelurteile der Modelle,
+die Statusableitung der DB und die Verfahrenszuverlässigkeit.
+
+**Welches Urteil zählt.** Gewertet wird das wissenschaftliche Urteil, das ein Modell in einer
+lesbaren Antwort angibt (`A`, `B`, `C` in den Rohdaten), auch wenn die Engine den Beitrag
+formal ablehnt. Das journalisierte Urteil (`A_journal`, `C_journal`) steht getrennt daneben;
+jede Abweichung wird einzeln aufgelistet. C sah von den anderen nur deren journalisierte
+Erstgutachten; die Konformitätsauswertung bezieht sich darauf.
+
+**Lesbar heißt eindeutig.** Eine Antwort mit doppeltem JSON-Schlüssel (etwa zwei `verdict`)
+oder mit zwei Beurteilungen derselben Aussage wird abgelehnt, nie durch „der letzte Wert
+gilt“ aufgelöst. Es folgt die übliche eine Korrekturanfrage; bleibt sie mehrdeutig, fehlt der
+Beitrag.
 
 **Einzelurteile (Einheit: Aussage × Modell), je Bedingung A, B, C:**
 
@@ -187,7 +229,34 @@ nur Modelle mit Beitrag in beiden Bedingungen.
   „unvollständig“ zählen als kein Urteil.
 - A, B und C werden zum Vergleich naiv zusammengefasst: einstimmig, sonst kein Urteil.
 
-**Fehlende Beiträge** werden gezählt, nie ersetzt und nie nachträglich neu angefragt.
+**Verfahrenszuverlässigkeit (unabhängig von den Referenzen und vom gepaarten Vergleich):**
+
+- je Modell und Bedingung:
+  - erwartete Beiträge (einer je Aussage);
+  - lesbar beantwortet;
+  - journalisiert (A, C);
+  - von der Engine abgelehnt trotz lesbarer Antwort.
+- jeder fehlende oder abgelehnte Beitrag mit Ursache:
+  - Budgetgrenze;
+  - Inhaltsfilter;
+  - Ausgabegrenze;
+  - HTTP-Fehler;
+  - Netzwerk;
+  - sonstiger technischer Fehler;
+  - unbrauchbare Antwort (auch nach Korrektur);
+  - Ablehnung durch die Engine (mit Fehlercode);
+  - keine offene Aufgabe;
+  - nicht angefragt, weil das Erstgutachten fehlt.
+
+  Ein gescheiterter Aufruf betrifft alle Aussagen seines Falls.
+- abgeleitete Status, nicht regulär abgeschlossene Runden;
+- Aufrufe, deren tatsächliche Kosten ihre Reservierung überstiegen.
+
+Grundlage ist das strukturierte Ausfallprotokoll des Laufs (`failures` in den Rohdaten).
+
+**Fehlende Beiträge** werden gezählt, nie ersetzt und nie nachträglich neu angefragt. Der
+gepaarte Vergleich nutzt nur vollständige Paare. Wie viele das sind, zeigt die
+Zuverlässigkeitsauswertung.
 
 ## 6. Regeln für die Durchführung
 
@@ -199,7 +268,8 @@ nur Modelle mit Beitrag in beiden Bedingungen.
 - **Abbruch.** Ein Abbruch (Budget, Zeit, Anbieter) wird mit den bis dahin vorliegenden Daten
   berichtet.
 - **Budget.** Das Budget wird nicht automatisch erweitert. Der Lauf wird verweigert, wenn die
-  pessimistische Schätzung zu aktuellen Listenpreisen über der Grenze liegt.
+  pessimistische Schätzung zu aktuellen Listenpreisen plus Reservierungspuffer (§7) über der
+  Grenze liegt.
 - **Bezahlte Aufrufe.** Sie laufen nur per Hand im Workflow `l9-research` (`mode: run`,
   `experiment: efficacy`, `case_set: efficacy-v1`) hinter `vars.L9_PAID_APIS == 'enabled'`.
 
@@ -222,20 +292,58 @@ Geschätzt zu den aktuellen OpenRouter-Listenpreisen; Ausgabe des Runners im Mod
     und eine Korrektur je zehn Aufrufe;
   - pessimistisch 4500 Tokens und 30 % Zuschlag.
 - **Verbindliche Obergrenze: $6,00.**
-  - Die Budgetsperre bricht vor jedem Aufruf ab, dessen schlimmster Fall die Grenze
-    überschreiten könnte.
-  - Der Lauf startet nicht, wenn die pessimistische Schätzung über $6 liegt.
-  - Ausgegeben sind bisher etwa $0,29 von etwa $26 Guthaben. Die Grenze lässt also Reserve.
+  - Die Budgetsperre bricht vor jedem Aufruf ab, dessen schlimmster Fall, zusammen mit den
+    Reservierungen laufender Aufrufe, die Grenze überschreiten könnte.
+  - Ausgegeben sind bisher etwa $0,29 von etwa $26 Guthaben.
 
-**Optionaler Pilot auf den Dev-Fällen K1–K5** (empfohlen, eigene Freigabe):
+**Reserve (Fassung 3, konservativer):**
 
-- **Kosten.** Dieselben vier Modelle, dieselben Bedingungen. Erwartet etwa $1,08,
-  pessimistisch $2,05; Grenze $2,50.
-- **Zweck.** Formattreue (vor allem Granite 8B und Llama 3.1 ohne JSON-Modus), Inhaltsfilter und tatsächlicher
-  Tokenverbrauch, bevor bis zu $6 ausgegeben werden.
+- **Je Aufruf** wird vorab reserviert:
+  - Eingabe mit 2 statt 3 Zeichen je Token;
+  - Ausgabe mit dem 1,5-Fachen der Ausgabegrenze.
+- **Wiederholungen.** Jede Wiederholung reserviert erneut; nach Erreichen der Ausgabegrenze
+  geschieht das mit doppeltem Limit.
+- **Zeitüberschreitung.** Sie wird mit der vollen Reservierung gebucht, weil der Anbieter
+  abgerechnet haben kann, ohne zu antworten.
+- **Puffer für parallele Aufrufe.** Ihre Reservierungen bestehen gleichzeitig. Der Runner
+  verlangt deshalb: Grenze ≥ pessimistische Schätzung + parallele Aufrufe × größte
+  Einzelreservierung (C-Prompt, doppelte Ausgabegrenze).
+  - Hauptversuch (8 parallel): $4,50 + $0,74 = **$5,24 ≤ $6**.
+  - Pilot (2 parallel): $0,65 + $0,18 = **$0,83 ≤ $1**.
+- **Kontrolle.** Übersteigt ein Aufruf seine Reservierung, wird das protokolliert und
+  berichtet.
+
+**Verbleibende Unsicherheit** (nicht wegzurechnen, nur zu begrenzen):
+
+- **Listenpreise** können sich zwischen Schätzung und Lauf ändern. Die Preise werden beim
+  Start neu abgerufen; die Vorabprüfung nutzt die dann gültigen.
+- **Anbieterwahl.** OpenRouter kann zu einem Anbieter mit abweichendem Preis leiten.
+  Abgerechnet wird der gemeldete Betrag (`usage.cost`); fehlt er, wird nach Listenpreis
+  gebucht. Das könnte zu niedrig sein.
+- **Verdecktes Reasoning** wird als Ausgabe berechnet. Ob ein Anbieter es auf `max_tokens`
+  anrechnet, ist nicht garantiert. Darum gilt der Faktor 1,5.
+- **Tokenisierung.** Bei deutschem Text und JSON können Tokenizer kleiner Modelle unter
+  2 Zeichen je Token fallen; dann ist die Eingabereserve zu knapp.
+- **Ungesehene Abrechnung.** Bei Netzwerkfehlern nach Abrechnung wird die Reservierung
+  gebucht, nicht der unbekannte tatsächliche Betrag.
+- **Ehrliche Grenze der Sperre.** Die Budgetsperre schützt vor dem Überschreiten der Grenze
+  durch neue Aufrufe. Ein einzelner laufender Aufruf, der seine Reservierung übersteigt,
+  kann die Grenze trotzdem um den Überschuss überschreiten. Der Pilot misst, wie groß die
+  Abstände tatsächlich sind.
+
+**Pilot auf den Dev-Fällen K1–K5** (freigegeben, höchstens $1):
+
+- **Ablauf und Kosten.** Dieselben vier Modelle, dieselben Bedingungen und Prompts, 2
+  parallele Aufrufe. Erwartet etwa $0,36, pessimistisch $0,65, nötige Grenze mit Puffer
+  $0,83; Grenze $1,00.
+- **Zweck.**
+  - Formattreue, vor allem Granite 8B und Llama 3.1 ohne JSON-Modus;
+  - Inhaltsfilter;
+  - tatsächlicher Tokenverbrauch und Abstand der Kosten zur Reservierung;
+  - Ausfallursachen.
 - **Bezug zur Auswertung.** Der Pilot ist nicht Teil der Auswertung. Ändert er etwas, etwa
   wegen eines technischen Fehlers, wird das dokumentiert, neu eingefroren und erneut
-  vorgelegt.
+  vorgelegt. Der Hauptversuch bleibt bis zur Auswertung des Piloten gesperrt.
 
 ## 8. Eingefroren
 
@@ -245,7 +353,8 @@ Mit dem Commit dieses ADR sind eingefroren:
 - Referenzen: `research/references/efficacy-v1.references.json` und
   `tools/check_efficacy_references.py`;
 - Prompts: `src/layer9db/research/prompts.py`;
-- Ablauf: `orchestrator.py` und `efficacy.py`;
+- Ablauf: `orchestrator.py`, `efficacy.py`, `runner.py`, `models.py` (Budget) und die
+  Durchgangsregel in `engine.py`;
 - Modellwahl und Grenzen: `research/efficacy/config.json`;
 - Statusregeln: `rules.py`, Statuslogik 2;
 - Auswertungskriterien: dieses ADR §5 und `efficacy.evaluate`.
