@@ -10,11 +10,12 @@ Zuletzt aktualisiert: 2026-12-17.
 
 - **Repository und Branch:** `hstre/Local-Layer9-DB`, Branch `claude/sleepy-galileo-91n3x2`.
   Er ist einziger Branch und Default; es gibt kein `main`.
-- **Aktueller Stand:** ADR-0008 **Fassung 5** eingefroren (Llama 3.3 70B statt 3.1,
-  Anbieter je Aufruf protokolliert). Fassung 4: `7b6214a`. Den Commit von Fassung 5 zeigt
-  `git log -- research/efficacy/config.json`.
+- **Aktueller Stand:** ADR-0008 **Fassung 6** eingefroren (Parser: ungültige Claim-Kennungen
+  und widersprüchliche Urteile werden abgelehnt). Fassung 4: `7b6214a`, Fassung 5: `a6cca00`.
+  Fassung 6: `git log -- src/layer9db/research/prompts.py`.
+  ADR-0009 ist freigegeben und wird schrittweise umgesetzt (Stand in §3).
 - **Prüfstand:**
-  - Tests: 303 grün;
+  - Tests: 305 grün;
   - `ruff` sauber;
   - alle Journale unter `experiments/` verifiziert;
   - kostenlose Simulation des Wirksamkeitstests gelaufen
@@ -41,9 +42,9 @@ Zuletzt aktualisiert: 2026-12-17.
 
 ## 3. Offene Aufgaben
 
-1. **Gegenreview durch ChatGPT** von Fassung 5: `docs/ADR-0008-efficacy-experiment.md`, vor
+1. **Gegenreview durch ChatGPT** von Fassung 6: `docs/ADR-0008-efficacy-experiment.md`, vor
    allem §5 (Sensitivitätsanalyse, Fehlerklassen), §9 (DESi-Übernahme), Modellwechsel.
-2. **Entscheidung des Nutzers über einen zweiten Pilot** auf Fassung 5, etwa $0,36, Grenze $1.
+2. **Entscheidung des Nutzers über einen zweiten Pilot** auf Fassung 6, etwa $0,36, Grenze $1.
    Er wäre der erste mit gespeicherten Rohantworten; nur so lässt sich prüfen, ob die
    Granite-Formfehler Parser- oder Modellprobleme sind.
 3. **Modellauswahl für den Betrieb** (später, nicht für den Versuch): themenabhängig, mit

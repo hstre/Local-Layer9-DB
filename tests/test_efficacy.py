@@ -269,6 +269,57 @@ def test_duplicate_json_keys_and_duplicate_assessments_are_refused():
         prompts.parse_initial(json.dumps(two), ["C-1"])
 
 
+def _initial_entry(pid, verdict="support"):
+    return {"proposition": pid, "verdict": verdict, "approach": "a", "result": "r"}
+
+
+def test_invalid_claim_ids_are_refused_not_guessed():
+    """Cross-review of 4533246, finding 1: an entry whose claim id is unknown, not a string, or
+    only resembles a handle cannot be attributed and makes the answer unusable."""
+    from layer9db.research import prompts
+    for pid in ("C-9", "c-1", "C1", 1, ["C-1"], None, {"id": "C-1"}):
+        obj = {"assessments": [_initial_entry("C-1"), _initial_entry(pid, "refute")]}
+        with pytest.raises(prompts.AnswerError, match="ungültige Claim-Kennung"):
+            prompts.parse_initial(json.dumps(obj), ["C-1"])
+        assert prompts.stated_verdicts(json.dumps(obj), ["C-1"]) == {}
+    with pytest.raises(prompts.AnswerError, match="kein Objekt"):
+        prompts.parse_initial(json.dumps({"assessments": [_initial_entry("C-1"), "C-1: refute"]}),
+                              ["C-1"])
+    with pytest.raises(prompts.AnswerError, match="keine Liste"):
+        prompts.parse_initial(json.dumps({"assessments": {"C-1": "support"}}), ["C-1"])
+    # surrounding whitespace is typography, not identity
+    ok = prompts.parse_initial(json.dumps({"assessments": [_initial_entry(" C-1 ")]}), ["C-1"])
+    assert ok["items"]["C-1"]["verdict"] == "support"
+    need = {"C-1": {"examine": [], "answer": [], "own": []}}
+    rev = {"revisions": [{"proposition": "C-2", "verdict": "refute"}]}
+    with pytest.raises(prompts.AnswerError, match="ungültige Claim-Kennung"):
+        prompts.parse_revision(json.dumps(rev), need)
+
+
+def test_contradictory_assessments_and_revisions_are_refused():
+    """Cross-review of 4533246, finding 2: assessments and revisions present at once with
+    different verdicts for one claim; neither list may silently win."""
+    from layer9db.research import prompts
+    both = {"assessments": [_initial_entry("C-1", "support")],
+            "revisions": [{"proposition": "C-1", "verdict": "refute"}]}
+    with pytest.raises(prompts.AnswerError, match="widersprüchliche Urteile"):
+        prompts.parse_initial(json.dumps(both), ["C-1"])
+    need = {"C-1": {"examine": [], "answer": [], "own": []}}
+    with pytest.raises(prompts.AnswerError, match="widersprüchliche Urteile"):
+        prompts.parse_revision(json.dumps(both), need)
+    assert prompts.stated_verdicts(json.dumps(both), ["C-1"]) == {}
+    # the same verdict in both lists is not contradictory
+    same = {"assessments": [_initial_entry("C-1", "refute")],
+            "revisions": [{"proposition": "C-1", "verdict": "Refute"}]}
+    assert prompts.parse_initial(json.dumps(same), ["C-1"])["items"]["C-1"]["verdict"] == "refute"
+    assert prompts.stated_verdicts(json.dumps(same), ["C-1"]) == {"C-1": "refute"}
+    # an invalid id in the *other* list also makes the answer unusable
+    other = {"assessments": [_initial_entry("C-1")],
+             "revisions": [{"proposition": "C-7", "verdict": "refute"}]}
+    with pytest.raises(prompts.AnswerError, match="ungültige Claim-Kennung"):
+        prompts.parse_initial(json.dumps(other), ["C-1"])
+
+
 def test_reliability_counts_every_missing_and_refused_contribution():
     rows = [
         {"label": "X1-a", "case": "X1", "status": "contested", "phase": "closed", "models": {

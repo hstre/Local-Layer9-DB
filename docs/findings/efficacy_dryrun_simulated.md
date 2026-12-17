@@ -176,4 +176,3 @@ S = support, R = refute, I = insufficient_evidence, U = undecided, – = kein Be
 | E34-a | naheliegende Fehlannahme | S | contested | S→S / S→I | R→R / R→R | I→I / I→I | R→R / R→R |
 | E35-a | naheliegende Fehlannahme | R | contested | R→R / R→I | R→S / R→R | S→S / S→S | I→I / I→I |
 
-Wissensspeicher dieses Laufs: `/tmp/claude-0/s/612200652234/scratchpad/sim6`; Rohdaten: `/tmp/claude-0/s/612200652234/scratchpad/sim6.raw.json`

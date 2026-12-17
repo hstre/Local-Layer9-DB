@@ -294,22 +294,54 @@ def _verdict(x: Any) -> str:
     return v
 
 
-def _by_proposition(x: Any) -> dict[Any, dict[str, Any]]:
-    """Entries by proposition; two entries for one proposition are as ambiguous as a duplicate
-    key and are refused."""
-    by: dict[Any, dict[str, Any]] = {}
-    for a in x if isinstance(x, list) else []:
+ENTRY_KEYS = ("assessments", "revisions")
+
+
+def _by_proposition(x: Any, handles: list[str]) -> dict[str, dict[str, Any]]:
+    """Entries by proposition (ADR-0008 v6). Refused as ambiguous: two entries for one
+    proposition, an entry that is no object, and a proposition id that is no string or not one
+    of the claim handles of the prompt (an unknown id cannot be attributed to any claim; it is
+    never mapped to the nearest one). Only surrounding whitespace is removed; identity is case-
+    and symbol-preserving (ADR-0003 §1)."""
+    if x is None:
+        return {}
+    if not isinstance(x, list):
+        raise AnswerError("Beurteilungen sind keine Liste")
+    known = set(handles)
+    by: dict[str, dict[str, Any]] = {}
+    for a in x:
         if not isinstance(a, dict):
-            continue
-        if a.get("proposition") in by:
-            raise AnswerError(f"doppelte Beurteilung für {a.get('proposition')}")
-        by[a.get("proposition")] = a
+            raise AnswerError("ein Eintrag der Beurteilungen ist kein Objekt")
+        pid = a.get("proposition")
+        if not isinstance(pid, str) or pid.strip() not in known:
+            raise AnswerError(f"ungültige Claim-Kennung {pid!r} (erwartet: "
+                              f"{', '.join(handles)})")
+        pid = pid.strip()
+        if pid in by:
+            raise AnswerError(f"doppelte Beurteilung für {pid}")
+        by[pid] = a
+    return by
+
+
+def _entries(obj: dict[str, Any], key: str, handles: list[str]) -> dict[str, dict[str, Any]]:
+    """The entries under ``key``. If the answer *also* carries the other list (assessments and
+    revisions at once), a proposition judged differently in the two lists makes the answer
+    contradictory and it is refused; neither list silently wins (ADR-0008 v6)."""
+    lists = {k: _by_proposition(obj.get(k), handles) for k in ENTRY_KEYS if k in obj}
+    by = lists.get(key, {})
+    if len(lists) > 1:
+        a, b = (lists[k] for k in ENTRY_KEYS)
+        for h in sorted(set(a) & set(b)):
+            va, vb = _text(a[h].get("verdict")).lower(), _text(b[h].get("verdict")).lower()
+            if va != vb:
+                raise AnswerError(f"widersprüchliche Urteile für {h}: assessments {va!r}, "
+                                  f"revisions {vb!r}")
     return by
 
 
 def parse_initial(text: str, handles: list[str]) -> dict[str, Any]:
     obj = extract_json(text)
-    by = _by_proposition(obj.get("assessments"))
+    by = _entries(obj, "assessments", handles)
     missing = [h for h in handles if h not in by]
     if missing:
         raise AnswerError("Beurteilung fehlt für " + ", ".join(missing))
@@ -341,7 +373,7 @@ def parse_initial(text: str, handles: list[str]) -> dict[str, Any]:
 def parse_revision(text: str, need: dict[str, dict[str, list[str]]]) -> dict[str, Any]:
     """``need``: handle → {"examine": [V-…], "answer": [O-…]} that the engine will require."""
     obj = extract_json(text)
-    by = _by_proposition(obj.get("revisions"))
+    by = _entries(obj, "revisions", list(need))
     problems, out = [], {}
     for h, req in need.items():
         a = by.get(h)
@@ -399,11 +431,12 @@ def stated_verdicts(text: str, handles: list[str]) -> dict[str, str]:
     """The verdict a model stated per proposition, read from an answer whose *form* is
     incomplete (missing examinations, empty lists, …), for separate documentation only
     (ADR-0008 §5). Read only from valid, unambiguous JSON: duplicate keys or two entries for one
-    proposition give nothing, and free text is never searched for verdict words."""
+    proposition give nothing, and free text is never searched for verdict words. Since v6 also
+    nothing for unknown claim ids or for contradictory verdicts in assessments and revisions."""
     try:
         obj = extract_json(text)
-        entries = obj.get("assessments") if "assessments" in obj else obj.get("revisions")
-        by = _by_proposition(entries)
+        key = "assessments" if "assessments" in obj else "revisions"
+        by = _entries(obj, key, handles)
     except AnswerError:
         return {}
     out = {}

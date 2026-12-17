@@ -1,6 +1,6 @@
 # ADR-0008 — Kontrollierter Wirksamkeitstest des Anti-Delphi-Austauschs
 
-Status: **Versuchsplan, eingefroren (Fassung 5); Hauptversuch gesperrt bis zur Auswertung des
+Status: **Versuchsplan, eingefroren (Fassung 6); Hauptversuch gesperrt bis zur Auswertung des
 Piloten und dem erneuten Gegenreview durch ChatGPT.** Datum: 2026-12-17.
 Auftrag: „Korrektur der Bewertungslogik und kontrollierter Wirksamkeitstest“, Abschnitte 4–8.
 Es gelten ADR-0001 bis ADR-0007.
@@ -44,9 +44,26 @@ Fassungen (alle vor jedem bezahlten Aufruf auf den 35 Fällen):
   das Feld leer). Sonst keine Änderung. Die Entscheidung gilt für diesen Versuch; die
   endgültige Modellauswahl für den Betrieb (themenabhängig, mit Wirtschaftlichkeitsprüfung)
   ist damit nicht getroffen.
+- **6**: zwei Parserbefunde aus dem Gegenreview zu `4533246` (Nutzerauftrag vom 2026-12-17,
+  dritter Teil) behoben, vor jedem weiteren bezahlten Aufruf:
+  1. **ungültige Claim-Kennungen:** Ein Eintrag mit einer Kennung, die keine Zeichenkette oder
+     keine Kennung des Prompts ist (`C-9`, `c-1`, `C1`, Zahl, Liste, fehlend), sowie ein
+     Eintrag, der kein Objekt ist, machen die Antwort unbrauchbar. Bisher wurden solche
+     Einträge stillschweigend übergangen; eine nicht hashbare Kennung brach den Lauf ab.
+     Nichts wird auf die nächstliegende Kennung abgebildet; nur umgebende Leerzeichen werden
+     entfernt.
+  2. **widersprüchliche Urteile:** Enthält eine Antwort `assessments` und `revisions` zugleich
+     und urteilt sie in beiden Listen über denselben Claim verschieden, ist sie unbrauchbar.
+     Bisher gewann stillschweigend eine der Listen. Gleiche Urteile in beiden Listen sind kein
+     Widerspruch.
+
+  Beides gilt auch für die getrennt dokumentierten Urteile trotz Formfehler (`*_stated`): Aus
+  einer solchen Antwort wird kein Urteil gelesen. Die Änderung stützt sich nicht auf die 35
+  Versuchsfälle; die Simulation ist unverändert, und alle 420 gespeicherten Simulationsantworten
+  werden weiterhin gelesen.
 
 Freigaben: Der Pilot auf K1–K5 mit höchstens $1 war freigegeben und ist auf Fassung 3 gelaufen.
-Ein zweiter Pilot auf Fassung 5 ist nicht freigegeben. Der Hauptversuch bleibt gesperrt bis zur
+Ein zweiter Pilot auf Fassung 6 ist nicht freigegeben. Der Hauptversuch bleibt gesperrt bis zur
 Auswertung des Piloten und dem erneuten Gegenreview durch ChatGPT.
 
 ## 1. Forschungsfrage
