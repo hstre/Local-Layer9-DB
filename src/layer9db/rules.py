@@ -369,7 +369,8 @@ def method_suspension(conn: sqlite3.Connection, method: str) -> list[str]:
 
 
 def check_states(conn: sqlite3.Connection, claim: str,
-                 objections: list[dict[str, Any]] | None = None) -> list[dict[str, Any]]:
+                 objections: list[dict[str, Any]] | None = None, *,
+                 k1: bool = True) -> list[dict[str, Any]]:
     """Derived state of every primary check of ``claim`` (reproductions are evidence for the
     check they repeat, not checks of their own). Pure function of the materialised tables.
 
@@ -432,6 +433,10 @@ def check_states(conn: sqlite3.Connection, claim: str,
                                    f"reproduction {r['handle']}" for o in against[r["handle"]]]
                      + ([] if r["method"] == c["method"] else method_cache[r["method"]])
                      for r in matching_rows}
+        if not k1:
+            # F-21: the engine state ff4e424 (generation 5 before ADR-0009 K1) counted every
+            # matching reproduction and had no contested_reproductions; read-only reconstruction
+            contested = {h: [] for h in contested}
         matching = sorted(h for h, why in contested.items() if not why)
         contested_only = sorted(h for h, why in contested.items() if why)
         level = ("reproduced" if documented and matching
@@ -461,7 +466,8 @@ def check_states(conn: sqlite3.Connection, claim: str,
         out.append({
             "handle": c["handle"], "method": c["method"], "kind": c["kind"],
             "result": c["result"], "scope": c["scope"], "level": level,
-            "reproduced_by": matching, "contested_reproductions": contested_only,
+            "reproduced_by": matching,
+            **({"contested_reproductions": contested_only} if k1 else {}),
             "formalization_confirmed_by": faithful,
             "witness_confirmed_by": witness, "suspended": suspended,
             **({"method_status": exam_cache[c["method"]]} if c["gen"] >= 6 else {}),
@@ -538,9 +544,15 @@ def _review_documented(r: sqlite3.Row) -> bool:
             or bool(body.get("cross_examination")))
 
 
-def derive(conn: sqlite3.Connection, claim: str, *, force_logic: int | None = None) -> Derived:
+def derive(conn: sqlite3.Connection, claim: str, *, force_logic: int | None = None,
+           gen: int | None = None, variants: frozenset[str] = frozenset()) -> Derived:
     """``force_logic`` is for read-only what-if evaluation only (ADR-0007 §5): it never runs
     inside the engine, so the stored status stays a function of the journal and its rule sets.
+
+    ``gen`` is the generation of the record being applied (None: the current form); the status
+    output is built as that generation built it (F-21). ``variants`` names engine states that
+    wrote the same generation and cannot be told apart from the journal
+    (:data:`HISTORICAL_VARIANTS`); only a read-only reconstruction passes them.
     """
     from .query import lit_status  # local import: query imports nothing from here
 
@@ -571,7 +583,8 @@ def derive(conn: sqlite3.Connection, claim: str, *, force_logic: int | None = No
     # not an objection against the claim and does not enter the claim's precedence
     objections = [o for o in all_objections
                   if not (o["against"] or "").startswith(vocab.CHECK_PREFIX + "-")]
-    cstates = check_states(conn, claim, all_objections)
+    cstates = check_states(conn, claim, all_objections,
+                           k1=not (gen == 5 and "ff4e424" in variants))
     links = _active_links(conn, claim)
     by_handle = {r["handle"]: r for r in reviews}
 
@@ -745,7 +758,8 @@ def derive(conn: sqlite3.Connection, claim: str, *, force_logic: int | None = No
     if logic >= 2:
         return _status_v2(conn, node, claim, rounds, objections, open_obj, links, last, finals,
                           lines, ev, params_by_round, failed_derivations, reasons, done,
-                          logic=logic, adopted=adopted, cstates=cstates)
+                          logic=logic, adopted=adopted, cstates=cstates, gen=gen,
+                          variants=variants)
 
     sustained_crit = [o for o in objections
                       if o["state"] == "sustained" and o["severity"] == "critical"]
@@ -859,7 +873,7 @@ def _verdict_objection_conflict(conn: sqlite3.Connection, finals: list[sqlite3.R
 
 def _status_v2(conn, node, claim, rounds, objections, open_obj, links, last, finals, lines, ev,
                params_by_round, failed_derivations, reasons, done, *, logic=2, adopted=None,
-               cstates=()) -> Derived:
+               cstates=(), gen=None, variants=frozenset()) -> Derived:
     """Precedence of ADR-0007. The meaning of an objection comes from its kind; severity only
     decides whether an open objection blocks. A technical non-answer is no position."""
     from .query import lit_status
@@ -936,7 +950,9 @@ def _status_v2(conn, node, claim, rounds, objections, open_obj, links, last, fin
     if logic >= 4:
         # ADR-0011 E4: the deterministic route validates without a jury; a later round with a
         # reasoned refute (no confirmed counterexample) still makes the claim contested
-        route, det_gaps = deterministic_route(conn, node, claim, cstates, objections, links)
+        route, det_gaps = deterministic_route(
+            conn, node, claim, cstates, objections, links,
+            wording_3731d33=(gen == 10 and "3731d33" in variants), gen=gen)
         if route is not None and not (finals and "refute" in [r["verdict"] for r in finals]):
             route["ruleset"] = adopted[0] if adopted is not None else None
             reasons.append("validated on the deterministic route (ADR-0011, "
@@ -1149,6 +1165,12 @@ def shared_derivation(conn: sqlite3.Connection, method_a: str, method_b: str) ->
     return None
 
 
+# F-21: engine states that wrote records of one generation and cannot be told apart from the
+# journal, with that generation. The default reconstruction of generation 5 is acc69a6 (ADR-0009
+# K1), of generation 10 146b0e4; naming a variant rebuilds the other state, read-only.
+HISTORICAL_VARIANTS = {"ff4e424": 5, "3731d33": 10}
+
+
 def check_independence(conn: sqlite3.Connection, claim: str, chk: sqlite3.Row) -> list[str]:
     """Why a recorded check is *not* an independent derivation path (empty: independent).
     Derived from the journal (ADR-0011 E2): the author's principal asserted the claim, or had
@@ -1233,7 +1255,8 @@ def _verified_chain(conn: sqlite3.Connection, claim: str, st: dict[str, Any],
 
 def deterministic_route(conn: sqlite3.Connection, node: sqlite3.Row, claim: str,
                         cstates: list[dict[str, Any]], objections: list[dict[str, Any]],
-                        links: list[sqlite3.Row]) -> tuple[dict[str, Any] | None, list[str]]:
+                        links: list[sqlite3.Row], *, wording_3731d33: bool = False,
+                        gen: int | None = None) -> tuple[dict[str, Any] | None, list[str]]:
     """ADR-0011 E4. ``validated`` without a review round if the chain source → faithful
     extraction → faithful formalisation → method examined for the general statement →
     reproduced run holds, and
@@ -1298,18 +1321,37 @@ def deterministic_route(conn: sqlite3.Connection, node: sqlite3.Row, claim: str,
         indep = {h: check_independence(conn, claim, rows[h]) for h in chains}
         free = [h for h in sorted(chains, key=lambda x: rows[x]["seq"]) if not indep[h]]
         shared: list[str] = []      # F-19: pairs that are one derivation by a shared artifact
+        shared_3731d33: list[str] = []  # the list as 3731d33 worded it (F-21 reconstruction)
         for i, a in enumerate(free):
             for b in free[i + 1:]:
                 why = shared_derivation(conn, rows[a]["method"], rows[b]["method"])
                 if why and "artifact" in why:
                     shared.append(f"{a}/{b}: {why}")
-                if why or conflicts.same_principal(conn, rows[a]["author"], rows[b]["author"]):
+                one = not why and conflicts.same_principal(conn, rows[a]["author"],
+                                                          rows[b]["author"])
+                if why or one:
+                    shared_3731d33.append(f"{a}/{b}: {why or 'one principal'}")
                     continue
                 mode, used = "two_derivations", [a, b]
                 break
             if mode:
                 break
-        if mode is None and chains:
+        if mode is None and chains and (wording_3731d33 or (gen == 10 and shared)):
+            # F-21: a generation-10 record with a shared artifact can only have been written by
+            # 3731d33 (146b0e4 validated it, which F-19 does not reproduce), so its wording is
+            # rebuilt exactly; other generation-10 records get the 146b0e4 wording unless a
+            # read-only reconstruction names 3731d33
+            gaps.append("no two independent derivation paths (different method lineages and "
+                        "artifacts, different principals, neither involved before) and no "
+                        "machine-checked formal proof"
+                        + ("; not independent: " + "; ".join(
+                            f"{h}: {', '.join(w)}" for h, w in indep.items() if w)
+                           if any(indep.values()) else "")
+                        + ("; one derivation: " + "; ".join(shared_3731d33)
+                           if shared_3731d33 else "")
+                        + ("" if any(indep.values()) or shared_3731d33
+                           else "; only one independent verifying derivation path"))
+        elif mode is None and chains:
             # the wording before F-19 is kept byte for byte (journals of generation 10 rebuild
             # to the same cache); a shared artifact only adds its own clause
             gaps.append(("no two independent derivation paths (different method lineages, "

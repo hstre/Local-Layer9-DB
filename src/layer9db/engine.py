@@ -133,10 +133,21 @@ def _require(p: dict[str, Any], key: str, kind: type = str) -> Any:
 class Layer9:
     """A local Layer-9 node rooted at a directory holding ``journal/ops.jsonl``."""
 
-    def __init__(self, root: str | Path, *, clock: Callable[[], str] | None = None):
+    def __init__(self, root: str | Path, *, clock: Callable[[], str] | None = None,
+                 variants: Iterable[str] = ()):
+        """``variants`` (F-21) is for a read-only reconstruction only: it names engine states
+        that wrote a generation another state also wrote, indistinguishably in the journal
+        (``rules.HISTORICAL_VARIANTS``). Such an instance keeps its own cache and refuses
+        every write."""
         self.root = Path(root)
         self.journal = Journal(self.root / "journal" / "ops.jsonl")
-        self.db_path = self.root / ".cache" / "layer9.sqlite"
+        self._variants = frozenset(variants)
+        unknown = self._variants - set(rules.HISTORICAL_VARIANTS)
+        if unknown:
+            raise ValueError(f"unknown engine state(s): {', '.join(sorted(unknown))}")
+        self.db_path = self.root / ".cache" / (
+            "layer9.sqlite" if not self._variants
+            else "layer9-as-" + "-".join(sorted(self._variants)) + ".sqlite")
         self._clock = clock or utc_now
         self.conn = self._open()
 
@@ -236,6 +247,9 @@ class Layer9:
         cryptographic proof it is ``declared``; ``verified`` needs the signed GitHub Action path
         (Variante A), which is not implemented yet and is therefore refused rather than faked.
         """
+        if self._variants:
+            raise OpError("read_only", "a reconstruction of a historical engine state "
+                          f"({', '.join(sorted(self._variants))}) never writes (F-21)")
         if op not in policy.ALL_OPS:
             raise OpError("unknown_op", f"unknown operation {op!r}")
         payload = dict(payload or {})
@@ -511,7 +525,7 @@ class Layer9:
             node = self.conn.execute(
                 "SELECT epistemic_status, flags, status_json FROM nodes WHERE handle=?", (claim,)
             ).fetchone()
-            d = rules.derive(self.conn, claim)
+            d = rules.derive(self.conn, claim, gen=ctx.gen, variants=self._variants)
             if node["flags"] != d.flags or node["status_json"] != d.as_json():
                 self.conn.execute(
                     "UPDATE nodes SET flags=?, status_json=? WHERE handle=?",
@@ -1500,7 +1514,7 @@ class Layer9:
              ctx.rec["ts"]),
         )
         # freeze the derived state as of opening (ADR-0003 §2)
-        d = rules.derive(self.conn, claim["handle"])
+        d = rules.derive(self.conn, claim["handle"], gen=ctx.gen, variants=self._variants)
         frozen = {"status": d.status, "flags": d.flags, "flag_evidence": d.flag_evidence,
                   "levels": d.levels, "reasons": d.reasons}
         if d.checks:

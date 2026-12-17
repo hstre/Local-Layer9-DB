@@ -29,7 +29,7 @@ Zuletzt aktualisiert: 2026-12-17.
     gegengeprüft hat.
 
 - **ADR-0010 umgesetzt** (Auftrag „Vom Forschungsarchiv zum selbstständig arbeitenden
-  Prüfverfahren“). Engine-Generation 6, seit F-11/F-12 Generation 7, seit F-14 Generation 8, seit F-15b Generation 9, seit ADR-0011 Generation 10 (Regelwerk rs-3, `status_logic` 4), seit F-19/F-20 Generation 11 (457 Tests grün).
+  Prüfverfahren“). Engine-Generation 6, seit F-11/F-12 Generation 7, seit F-14 Generation 8, seit F-15b Generation 9, seit ADR-0011 Generation 10 (Regelwerk rs-3, `status_logic` 4), seit F-19/F-20 Generation 11 (464 Tests grün, F-21 ohne neue Generation).
   - Commits: `99c7d80` (Schritte 1–3), `e112f7c` (Inventar, Pilotwege), danach Pilotvorschlag,
     Bestandsaufnahme, `WORK_QUEUE.md` (siehe `git log`).
   - Was umgesetzt ist:
@@ -130,7 +130,10 @@ Zuletzt aktualisiert: 2026-12-17.
     - das Restrisiko „anderer Fingerabdruck, gleiches Modell“.
     ChatGPT hat `146b0e4` geprüft (F-16 behoben) und F-19 gefunden; dann `3731d33` geprüft
     (F-19 behoben) und F-20 gefunden (Abbruch beim Neuaufbau älterer Journale). F-20 ist in
-    Generation 11 behoben. Eine Nachprüfung von F-20 steht aus. Offen: F-21 (Entscheidung).
+    Generation 11 behoben und von ChatGPT bestätigt. F-21 ist mit dokumentierter Grenze
+    behoben (zwei Engine-Stände je in Generation 5 und 10 nicht unterscheidbar, Lesemodus).
+    **Architekturentwicklung vorerst gestoppt** (Entscheidung des Projektleiters nach F-21);
+    als Nächstes die mathematische Validierung der Kleinflaschen-Claims, ohne bezahlte Aufrufe.
 13. **C-51 aufgeteilt** in C-53 und C-54. Beide Claims sind von Claude formuliert, Claude ist
     deshalb von ihrer Prüfung ausgeschlossen. Offen bleibt:
     - **Ablösung von C-51:** ein eigener Verwaltungsschritt, sinnvoll erst, wenn C-53 Prüfungen
@@ -166,7 +169,7 @@ Zuletzt aktualisiert: 2026-12-17.
 | F-18: keine Aufgabe für `check_formalization` | FORMALIZATION_CHECK | gelöst |
 | F-19 (von ChatGPT „F-17“ genannt): gleiches Skript (gleicher Hash) unter zwei Methoden-Handles galt als zwei unabhängige Herleitungen, ergab `validated` | `rules.shared_derivation`, `avoid_artifacts` in INDEPENDENT_DERIVATION, Hinweis bei Registrierung; 2 Tests. Grenze: nur Hash-Gleichheit | gelöst (ADR-0011 §7) |
 | F-20 (ChatGPT, Gegenprüfung `3731d33`): F-19 änderte das Aufgabenpaket ohne Generation; Journale der Generation 7–10 mit übernommener INDEPENDENT_DERIVATION brachen beim Neuaufbau ab (`unknown_handle`) | Generation 11, Schlüssel in der Paketform ihrer Generation (`tasks.key_generations`), F-19 unverändert; 38 historische Journale aus den Testsuiten der Generationen 3–10 als Regressionstest; 457 grün | gelöst (`docs/findings/f20_task_keys_across_generations.md`) |
-| F-21: `status_json` erhält seit `acc69a6` das Feld `contested_reproductions`; Journale aus `ff4e424` (Generation 5) bekommen es beim Neuaufbau zusätzlich. Status, Flags, Gründe gleich | nicht behoben: eine Änderung träfe alle späteren Journale, auch `data/`; Entscheidung offen | offen, dokumentiert |
+| F-21: Generation 5 wurde von `ff4e424` und `acc69a6` geschrieben (K1, Feld `contested_reproductions`), Generation 10 von `146b0e4` und `3731d33` (Begründungstext); im Journal nicht unterscheidbar | Statusausgabe nach Generation des Eintrags (`rules.derive(…, gen)`); Standard `acc69a6`/`146b0e4`; der andere Stand exakt über den Lesemodus `Layer9(home, variants=[…])` (eigener Cache, schreibt nie); gemeinsames Artefakt bei Generation 10 → automatisch Wortlaut `3731d33`. Vergleich über 16 Engine-Stände: 4 471 Journale ohne Abbruch, mit Lesemodus alle exakt; 464 Tests | gelöst mit dokumentierter Grenze (`docs/findings/f21_status_output_across_engine_states.md`) |
 | Zu strenger Parser (DESi-Lehre) | Rohantworten, `reparse.py`, Formfehler ≠ Urteil | übernommen (v4) |
 
 ## 5. Relevante frühere Arbeiten
@@ -217,7 +220,7 @@ Für `validated` fehlt C-48 bis C-50 (und C-53) laut `status_json`:
 
 Nächste sinnvolle Schritte, jeweils mit Freigabe:
 
-- Nachprüfung der F-20-Korrektur (offene Aufgabe 12), Entscheidung zu F-21;
+- mathematische Validierung der Kleinflaschen-Claims (Architektur vorerst gestoppt; keine bezahlten Aufrufe);
 - Arbeiten für andere Modelle (`docs/findings/kleinflasche_validierung_C48-C51.md` §6);
 - Reproduktion U-1 bis U-12 durch eine CI-Werkzeugidentität (kostenlos);
 - TESTS-Verknüpfungen der Quellskripte nach Bestätigung der Zuordnungen KF-M* (offene

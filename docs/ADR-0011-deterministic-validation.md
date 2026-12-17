@@ -305,6 +305,10 @@ Weg.
   auch bei älteren Paketen. Der Gründe-Text von `146b0e4` bleibt Wort für Wort erhalten; ein
   gemeinsames Artefakt fügt nur einen eigenen Zusatz an. Einzelheiten:
   `docs/findings/f20_task_keys_across_generations.md`.
+- F-21: Der Wortlaut von `3731d33` ist für Einträge der Generation 10 mit gemeinsamem Artefakt
+  exakt rekonstruiert (nur `3731d33` kann dort „nicht validiert“ geschrieben haben); sonst gilt
+  der Wortlaut von `146b0e4`, und `3731d33` ist über den Lesemodus erreichbar
+  (`docs/findings/f21_status_output_across_engine_states.md`).
 - Die Statusregel gilt für alle Generationen. Vor der Korrektur gab es nur in synthetischen
   Testjournalen eine deterministische Validierung; `data/` ergibt beim Neuaufbau denselben Stand
   (M-1, M-2, M-3 haben verschiedene Artefakte).

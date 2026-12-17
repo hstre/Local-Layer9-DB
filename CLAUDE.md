@@ -149,6 +149,12 @@ MIVP 2.1.
   contract: a record names it, so any change to a pack needs a new generation and
   `tasks.derived_tasks(conn, gen)` must still build the older form (`tasks.key_generations`).
   `tests/test_cross_generation_replay.py` rebuilds journals written by earlier engines.
+  The same holds for every derived output (status, reasons, fields, task rows): a change needs a
+  new generation and the older form is kept, built from the generation of the record being
+  applied (`rules.derive(…, gen=ctx.gen)`, F-21). Generations 5 and 10 were each written by two
+  engine states the journal cannot tell apart; the default is acc69a6 / 146b0e4, the other
+  (`rules.HISTORICAL_VARIANTS`) only via the read-only `Layer9(home, variants=[…])`, which
+  keeps its own cache and never writes. Never rewrite a journal to settle such a question.
 - **Honest MIVP.** Hosted chat models get at most `declared` identity; never label it attested.
 
 ## Working rules

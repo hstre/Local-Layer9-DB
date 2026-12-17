@@ -48,6 +48,8 @@ schreibende Code kannte.
      - Das Feld ist rein ergänzend; Status, Flags und Gründe bleiben gleich.
      - Nicht behoben: Eine Änderung würde jetzt die Ausgabe aller späteren Journale ändern,
        auch die von `data/`. Das ist zu entscheiden, nicht stillschweigend zu ändern.
+     - Nachtrag: behoben mit dokumentierter Grenze, siehe
+       `docs/findings/f21_status_output_across_engine_states.md`.
      - `test_replay_history` erfasst nur die Journale unter `experiments/`. Diese enthalten
        keine Prüfungen, deshalb ist F-21 bisher nicht aufgefallen.
 

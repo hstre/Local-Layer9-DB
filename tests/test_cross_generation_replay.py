@@ -22,15 +22,15 @@ from pathlib import Path
 
 import pytest
 
-from layer9db import tasks
+from layer9db import OpError, tasks
 from layer9db.engine import ENGINE_GENERATION, Layer9
 
 FIX = Path(__file__).resolve().parent / "fixtures" / "cross_generation"
 EXPECTED = json.loads((FIX / "expected.json").read_text())["journals"]
 
 
-def _tables(home: Path) -> dict[str, dict[str, str]]:
-    db = Layer9(home)
+def _tables(home: Path, variants=()) -> dict[str, dict[str, str]]:
+    db = Layer9(home, variants=variants)
     try:
         out = {}
         for (t,) in db.conn.execute("SELECT name FROM sqlite_master WHERE type='table'"):
@@ -50,7 +50,8 @@ def test_an_older_journal_rebuilds_to_the_state_its_engine_produced(name, tmp_pa
     shutil.copy(FIX / name / "ops.jsonl", tmp_path / "ops.jsonl")
     (tmp_path / "journal").mkdir()
     shutil.move(tmp_path / "ops.jsonl", tmp_path / "journal" / "ops.jsonl")
-    now = _tables(tmp_path)            # raises unknown_handle if a task key is not found
+    # raises unknown_handle if a task key is not found
+    now = _tables(tmp_path, EXPECTED[name].get("variants", ()))
     for t, want in EXPECTED[name]["tables"].items():
         if t == "meta" or t.startswith("nodes_fts"):
             continue                   # bookkeeping and the full-text index
@@ -60,13 +61,39 @@ def test_an_older_journal_rebuilds_to_the_state_its_engine_produced(name, tmp_pa
 def test_the_fixtures_cover_every_generation_with_derived_tasks():
     gens = {j["generation"] for j in EXPECTED.values()}
     assert set(range(3, 11)) <= gens
-    took = set()
+    # F-21 and the FORMALIZATION_CHECK task of generation 10 are covered
+    assert {"ff4e424", "acc69a6", "146b0e4", "3731d33"} <= {
+        j["written_by"] for j in EXPECTED.values()}
+    assert any("hist_formalization" in n for n in EXPECTED)
+    # every journal takes a derived task by key (F-20) or records checks (F-21)
     for name in EXPECTED:
-        for line in (FIX / name / "ops.jsonl").read_text().splitlines():
-            rec = json.loads(line)
-            if str((rec.get("payload") or {}).get("task", "")).startswith("task:"):
-                took.add(name)
-    assert took == set(EXPECTED)
+        ops = [json.loads(line) for line in (FIX / name / "ops.jsonl").read_text().splitlines()]
+        assert any(str((r.get("payload") or {}).get("task", "")).startswith("task:")
+                   or r["op"] == "record_check" for r in ops), name
+
+
+def test_one_generation_5_journal_is_rebuilt_in_one_of_two_forms(tmp_path):
+    """F-21: ff4e424 and acc69a6 both wrote generation 5, indistinguishably. The default is
+    acc69a6 (ADR-0009 K1); the ff4e424 form is a read-only reconstruction that never writes."""
+    name = next(n for n in EXPECTED if n.startswith("g05-ff4e424"))
+    (tmp_path / "journal").mkdir()
+    shutil.copy(FIX / name / "ops.jsonl", tmp_path / "journal" / "ops.jsonl")
+    as_acc = Layer9(tmp_path)
+    as_ff = Layer9(tmp_path, variants=["ff4e424"])
+    try:
+        q = "SELECT status_json FROM nodes WHERE type='claim' ORDER BY handle"
+        acc = [r[0] for r in as_acc.conn.execute(q)]
+        ff = [r[0] for r in as_ff.conn.execute(q)]
+        assert any("contested_reproductions" in x for x in acc)
+        assert not any("contested_reproductions" in x for x in ff)
+        assert as_acc.db_path != as_ff.db_path
+        with pytest.raises(OpError, match="read_only"):
+            as_ff.submit("register_identity", {"kind": "human", "label": "x"}, actor=None)
+    finally:
+        as_acc.close()
+        as_ff.close()
+    with pytest.raises(ValueError, match="unknown engine state"):
+        Layer9(tmp_path, variants=["abc1234"])
 
 
 def test_key_generations_tries_both_forms_only_for_generation_10():
