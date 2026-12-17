@@ -130,6 +130,7 @@ Zuletzt aktualisiert: 2026-12-17.
 | F-13: C-21 nur als Jury/Fachbegutachtung klassifiziert, obwohl Teil II einen Beweis gibt (Gegenreview ChatGPT) | Herleitung primär, Begutachtung ergänzend; Test `test_jury_is_never_the_only_route…` | gelöst (ADR-0010 §5.5) |
 | F-11/F-12: falsche Methode bzw. falsche Frage erledigte eine Aufgabe (Gegenreview ChatGPT); Untersuchung aller Typen fand 4 weitere Fälle | `tasks.result_mismatch`, Generation 7, 11 Tests | gelöst (`docs/findings/f11_f12_task_result_match.md`) |
 | Routen ohne Methode (Begutachtung, Quellenprüfung) erzeugen keine Aufgabe; C-10 hat keine Prüfaufgabe | nur dokumentiert | offen, braucht Entscheidung |
+| CI rot auf `713f052`: CI installiert ein neueres `ruff` (0.17.x) als die lokale Umgebung (0.16.9), neue SIM102-Meldung | behoben in `61d674f`; vor dem Push auch mit aktuellem `ruff` prüfen | gelöst |
 | Zu strenger Parser (DESi-Lehre) | Rohantworten, `reparse.py`, Formfehler ≠ Urteil | übernommen (v4) |
 
 ## 5. Relevante frühere Arbeiten
