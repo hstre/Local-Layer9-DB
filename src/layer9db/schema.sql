@@ -355,3 +355,26 @@ CREATE TABLE review_failures (
     seq         INTEGER NOT NULL,
     PRIMARY KEY (round, reviewer)
 );
+
+-- ADR-0009 E2: results of checks executed outside the engine (proof assistant, CAS/SMT,
+-- enumeration, numerical, data). Only hashes and references are journaled; the engine never runs
+-- code. Level, effect and suspension are derived (rules.check_states), never stored here.
+CREATE TABLE checks (
+    handle       TEXT PRIMARY KEY,            -- U-1
+    claim        TEXT NOT NULL,
+    method       TEXT NOT NULL,               -- M-n with a check_kind
+    kind         TEXT NOT NULL,               -- vocab.RECORDED_CHECK_KINDS, copied from the method
+    result       TEXT NOT NULL,               -- vocab.CHECK_RESULTS
+    scope        TEXT NOT NULL,               -- vocab.CHECK_SCOPES
+    author       TEXT NOT NULL,               -- last identity of the chain
+    family       TEXT,
+    method_sha   TEXT,                        -- artifact hash of the method at recording
+    input_sha    TEXT,
+    output_sha   TEXT,
+    formalization_sha TEXT,
+    reproduces   TEXT,                        -- U-n this run repeats (same method and input)
+    data_json    TEXT NOT NULL,
+    seq          INTEGER NOT NULL
+);
+CREATE INDEX ix_checks_claim ON checks (claim);
+CREATE INDEX ix_checks_method ON checks (method);

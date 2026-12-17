@@ -128,6 +128,15 @@ def visible_objections(conn: sqlite3.Connection, where: str, args: tuple, *,
     return [o for o in rows if can_read_objection(conn, o, reader)]
 
 
+def visible_checks(conn: sqlite3.Connection, where: str, args: tuple, *,
+                   reader: str | None = None) -> list[sqlite3.Row]:
+    """Recorded checks (ADR-0009): a check of a claim whose information state is frozen is
+    embargoed like any other later contribution, except for its author (ADR-0003 §2)."""
+    rows = conn.execute(f"SELECT * FROM checks WHERE {where} ORDER BY seq", args).fetchall()
+    return [c for c in rows if (reader is not None and reader == c["author"])
+            or not claim_embargoed(conn, c["claim"], c["seq"])]
+
+
 def require_review(conn: sqlite3.Connection, review: sqlite3.Row, reader: str | None) -> None:
     if not can_read_review(conn, review, reader):
         raise BlindViolation(

@@ -160,6 +160,13 @@ FLAGS = (
     "SHARED_DEPENDENCY",
     "EXTRACTION_VERIFIED",
     "VERDICT_OBJECTION_CONFLICT",   # ADR-0007: final verdicts and objection states disagree
+    # ADR-0009 E5: a deterministic check verified the claim with general scope. The umbrella bit
+    # plus one bit per kind, so that proof, symbolic verification and exhaustive enumeration stay
+    # distinguishable for good. Neither a review, a jury nor a numerical check can set them.
+    "FORMALLY_VERIFIED",
+    "FORMAL_PROOF_CHECKED",
+    "SYMBOLICALLY_VERIFIED",
+    "EXHAUSTIVELY_ENUMERATED",
 )
 FLAG_BIT = {name: 1 << i for i, name in enumerate(FLAGS)}
 CROSS_EXAMINATION_FIELDS = (
@@ -182,6 +189,50 @@ PROCEDURE_FLAGS = frozenset(
         "EXTRACTION_VERIFIED",
     }
 )
+
+# ── verification procedures (ADR-0009) ─────────────────────────────────────────────────────
+# The eight kinds of check. There is no total order: strength depends on the claim's category
+# and on the scope a result reaches.
+CHECK_KINDS = (
+    "formal_proof",      # proof assistant (Lean, Coq, Isabelle, …)
+    "symbolic",          # computer algebra, SMT
+    "enumeration",       # complete enumeration of a finite domain
+    "numerical",         # numerical reproduction of concrete values
+    "empirical_data",    # check or re-analysis against data
+    "source_check",      # existence and faithful rendering of a source
+    "expert_review",     # independent expert judgement
+    "anti_delphi",       # blind reviews, then cross-examination
+)
+# Kinds whose results are recorded with ``record_check`` (executed outside the engine). Source
+# checks, expert judgements and anti-Delphi rounds keep their existing operations.
+RECORDED_CHECK_KINDS = ("formal_proof", "symbolic", "enumeration", "numerical", "empirical_data")
+# Kinds that can verify a claim in general (FORMALLY_VERIFIED) and their kind-specific bit.
+FORMAL_CHECK_FLAG = {
+    "formal_proof": "FORMAL_PROOF_CHECKED",
+    "symbolic": "SYMBOLICALLY_VERIFIED",
+    "enumeration": "EXHAUSTIVELY_ENUMERATED",
+}
+CHECK_SCOPES = ("general", "bounded", "instance", "sample", "provenance", "judgement")
+# The scopes a result of each kind may claim, widest first. A numerical check is never general
+# (ADR-0009 rule 2); an enumeration is general only over a declared finite domain.
+KIND_SCOPES = {
+    "formal_proof": ("general",),
+    "symbolic": ("general", "bounded"),
+    "enumeration": ("general", "bounded"),
+    "numerical": ("bounded", "instance"),
+    "empirical_data": ("sample",),
+    "source_check": ("provenance",),
+    "expert_review": ("judgement",),
+    "anti_delphi": ("judgement",),
+}
+CHECK_RESULTS = (
+    "holds",             # the check confirms the claim within its scope
+    "witness_against",   # a concrete input that violates the claim
+    "rejected",          # the proof / derivation was rejected: never refutes the claim
+    "undecided",         # time limit, SMT unknown, formally undecidable
+    "error",             # technical failure: no result
+)
+WITNESS_FINDINGS = ("confirms", "disputes")
 
 # Model families (ADR-0001 §4). Free-form families are allowed; these are the known ones.
 KNOWN_FAMILIES = ("openai", "anthropic", "google")
@@ -207,6 +258,7 @@ NODE_PREFIX = {
 }
 PREFIX_TYPE = {v: k for k, v in NODE_PREFIX.items()}
 LINK_PREFIX = "L"
+CHECK_PREFIX = "U"   # ADR-0009: a recorded check ("Untersuchung"); P, K, C are taken
 IDENTITY_PREFIX = "I"
 
 SPACE = {
@@ -244,6 +296,10 @@ RELATIONS: dict[str, tuple[frozenset[str], frozenset[str]]] = {
     "ANSWERS": (_CLAIM, frozenset({"question"})),
     "MOTIVATES": (_CLAIM, frozenset({"question"})),
     "TESTS": (frozenset({"method"}), _CLAIM | frozenset({"question"})),
+    # ADR-0009 E6: a claim about a method (its correctness for a class of claims)
+    "CONCERNS_METHOD": (_CLAIM, frozenset({"method"})),
+    # ADR-0009 E1: a new version of a method (methods are immutable)
+    "SUPERSEDES": (frozenset({"method"}), frozenset({"method"})),
     "BLOCKS": (frozenset({"question"}), frozenset({"question"})),
     "USES_METHOD": (_CLAIM | frozenset({"question", "attempt"}), frozenset({"method"})),
     "DEPENDS_ON": (_CLAIM, frozenset({"assumption"})),
@@ -301,5 +357,9 @@ CONTROLLED_FIELDS = frozenset(
         "attempts",
         "result_reference",
         "origin",
+        # check provenance and effect are derived (ADR-0009)
+        "check_level",
+        "suspended",
+        "effective",
     }
 )

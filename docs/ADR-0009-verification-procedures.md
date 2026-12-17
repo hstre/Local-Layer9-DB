@@ -1,14 +1,23 @@
 # ADR-0009 — Prüfverfahren nach Stärke: stärkste geeignete Prüfung statt automatischer Jury
 
-Status: **Vorschlag, nicht umgesetzt.** Datum: 2026-12-17.
-Auftrag: „Ergänze die Architektur von Layer 9 um folgendes Grundprinzip …“ (Nutzer, 2026-12-17).
+Status: **freigegeben und umgesetzt (Fassung 2), Engine-Generation 5.** Datum: 2026-12-17.
+Auftrag: „Ergänze die Architektur von Layer 9 um folgendes Grundprinzip …“ (Nutzer, 2026-12-17);
+Freigabe aller fünf Schritte mit den Präzisierungen P1–P9 (Nutzer, 2026-12-17, §8).
 Es gelten ADR-0001 bis ADR-0008.
 
+Fassungen: **1** (`4533246`) Vorschlag mit Bestandsaufnahme. **2** Umsetzung nach Freigabe; was
+dabei vom Entwurf in §5 abweicht, steht in §9. §1–§7 sind der Entwurf und bleiben als solcher
+stehen.
+
 **Abgrenzung.**
-- Diese Entscheidung ändert **nichts** am eingefrorenen Versuchsplan ADR-0008 (Fassung 5): keine
-  Fälle, Prompts, Referenzen, Konfiguration oder Auswertung.
-- Sie ändert auch nichts an Engine, Regelwerk oder Journal. Sie hält den Bestand fest und
-  beschreibt die minimal nötigen Erweiterungen. Umgesetzt wird erst nach Freigabe (§8).
+- Diese Entscheidung ändert **nichts** am eingefrorenen Versuchsplan ADR-0008: keine Fälle,
+  Prompts, Referenzen, Konfiguration oder Auswertung. Der Wirksamkeitstest nimmt keine
+  Prüfungen auf und läuft mit Statuslogik 2.
+- Historische Journale werden unverändert wiedergegeben: Neue Pflichtregeln gelten ab
+  Generation 5; Prüfungen gibt es nur ab Generation 5. Geprüft an 258 Journalen (alle Tests,
+  synthetische Läufe, alle Experimente) über sämtliche Cache-Tabellen; dauerhaft als Test
+  `tests/test_replay_history.py` mit Fingerabdrücken, die mit dem Code vor der Änderung
+  (`fe9cb97`) erzeugt wurden.
 
 ## 0. Grundprinzip
 
@@ -337,7 +346,78 @@ eingefrorenen Plan nicht zu berühren):
   (NORMATIVE, SPECULATIVE, Deutung, Formalisierung), nur **übertragen**. Das ist eine
   Gültigkeitsgrenze, die im Abschlussbericht des Versuchs zu nennen ist.
 
-## 8. Vorgeschlagene Umsetzung (nichts freigegeben)
+## 8. Freigabe, Präzisierungen und Umsetzung
+
+**Präzisierungen der Freigabe** (Nutzer, 2026-12-17) und wo sie umgesetzt und geprüft sind
+(`tests/test_verification.py`):
+
+| | Präzisierung | Umsetzung |
+|---|---|---|
+| P1 | Ein gültiger, unabhängig überprüfter Gegenbeweis widerlegt ohne menschliche Beteiligung und unabhängig von Mehrheitsurteilen. | `rules.check_states` → `refutes`; Status `refuted` vor jeder Runde, auch gegen einstimmiges `support` (dann `VERDICT_OBJECTION_CONFLICT`). Test: alle Prüfschritte durch Werkzeug- und LLM-Identitäten. |
+| P2 | Reproduktion desselben Skripts mit gleichem Ausgabe-Hash belegt Reproduzierbarkeit, keine Richtigkeit. Gegenbeispiele werden unabhängig auf Voraussetzungen und Widerlegungswirkung geprüft. | Stufe `reproduced` allein bewirkt nichts. `check_witness` verlangt beide Aussagen (`preconditions_met`, `refutes`) mit Begründung, von einer Identität, die weder die Prüfung erfasst noch den Claim aufgestellt hat. Abweichende Reproduktion → Einwand gegen die Prüfung. |
+| P3 | `FORMALLY_VERIFIED` zählt als eine Herleitungslinie; Wiederholungen erzeugen keine Unabhängigkeit. | Unter `status_logic: 3` genau +1 Linie, gleich wie viele Prüfungen. |
+| P4 | Beweis, symbolische Verifikation und Enumeration bleiben unterscheidbar. | Sammelbit `FORMALLY_VERIFIED` plus je Art ein eigenes Bit (`FORMAL_PROOF_CHECKED`, `SYMBOLICALLY_VERIFIED`, `EXHAUSTIVELY_ENUMERATED`, Bits 14–17); die Art steht unveränderlich in der Prüfung. |
+| P5 | Offene begründete Einwände gegen eine Prüfung oder ihre Methode setzen Widerlegungs- und Verifikationswirkung aus. | Einwand mit `against: U-n` oder `target: M-n`; offen oder bestätigt → `suspended`. Zurückziehen hebt die Aussetzung auf. |
+| P6 | Fehlerhafte Methode: abhängige Ergebnisse identifizierbar, nötigenfalls zur Neuprüfung vorgemerkt; keine automatische Umkehrung. | `query.dependents_of_method`, `query.method_record`. Eine Prüfung, die entscheiden oder verifizieren würde, aber ausgesetzt ist, setzt den Claim auf `needs_rereview` — nie auf das Gegenteil. |
+| P7 | Schrittweise, mit Regressionstests, unverändertem Replay, aktuellem `HANDOVER.md`. | 26 Tests in `test_verification.py`, 6 in `test_replay_history.py`; Replay-Vergleich siehe Abgrenzung. |
+| P8 | Vorher die beiden Parserbefunde zu `4533246` beheben. | ADR-0008 Fassung 6 (`fe9cb97`), vor der Umsetzung. |
+| P9 | Wirksamkeitstest getrennt; keine bezahlten Aufrufe. | Keine Änderung an ADR-0008 durch diese Umsetzung; kein Modellaufruf. |
+
+**Umgesetzt:**
+
+| Schritt | Inhalt | Code |
+|---|---|---|
+| 1 | Vokabular (`CHECK_KINDS`, `CHECK_SCOPES`, `KIND_SCOPES`, `CHECK_RESULTS`); Methodenfelder ab Generation 5 (Art, Voraussetzungen, Grenzen, Reichweite, Artefakt); Hinweise auf gleiche Artefakte und ähnliche Titel; `record_check` mit Hashes; Nachweisstufen; `methods_for` | `vocab.py`, `engine._check_method_fields`, `engine._op_record_check`, Tabelle `checks`, `query.methods_for` |
+| 2 | `check_formalization`, `check_witness`; Merkmale (P4); Prüfübersicht im Statusdatensatz (`checks`, nur wenn vorhanden) | `engine`, `rules.check_states`, `rules.Derived` |
+| 3 | Widerlegung durch nachgeprüftes Gegenbeispiel (P1, P2); Aussetzung (P5); Neuprüfung statt Umkehr (P6); `status_logic: 3` für P3 | `rules.derive` |
+| 4 | `CONCERNS_METHOD`, `SUPERSEDES`; Einwände gegen Methoden; Weitergabe an abhängige Claims; Bewährung als Zählung | `engine._claims_affected_by`, `engine._recompute`, `rules.method_suspension`, `query.method_record`, `query.method_versions`, `query.dependents_of_method` |
+| 5 | Prüfplanung; Kennzahl „Jury trotz entscheidender Prüfung“ | `research/check_plan.py`, `metrics.jury_despite_check` |
+
+## 9. Abweichungen vom Entwurf (§5) und Gründe
+
+1. **Widerlegung nicht an Statuslogik 3 gebunden (E4).** Prüfungen gibt es erst ab
+   Generation 5, also ändern sie keine historische Wiedergabe. Eine Widerlegung muss auch ohne
+   Begutachtungsrunde wirken; ein Regelwerk wird aber erst beim Öffnen einer Runde gebunden.
+   Deshalb wirkt das nachgeprüfte Gegenbeispiel unabhängig vom Regelwerk. `status_logic: 3`
+   regelt nur, ob `FORMALLY_VERIFIED` als Herleitungslinie zählt (P3).
+2. **Gegenbeispiel: Zeugenprüfung statt Formalisierungsprüfung.** Für die Widerlegung prüft
+   `check_witness` das Gegenbeispiel unmittelbar an der Aussage, wie sie formuliert ist
+   (Voraussetzungen und Widerlegungswirkung, P2). Eine Formalisierungsprüfung ist dafür nicht
+   nötig; für die positive Verifikation bleibt sie Pflicht.
+3. **Vier Bits statt einem** (P4).
+4. **Keine Linienzusammenlegung über Methodenketten.** Da `FORMALLY_VERIFIED` genau eine Linie
+   ist (P3), braucht es keine Union über Artefakt-Hashes. Übernimmt ein Gutachten die Herleitung
+   einer Prüfung, gibt es `derivation.kind = adopted` an; das ist ohnehin keine eigene Linie.
+5. **Einwände gegen eine Prüfung wirken nur auf die Prüfung.** Sie gehen nicht in die
+   Vorrangordnung des Claims ein (ein `scope`-Einwand gegen ein Gegenbeispiel macht den Claim
+   nicht „strittig“) und setzen nicht das Merkmal `OPEN_OBJECTION`; sie stehen in der
+   Prüfübersicht unter `suspended`.
+6. **Gescheiterte Prüfungen** (`rejected`, `undecided`, `error`) erscheinen in `dead_ends`
+   statt als zusätzliche `attempt`-Knoten.
+7. **Vorgeschlagene Methodenaussagen zählen.** Ein `CONCERNS_METHOD`-Link wirkt auch im Zustand
+   `proposed`. Begründung: Einwände gegen Methoden darf ohnehin jede Identität erheben (P5);
+   sonst könnte ein Modell eine Methode direkt anfechten, aber nicht über eine Methodenaussage.
+8. **Keine Beispielmethode aus `tools/check_efficacy_references.py`.** Die Nachrechnungen
+   gehören zu den Referenzlösungen des Wirksamkeitstests; sie dürfen keinem Modell zugänglich
+   werden und bleiben deshalb außerhalb jedes Wissensspeichers.
+
+## 10. Grenzen
+
+- **Ausführung außerhalb.** Die Engine prüft Hashes und Regeln, nicht, ob ein Skript
+  tatsächlich lief oder richtig ist. Dafür gibt es die Reproduktion durch eine andere Identität,
+  die unabhängige Prüfung von Formalisierung und Gegenbeispiel und Einwände gegen Methoden.
+- **Unabhängigkeit ist erklärt.** Zwei Werkzeugidentitäten können auf derselben Maschine laufen;
+  Identitäten registriert nur ein Mensch, ihre Unabhängigkeit bleibt `declared` (ehrliches
+  MIVP).
+- **Planung schlägt vor.** `check_plan` liest die vom Aufrufer erklärten Formmerkmale; es
+  erkennt nicht selbst, ob eine Aussage formalisierbar ist. Bezahlte Prüfungen bleiben an
+  Freigabe, Workflow-Schalter und Budgetgrenze gebunden.
+- **Bewährung ist eine Zählung.** `method_record` zählt Einsätze, Reproduktionen, Aussetzungen
+  und Übereinstimmung mit Prüfungen anderer Art; daraus wird keine Zuverlässigkeitsquote.
+
+## 11. Entwurf der Umsetzung (Fassung 1, überholt durch §8)
+
+Die drei offenen Entscheidungen unten sind beantwortet: alle Schritte freigegeben; `FORMALLY_VERIFIED` zählt als eine Linie (P3); ein unabhängig überprüfter Gegenbeweis widerlegt ohne menschliche Beteiligung (P1).
 
 | Schritt | Inhalt | Generation / Regelwerk | Kosten |
 |---|---|---|---|

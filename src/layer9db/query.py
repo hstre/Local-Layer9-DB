@@ -239,6 +239,130 @@ def dead_ends(conn: sqlite3.Connection, target: str) -> list[dict[str, Any]]:
         d = json.loads(r["data_json"])
         if d["result"] in ("failure", "inconclusive", "partial"):
             out.append({"handle": r["handle"], "description": r["text"], **d})
+    # ADR-0009 rule 3: a rejected proof, an undecided or failed check is a reusable negative
+    # result, never a refutation
+    for c in access.visible_checks(conn, "claim=? AND result IN ('rejected', 'undecided', "
+                                   "'error') AND reproduces IS NULL", (target,)):
+        out.append({"handle": c["handle"], "method": c["method"], "result": c["result"],
+                    **json.loads(c["data_json"])})
+    return out
+
+
+def checks_of(conn: sqlite3.Connection, claim: str, *, reader: str | None = None
+              ) -> list[dict[str, Any]]:
+    """Recorded checks of a claim with their derived state (ADR-0009), reproductions included."""
+    from .rules import check_states
+
+    states = {c["handle"]: c for c in check_states(conn, claim)}
+    out = []
+    for c in access.visible_checks(conn, "claim=?", (claim,), reader=reader):
+        item = {k: c[k] for k in ("handle", "method", "kind", "result", "scope", "author",
+                                  "reproduces", "seq")}
+        item.update(json.loads(c["data_json"]))
+        if c["handle"] in states:
+            item["derived"] = states[c["handle"]]
+        out.append(item)
+    return out
+
+
+def method_versions(conn: sqlite3.Connection, method: str) -> list[str]:
+    """The SUPERSEDES chain through ``method``, oldest first (ADR-0009 E1)."""
+    def step(h: str, col_from: str, col_to: str) -> str | None:
+        row = conn.execute(f"SELECT {col_to} FROM links WHERE {col_from}=? AND rel='SUPERSEDES' "
+                           "AND state!='retired' ORDER BY created_seq LIMIT 1", (h,)).fetchone()
+        return row[0] if row else None
+    older, newer, seen = [], [], {method}
+    h = method
+    while (h := step(h, "src", "dst")) and h not in seen:
+        older.insert(0, h)
+        seen.add(h)
+    h = method
+    while (h := step(h, "dst", "src")) and h not in seen:
+        newer.append(h)
+        seen.add(h)
+    return [*older, method, *newer]
+
+
+def method_record(conn: sqlite3.Connection, method: str, *, reader: str | None = None
+                  ) -> dict[str, Any]:
+    """Provenance and track record of one method version (ADR-0009 rule 8, E6). Counts only:
+    no reliability rate, no probability, no error rate without an independent reference. The
+    record belongs to exactly this version; nothing is inherited along SUPERSEDES."""
+    from .rules import check_states, method_suspension
+
+    m = _row(conn, method)
+    if m is None or m["type"] != "method":
+        raise KeyError(f"{method} is not a method")
+    uses = [c for c in access.visible_checks(conn, "method=?", (method,), reader=reader)
+            if not c["reproduces"]]
+    states = {}
+    for claim in sorted({c["claim"] for c in uses}):
+        states.update({s["handle"]: s for s in check_states(conn, claim)})
+    results: dict[str, int] = {}
+    reproduced = suspended = agree = disagree = 0
+    for c in uses:
+        results[c["result"]] = results.get(c["result"], 0) + 1
+        st = states.get(c["handle"], {})
+        reproduced += st.get("level") == "reproduced"
+        suspended += bool(st.get("suspended"))
+        if c["result"] not in ("holds", "witness_against"):
+            continue
+        for o in states.values():
+            if (o["method"] == method or o["handle"] == c["handle"] or o["kind"] == c["kind"]
+                    or o["result"] not in ("holds", "witness_against")
+                    or not (o["refutes"] or o["verifies"])):
+                continue
+            same_claim = conn.execute("SELECT claim FROM checks WHERE handle=?",
+                                      (o["handle"],)).fetchone()[0] == c["claim"]
+            if same_claim:
+                agree += o["result"] == c["result"]
+                disagree += o["result"] != c["result"]
+    data = json.loads(m["data_json"])
+    return {
+        "method": method, "title": m["text"], "state": m["state"],
+        "check_kind": data.get("check_kind"), "preconditions": data.get("preconditions"),
+        "limits": data.get("limits"), "scope": data.get("scope"),
+        "artifact": data.get("artifact"), "tool": data.get("tool"),
+        "versions": method_versions(conn, method),
+        "provenance": provenance(conn, method, reader=reader),
+        "uses": len(uses), "results": dict(sorted(results.items())),
+        "reproduced": reproduced, "suspended_now": suspended,
+        "confirmed_by_other_kind": agree, "contradicted_by_other_kind": disagree,
+        "objections_against_checks": sorted(
+            o["handle"] for o in access.visible_objections(conn, "1", (), reader=reader)
+            if o["against"] in {c["handle"] for c in uses}),
+        "suspension": method_suspension(conn, method),
+        "claims_about_method": [r[0] for r in conn.execute(
+            "SELECT src FROM links WHERE dst=? AND rel='CONCERNS_METHOD' "
+            "AND state IN ('proposed', 'active') "
+            "ORDER BY src", (method,))],
+    }
+
+
+def methods_for(conn: sqlite3.Connection, check_kind: str, *, reader: str | None = None
+                ) -> list[dict[str, Any]]:
+    """Existing methods of a kind with their record, so that a suitable one is found before a
+    new one is built (ADR-0009 rule 6). Withdrawn methods are left out; superseded versions are
+    listed with their successors in ``versions``."""
+    if check_kind not in vocab.CHECK_KINDS:
+        raise ValueError(f"check_kind must be one of {vocab.CHECK_KINDS}")
+    return [method_record(conn, r[0], reader=reader) for r in conn.execute(
+        "SELECT handle FROM nodes WHERE type='method' AND state!='deprecated' "
+        "AND json_extract(data_json, '$.check_kind')=? ORDER BY created_seq", (check_kind,))]
+
+
+def dependents_of_method(conn: sqlite3.Connection, method: str, *, reader: str | None = None
+                         ) -> list[dict[str, Any]]:
+    """Every result that depends on a method (ADR-0009 rule 6): its checks (reproductions
+    included) and their claims with the current derived status. When a method is found faulty
+    (objection against it, or a claim about it refuted or contested), these are the results to
+    re-examine; the engine marks claims whose check would have decided ``needs_rereview`` and
+    never reverses a verdict by itself."""
+    out = []
+    for c in access.visible_checks(conn, "method=?", (method,), reader=reader):
+        n = _row(conn, c["claim"])
+        out.append({"check": c["handle"], "claim": c["claim"], "result": c["result"],
+                    "reproduces": c["reproduces"], "claim_status": n["epistemic_status"]})
     return out
 
 

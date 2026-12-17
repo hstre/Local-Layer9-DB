@@ -13,9 +13,11 @@ Zuletzt aktualisiert: 2026-12-17.
 - **Aktueller Stand:** ADR-0008 **Fassung 6** eingefroren (Parser: ungültige Claim-Kennungen
   und widersprüchliche Urteile werden abgelehnt). Fassung 4: `7b6214a`, Fassung 5: `a6cca00`.
   Fassung 6: `git log -- src/layer9db/research/prompts.py`.
-  ADR-0009 ist freigegeben und wird schrittweise umgesetzt (Stand in §3).
+  ADR-0009 **Fassung 2 umgesetzt** (Engine-Generation 5, Präzisierungen P1–P9;
+  Abweichungen in ADR-0009 §9, Grenzen in §10). Commit: `git log -- tests/test_verification.py`.
 - **Prüfstand:**
-  - Tests: 305 grün;
+  - Tests: 337 grün (davon 26 ADR-0009, 6 Replay historischer Journale);
+  - Replay-Vergleich: 258 Journale vor/nach der Änderung tabellenweise gleich (0 Abweichungen);
   - `ruff` sauber;
   - alle Journale unter `experiments/` verifiziert;
   - kostenlose Simulation des Wirksamkeitstests gelaufen
@@ -38,6 +40,8 @@ Zuletzt aktualisiert: 2026-12-17.
 | 2026-12-17 | DESi-Erkenntnisse übernommen: Rohantworten speichern, Nachauswertung ohne Aufrufe, Urteil trotz Formfehler getrennt plus Sensitivitätsanalyse, Fehlerklassen, Bericht in zwei Teilen, Reservefaktor 2,5 | ADR-0008 v4 §9 |
 | 2026-12-17 | Arbeitsregel „erst zurückschauen, dann bauen“; diese Datei | `CLAUDE.md` |
 | 2026-12-17 | Grundprinzip „stärkstes geeignetes, wirtschaftlich vertretbares Prüfverfahren; keine automatische Jury, wo deterministisch prüfbar“: Bestandsaufnahme und minimale Erweiterungen E1–E7 dokumentiert, **nicht umgesetzt** | ADR-0009 (Vorschlag) |
+| 2026-12-17 | ADR-0009 freigegeben mit P1–P9: unabhängig geprüfter, reproduzierter Gegenbeweis widerlegt ohne Mensch und gegen jede Mehrheit; Reproduktion zeigt nur Reproduzierbarkeit; `FORMALLY_VERIFIED` = eine Ableitungslinie; Beweis/symbolisch/Enumeration getrennt; Einwände gegen Prüfung oder Methode setzen beide Wirkungen aus; fehlerhafte Methode → abhängige Ergebnisse auffindbar, `needs_rereview`, keine automatische Umkehr; Parserbefunde zuerst behoben (v6); Hauptversuch getrennt | ADR-0009 Fassung 2 §8 |
+| 2026-12-17 | Zukünftige Forschungsfrage FQ-1 (Anti-Delphi bei offenen Problemen ohne Referenz) festgehalten, **kein** Versuch entwickelt | `docs/RESEARCH_QUESTIONS.md` |
 | 2026-12-17 | Llama 3.3 70B statt 3.1 70B (Nutzer: „Llama 3.3 ja“). Gilt für den Versuch; die endgültige Modellauswahl für den Betrieb ist **nicht** festgelegt: sie soll themenabhängig sein und eine Wirtschaftlichkeitsprüfung enthalten. | ADR-0008 v5 |
 
 ## 3. Offene Aufgaben
@@ -53,10 +57,11 @@ Zuletzt aktualisiert: 2026-12-17.
    (`report_review_failure` erweitern), damit Runden regulär schließen. Nicht freigegeben,
    nicht umgesetzt.
 5. **Hauptversuch** (35 Fälle, Grenze $6) erst nach 1., 2. und ausdrücklicher Freigabe.
-6. **ADR-0009 (Prüfverfahren nach Stärke):** Freigabe der Umsetzungsschritte 1–5 (§8) und drei
-   offene Fragen: (a) erfüllt `FORMALLY_VERIFIED` Validierungsbedingung 7? (b) widerlegt ein
-   reproduzierter Gegenbeweis ohne menschliche Beteiligung? (c) Reihenfolge der Schritte.
-   Ein Gegenreview durch ChatGPT wäre sinnvoll. Keine API-Kosten.
+6. **ADR-0009 umgesetzt, Gegenreview offen:** ChatGPT sollte die Umsetzung prüfen, vor allem
+   die Abweichungen (ADR-0009 §9) und Grenzen (§10). Die Engine führt keinen Code aus; ob ein
+   journalisierter Hash wirklich zu einem Lauf gehört, sichert erst die Reproduktion durch eine
+   andere Identität.
+7. **FQ-1** (`docs/RESEARCH_QUESTIONS.md`): nur festgehalten, kein Versuch.
 
 ## 4. Bekannte Fehler und bisherige Lösungsversuche
 
@@ -105,10 +110,10 @@ Zuletzt aktualisiert: 2026-12-17.
 
 ## 7. Nächster konkreter Schritt
 
-Fassung 5 ist eingefroren und gepusht. **Warten auf:**
+ADR-0008 Fassung 6 und ADR-0009 Fassung 2 sind gepusht. **Warten auf:**
 
-- das Gegenreview durch ChatGPT;
-- die Entscheidungen des Nutzers zu offenen Aufgaben 2, 4 und 6.
+- das Gegenreview durch ChatGPT (Fassung 6 und ADR-0009-Umsetzung);
+- die Entscheidungen des Nutzers zu offenen Aufgaben 2 und 4.
 
 Ohne Freigabe startet kein bezahlter Lauf.
 

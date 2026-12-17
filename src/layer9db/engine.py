@@ -34,7 +34,7 @@ from .journal import Journal, JournalError, seal_record
 # Engine generation stamped on every new journal record. Validation behaviour that would refuse
 # or reshape operations differently is gated on it, so records written by an older engine replay
 # to exactly the state they produced (records without ``gen`` are generation 2 = ADR-0002).
-ENGINE_GENERATION = 4
+ENGINE_GENERATION = 5   # 5: ADR-0009 (methods with check kind, recorded checks)
 
 
 class OpError(Exception):
@@ -439,10 +439,16 @@ class Layer9:
     def _claims_affected_by(self, handle: str) -> set[str]:
         """Claims whose derived status may depend on ``handle``."""
         c = self.conn
-        if handle.startswith(("R-", "V-", "O-")):
-            table = {"R": "rounds", "V": "reviews", "O": "objections"}[handle[0]]
+        if handle.startswith(("R-", "V-", "O-", vocab.CHECK_PREFIX + "-")):
+            table = {"R": "rounds", "V": "reviews", "O": "objections",
+                     vocab.CHECK_PREFIX: "checks"}[handle.split("-")[0]]
             row = c.execute(f"SELECT claim FROM {table} WHERE handle=?", (handle,)).fetchone()
-            return {row[0]} if row else set()
+            if row is None:
+                return set()
+            if row[0].startswith(vocab.NODE_PREFIX["method"] + "-"):
+                # an objection against a method (ADR-0009): every claim with a check using it
+                return self._claims_affected_by(row[0])
+            return {row[0]}
         if handle.startswith(vocab.LINK_PREFIX + "-"):
             row = c.execute("SELECT src, dst FROM links WHERE handle=?", (handle,)).fetchone()
             out: set[str] = set()
@@ -458,6 +464,11 @@ class Layer9:
         if t == "assumption":
             return {r[0] for r in c.execute(
                 "SELECT src FROM links WHERE dst=? AND rel='DEPENDS_ON'", (handle,))}
+        if t == "method":
+            # ADR-0009 rule 6: every result that depends on the method, and claims about it
+            return {r[0] for r in c.execute(
+                "SELECT claim FROM checks WHERE method=?", (handle,))} | {r[0] for r in c.execute(
+                    "SELECT src FROM links WHERE dst=? AND rel='CONCERNS_METHOD'", (handle,))}
         if t in ("source", "evidence"):
             related = {handle}
             if t == "source":
@@ -511,6 +522,13 @@ class Layer9:
                         "SELECT src FROM links WHERE dst=? AND rel='DERIVED_FROM' "
                         "AND state='active'", (claim,))
                 )
+                # ADR-0009 rule 6: the status of a claim about a method decides whether checks
+                # with that method count; their claims are re-derived
+                queue += sorted({
+                    r[0] for r in self.conn.execute(
+                        "SELECT DISTINCT k.claim FROM links l JOIN checks k ON k.method=l.dst "
+                        "WHERE l.src=? AND l.rel='CONCERNS_METHOD'", (claim,))
+                } - {claim})
 
     def _insert_node(self, ctx: _Ctx, ntype: str, text: str, **cols: Any) -> str:
         handle = self._next(vocab.NODE_PREFIX[ntype])
@@ -854,6 +872,8 @@ class Layer9:
                 dedupe = "arxiv:" + str(p["arxiv"]).strip().lower()
         elif ntype in ("concept", "entity"):
             dedupe = ctx.idf.key(ntype, text)
+        elif ntype == "method" and ctx.gen >= 5 and p.get("check_kind") is not None:
+            p = self._check_method_fields(ctx, p)
         if dedupe is not None:
             row = self.conn.execute(
                 "SELECT handle FROM nodes WHERE dedupe_key=?", (dedupe,)
@@ -863,7 +883,9 @@ class Layer9:
                 ctx.handles.append(row["handle"])
                 return
         sim = None
-        if ntype in ("concept", "entity"):
+        if ntype in ("concept", "entity") or (ntype == "method" and ctx.gen >= 5):
+            # ADR-0009 rule 6: similar methods are pointed out before a new one is used; never
+            # merged (ADR-0003)
             sim = similarity_key(str(text))
             self._note_lookalikes(ctx, ntype, sim)
         data = {k: v for k, v in p.items() if k not in ("type", self._TEXT_FIELD.get(ntype))}
@@ -871,6 +893,39 @@ class Layer9:
                               similarity_key=sim, data_json=canonical_json(data))
         self._prov(ctx, h, "create")
         ctx.handles.append(h)
+
+    def _check_method_fields(self, ctx: _Ctx, p: dict[str, Any]) -> dict[str, Any]:
+        """ADR-0009 E1 / rule 5: a method meant for checks states its kind, preconditions,
+        limits of validity and the widest scope it can reach; code-based kinds name their
+        artifact by hash. Methods are immutable: a change is a new method (SUPERSEDES)."""
+        kind = p.get("check_kind")
+        if kind not in vocab.CHECK_KINDS:
+            raise OpError("bad_field", f"check_kind must be one of {vocab.CHECK_KINDS}")
+        out = dict(p)
+        for key in ("preconditions", "limits"):
+            val = p.get(key)
+            if not isinstance(val, list) or not val:
+                raise OpError("missing_field", f"a check method needs {key} (non-empty list): "
+                              "assumptions and limits of validity are documented (ADR-0009 "
+                              "rule 5)")
+            out[key] = [_justification(v, f"{key} entry") for v in val]
+        scope = p.get("scope")
+        if scope not in vocab.KIND_SCOPES[kind]:
+            raise OpError("bad_field", f"scope of a {kind} method must be one of "
+                          f"{vocab.KIND_SCOPES[kind]}")
+        art = p.get("artifact")
+        if art is not None:
+            sha = _ref(art, "artifact")
+            for r in self.conn.execute(
+                "SELECT handle FROM nodes WHERE type='method' "
+                "AND json_extract(data_json, '$.artifact.sha256')=? ORDER BY created_seq", (sha,)
+            ):
+                ctx.notes.append(f"a method with the same artifact exists as {r[0]}; reuse it "
+                                 "unless this is deliberate (not merged)")
+        elif kind in ("formal_proof", "symbolic", "enumeration", "numerical"):
+            ctx.notes.append("no artifact {ref, sha256}: checks with this method stay at most "
+                             "claimed")
+        return out
 
     # ── links ────────────────────────────────────────────────────────────────────────────────
 
@@ -909,6 +964,12 @@ class Layer9:
         for n in (s, d):
             if n["state"] in ("deprecated", "superseded"):
                 raise OpError("inactive_endpoint", f"{n['handle']} is {n['state']}")
+        if rel == "SUPERSEDES":
+            ks = json.loads(s["data_json"] or "{}").get("check_kind")
+            kd = json.loads(d["data_json"] or "{}").get("check_kind")
+            if ks != kd:
+                raise OpError("bad_link", f"a new version keeps the check kind ({kd} → {ks}); "
+                              "a different kind is a different method")
         if rel == "CONTRADICTS":
             if (s["scope_json"] or "") != (d["scope_json"] or ""):
                 raise OpError(
@@ -1357,9 +1418,12 @@ class Layer9:
         )
         # freeze the derived state as of opening (ADR-0003 §2)
         d = rules.derive(self.conn, claim["handle"])
-        self.conn.execute("UPDATE rounds SET frozen_json=? WHERE handle=?", (canonical_json(
-            {"status": d.status, "flags": d.flags, "flag_evidence": d.flag_evidence,
-             "levels": d.levels, "reasons": d.reasons}), h))
+        frozen = {"status": d.status, "flags": d.flags, "flag_evidence": d.flag_evidence,
+                  "levels": d.levels, "reasons": d.reasons}
+        if d.checks:
+            frozen["checks"] = d.checks     # ADR-0009; absent before, so old caches match
+        self.conn.execute("UPDATE rounds SET frozen_json=? WHERE handle=?",
+                          (canonical_json(frozen), h))
         ctx.handles.append(h)
         ctx.touched.add(h)
         ctx.notes.append(f"blind phase open; packet_hash {phash}; planned reviewers "
@@ -1990,11 +2054,15 @@ class Layer9:
             raise OpError("bad_field", f"severity must be one of {vocab.SEVERITIES}")
         raiser = raised_by or (ctx.author["handle"] if ctx.author else "-")
         if against is not None:
-            # ADR-0007: the objection targets one review's reasoning, not the claim as a whole
+            # ADR-0007: the objection targets one review's reasoning, not the claim as a whole;
+            # ADR-0009: or one recorded check of the claim (it then suspends only that check)
             t = self.conn.execute("SELECT claim FROM reviews WHERE handle=?",
                                   (against,)).fetchone()
+            if t is None and ctx.gen >= 5:
+                t = self.conn.execute("SELECT claim FROM checks WHERE handle=?",
+                                      (against,)).fetchone()
             if t is None or t["claim"] != claim:
-                raise OpError("bad_field", f"against must name a review of {claim}")
+                raise OpError("bad_field", f"against must name a review or check of {claim}")
         h = self._next("O")
         self.conn.execute(
             "INSERT INTO objections (handle, claim, round, review, stage, raised_by, kind, "
@@ -2030,6 +2098,18 @@ class Layer9:
 
     def _op_raise_objection(self, ctx: _Ctx) -> None:
         p = ctx.payload
+        if ctx.gen >= 5 and isinstance(p.get("target"), str) and p["target"].startswith(
+                vocab.NODE_PREFIX["method"] + "-"):
+            # ADR-0009 rule 5: an objection against a method suspends every check using it
+            method = self._node(p["target"], "method")
+            if p.get("round") is not None or p.get("against") is not None:
+                raise OpError("bad_field", "an objection against a method has no round and no "
+                              "against")
+            self._objection(ctx, method["handle"], kind=_require(p, "kind"),
+                            severity=p.get("severity", "major"),
+                            text=_justification(p.get("text"), "objection"))
+            ctx.touched |= self._checks_using(method["handle"])
+            return
         claim = self._node(_require(p, "target"), "claim")
         rnd = p.get("round")
         stage = "free"
@@ -2238,6 +2318,174 @@ class Layer9:
             ctx.notes.append(f"a failed attempt does not refute {target['handle']}; it is "
                              "recorded as a reusable negative result")
 
+
+    # ── checks executed outside the engine (ADR-0009) ────────────────────────────────────────
+
+    def _checks_using(self, method: str) -> set[str]:
+        return {r[0] for r in self.conn.execute(
+            "SELECT handle FROM checks WHERE method=? ORDER BY seq", (method,))}
+
+    def _op_record_check(self, ctx: _Ctx) -> None:
+        """The result of a check run outside the engine (proof assistant, CAS/SMT, enumeration,
+        numerical, data). Only references and hashes are journaled: the engine never executes
+        code. Level and effect are derived (``rules.check_states``)."""
+        p = ctx.payload
+        if ctx.author is None:
+            raise OpError("no_actor", "a check needs an author")
+        claim = self._node(_require(p, "target"), "claim")
+        method = self._node(_require(p, "method"), "method")
+        mdata = json.loads(method["data_json"] or "{}")
+        kind = mdata.get("check_kind")
+        if kind not in vocab.RECORDED_CHECK_KINDS:
+            raise OpError("bad_field", f"{method['handle']} is no method for recorded checks "
+                          f"(check_kind {kind!r}; recorded: {vocab.RECORDED_CHECK_KINDS})")
+        if method["state"] == "deprecated":
+            raise OpError("inactive_endpoint", f"{method['handle']} was withdrawn")
+        result = _require(p, "result")
+        if result not in vocab.CHECK_RESULTS:
+            raise OpError("bad_field", f"result must be one of {vocab.CHECK_RESULTS}")
+        scope = _require(p, "scope")
+        allowed = vocab.KIND_SCOPES[kind]
+        widest = mdata.get("scope")
+        if widest in allowed:
+            allowed = allowed[allowed.index(widest):]
+        if scope not in allowed:
+            raise OpError("bad_field", f"scope {scope!r} exceeds what a {kind} check with "
+                          f"{method['handle']} reaches ({', '.join(allowed)})")
+        data: dict[str, Any] = {"description": _justification(p.get("description"),
+                                                               "description")}
+        if scope == "bounded":
+            data["bound"] = _justification(p.get("bound"), "bound (the range checked)")
+        if kind == "enumeration" and scope == "general":
+            data["domain"] = _justification(p.get("domain"), "domain (the finite domain "
+                                            "enumerated completely)")
+        formalization_sha = None
+        if kind in vocab.FORMAL_CHECK_FLAG:
+            text = _justification(p.get("formalization"), "formalization (the formal statement "
+                                  "the check is about)")
+            formalization_sha = sha256_hex(text)
+            data["formalization"] = text
+        input_sha = _ref(p["input"], "input") if p.get("input") is not None else None
+        output_sha = _ref(p["output"], "output") if p.get("output") is not None else None
+        data["input"], data["output"] = p.get("input"), p.get("output")
+        if result == "witness_against":
+            w = p.get("witness")
+            if w is None or (isinstance(w, str) and not w.strip()):
+                raise OpError("missing_field", "a counterexample needs its witness")
+            data["witness"] = w
+        if p.get("runtime") is not None:
+            data["runtime"] = _justification(p.get("runtime"), "runtime")
+        art = mdata.get("artifact")
+        method_sha = art.get("sha256") if isinstance(art, dict) else None
+        reproduces = p.get("reproduces")
+        orig = None
+        if reproduces is not None:
+            orig = self.conn.execute("SELECT * FROM checks WHERE handle=?",
+                                     (reproduces,)).fetchone()
+            if orig is None or orig["claim"] != claim["handle"] or orig["reproduces"]:
+                raise OpError("bad_field", f"reproduces must name a primary check of "
+                              f"{claim['handle']}")
+            if orig["method"] != method["handle"] or orig["input_sha"] != input_sha:
+                raise OpError("bad_field", "a reproduction runs the same method on the same "
+                              f"input as {reproduces}; anything else is a check of its own")
+            if orig["author"] == ctx.author["handle"]:
+                raise OpError("self_review", f"{reproduces} was recorded by "
+                              f"{orig['author']}; a reproduction needs another identity")
+            if orig["result"] != result or orig["scope"] != scope:
+                raise OpError("bad_field", "a reproduction reports the result and scope of the "
+                              "run it repeats; a different outcome shows in the output hash")
+            if formalization_sha != orig["formalization_sha"]:
+                raise OpError("bad_field", "a reproduction checks the same formalization")
+        h = self._next(vocab.CHECK_PREFIX)
+        self.conn.execute(
+            "INSERT INTO checks (handle, claim, method, kind, result, scope, author, family, "
+            "method_sha, input_sha, output_sha, formalization_sha, reproduces, data_json, seq) "
+            "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            (h, claim["handle"], method["handle"], kind, result, scope, ctx.author["handle"],
+             _family(ctx.author), method_sha, input_sha, output_sha, formalization_sha,
+             reproduces, canonical_json(data), ctx.seq))
+        self._prov(ctx, h, "check")
+        ctx.handles.append(h)
+        ctx.touched.add(claim["handle"])
+        if orig is not None and orig["output_sha"] != output_sha:
+            # the same method on the same input gave another output: the original's result is
+            # not reproducible, which is a reasoned objection against it (suspends it)
+            self._objection(ctx, claim["handle"], kind="formal_error", severity="major",
+                            text=f"reproduction {h} of {reproduces} with the same method and "
+                                 "input produced a different output hash", against=reproduces)
+            ctx.notes.append(f"{h} does not reproduce {reproduces}: objection raised")
+        if result in ("rejected", "undecided", "error"):
+            ctx.notes.append(f"a {result} check does not refute {claim['handle']} (ADR-0009 "
+                             "rule 3); it is listed among the dead ends")
+        if scope != "general" and result == "holds":
+            ctx.notes.append(f"scope {scope}: no general verification (ADR-0009 rule 2)")
+
+    def _check_row(self, handle: Any) -> sqlite3.Row:
+        row = self.conn.execute("SELECT * FROM checks WHERE handle=?", (handle,)).fetchone()
+        if row is None:
+            raise OpError("unknown_handle", f"{handle!r} is not a recorded check")
+        if row["reproduces"]:
+            raise OpError("bad_field", f"{handle} is a reproduction; examine {row['reproduces']}")
+        return row
+
+    def _independent_examiner(self, ctx: _Ctx, chk: sqlite3.Row, what: str) -> str:
+        if ctx.author is None:
+            raise OpError("no_actor", f"{what} needs an author")
+        me = ctx.author["handle"]
+        if me == chk["author"]:
+            raise OpError("self_review", f"{chk['handle']} was recorded by {me}; {what} must "
+                          "come from another identity")
+        if me in conflicts.claim_authors(self.conn, chk["claim"]):
+            raise OpError("self_review", f"{me} asserted {chk['claim']} and cannot examine "
+                          "checks of it")
+        return me
+
+    def _op_check_formalization(self, ctx: _Ctx) -> None:
+        """ADR-0009 E3: does the formal statement of a check render the claim faithfully (scope,
+        assumptions, definitions)? Analogous to check_extraction; a jury may do this, but it
+        produces no proof. ``unfaithful`` raises an objection against the check."""
+        p = ctx.payload
+        chk = self._check_row(_require(p, "check"))
+        if not chk["formalization_sha"]:
+            raise OpError("bad_field", f"{chk['handle']} has no formalization")
+        verdict = _require(p, "verdict")
+        if verdict not in ("faithful", "unfaithful"):
+            raise OpError("bad_field", "verdict must be faithful | unfaithful")
+        self._independent_examiner(ctx, chk, "a formalization check")
+        reason = _justification(p.get("reason"), "reason")
+        self._assurance(ctx, chk["claim"], "formalization_check", chk["handle"], verdict,
+                        {"reason": reason, "formalization_sha": chk["formalization_sha"]})
+        if verdict == "unfaithful":
+            self._objection(ctx, chk["claim"], kind="extraction", severity="major",
+                            text=f"formalization of {chk['handle']} judged unfaithful: {reason}",
+                            against=chk["handle"])
+
+    def _op_check_witness(self, ctx: _Ctx) -> None:
+        """ADR-0009 rule 2: a counterexample is examined independently in both respects — does
+        the witness meet the claim's preconditions (scope, assumptions, definitions), and does
+        it actually refute the claim as stated? Reproducing the script does not show this.
+        ``disputes`` raises an objection against the check."""
+        p = ctx.payload
+        chk = self._check_row(_require(p, "check"))
+        if chk["result"] != "witness_against":
+            raise OpError("bad_field", f"{chk['handle']} reports no counterexample")
+        self._independent_examiner(ctx, chk, "a witness check")
+        pre = _justification(p.get("preconditions"), "preconditions (why the witness does or "
+                             "does not satisfy them)")
+        ref = _justification(p.get("refutation"), "refutation (why the witness does or does "
+                             "not refute the claim as stated)")
+        met, refutes = p.get("preconditions_met"), p.get("refutes")
+        if not isinstance(met, bool) or not isinstance(refutes, bool):
+            raise OpError("bad_field", "preconditions_met and refutes must be true | false")
+        verdict = "confirms" if met and refutes else "disputes"
+        self._assurance(ctx, chk["claim"], "witness_check", chk["handle"], verdict,
+                        {"preconditions": pre, "preconditions_met": met, "refutation": ref,
+                         "refutes": refutes})
+        if verdict == "disputes":
+            kind = "scope" if not met else "formal_error"
+            self._objection(ctx, chk["claim"], kind=kind, severity="major",
+                            text=f"witness of {chk['handle']} disputed: "
+                                 + (pre if not met else ref), against=chk["handle"])
 
     # ── tasks (ADR-0004 §3) ──────────────────────────────────────────────────────────────────
 
@@ -2559,6 +2807,14 @@ def _justification(val: Any, what: str) -> str:
 
 
 _SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
+
+
+def _ref(obj: Any, what: str) -> str:
+    """A checkable reference {ref, sha256 (64 hex)}; returns the hash."""
+    if (not isinstance(obj, dict) or not isinstance(obj.get("ref"), str) or not obj["ref"].strip()
+            or not _SHA256_RE.match(str(obj.get("sha256", "")))):
+        raise OpError("bad_field", f"{what} must be {{ref, sha256 (64 hex)}}")
+    return obj["sha256"]
 
 
 def _work_product(obj: dict[str, Any], what: str) -> str | None:

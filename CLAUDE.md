@@ -92,12 +92,21 @@ MIVP 2.1.
   The paid run needs the user's approval and an independent cross-review first. Individual
   verdicts are the ones the model stated (kept even if the engine refuses the contribution);
   every missing or refused contribution goes into the structured `failures` log with its cause.
-- **Strongest suitable check (ADR-0009, proposed, not implemented).** Prefer a deterministic
-  check (formal proof, symbolic, exhaustive enumeration, numerical, data, source) over an LLM jury
-  where one applies; record why a stronger check was skipped. A verified counterexample outranks
-  any verdict count; numerical confirmation is never a general proof; a failed proof attempt
-  never refutes; a jury checks proofs and formalisations but cannot create a proof by vote.
-  Checking a check script is separate from checking the claim. The engine never executes code.
+- **Strongest suitable check (ADR-0009, generation 5).** Prefer a deterministic check (formal
+  proof, symbolic, exhaustive enumeration, numerical, data, source) over an LLM jury where one
+  applies (`research/check_plan.py` lists skipped stronger checks with reasons). Checks run
+  outside the engine and are journaled by hash (`record_check`); the engine never executes code.
+  A reproduction (same method, same input, another identity, same output hash) shows
+  reproducibility only. A counterexample refutes — without a human and against any verdict count
+  — only when reproduced *and* its witness was confirmed by an identity independent of the check's
+  and the claim's authors (`check_witness`). `FORMALLY_VERIFIED` (+ one bit per kind, kept
+  distinct) needs general scope, reproduction and a formalisation confirmed faithful
+  (`check_formalization`); numerical checks, reviews and juries never set it; under
+  `status_logic: 3` it is exactly one derivation line. An open or sustained objection against a
+  check (`against: U-n`) or its method (`target: M-n`) suspends both effects; a suspended
+  decisive check marks the claim `needs_rereview`, never reverses it. Failed proofs never refute.
+  Track record is a count, never a rate. Historical journals must replay byte-identically
+  (`tests/test_replay_history.py`).
 - **Honest MIVP.** Hosted chat models get at most `declared` identity; never label it attested.
 
 ## Working rules

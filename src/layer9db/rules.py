@@ -18,7 +18,7 @@ from __future__ import annotations
 import json
 import sqlite3
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from . import access, vocab
@@ -42,6 +42,7 @@ DEFAULT_PARAMS: dict[str, Any] = {
 # which are part of journaled packet hashes) stay byte-identical. ADR-0007.
 OPTIONAL_PARAMS: dict[str, Any] = {
     "status_logic": 1,   # 1: ADR-0001/0002 precedence; 2: ADR-0007 (meaning by objection kind)
+                         # 3: as 2, and FORMALLY_VERIFIED counts as one derivation line (ADR-0009)
 }
 _SEVERITY_RANK = {"minor": 1, "major": 2, "critical": 3}
 _RANK = vocab.LEVEL_RANK
@@ -63,8 +64,8 @@ def validate_params(params: dict[str, Any]) -> dict[str, Any]:
         raise ValueError("max_open_objection_severity must be minor | major | critical")
     if merged["min_derivation_level"] not in ("documented", "reproduced"):
         raise ValueError("min_derivation_level must be documented | reproduced")
-    if "status_logic" in merged and merged["status_logic"] not in (1, 2):
-        raise ValueError("status_logic must be 1 or 2")
+    if "status_logic" in merged and merged["status_logic"] not in (1, 2, 3):
+        raise ValueError("status_logic must be 1, 2 or 3")
     return merged
 
 
@@ -284,6 +285,113 @@ def anti_delphi_level(conn: sqlite3.Connection, rnd: sqlite3.Row) -> str:
     return "documented" if initial and initial <= revised else "claimed"
 
 
+# ── checks executed outside the engine (ADR-0009) ──────────────────────────────────────────
+
+_SUSPENDING_CLAIM_STATES = ("refuted", "contested", "needs_rereview")
+
+
+def method_suspension(conn: sqlite3.Connection, method: str) -> list[str]:
+    """Why checks with this method have no effect at present (ADR-0009 rule 5, E6): an open or
+    sustained objection against the method, a claim about the method that is refuted, contested
+    or needs re-review, or the method was withdrawn. Empty: no reason known."""
+    out: list[str] = []
+    m = conn.execute("SELECT state FROM nodes WHERE handle=?", (method,)).fetchone()
+    if m is not None and m["state"] == "deprecated":
+        out.append(f"method {method} was withdrawn")
+    for o in _objections(conn, method):
+        if o["state"] in ("open", "sustained"):
+            out.append(f"{o['state']} objection {o['handle']} against method {method}")
+    for r in conn.execute(
+        "SELECT l.src, n.epistemic_status FROM links l JOIN nodes n ON n.handle=l.src "
+        "WHERE l.dst=? AND l.rel='CONCERNS_METHOD' AND l.state IN ('proposed', 'active') "
+        "ORDER BY l.src",
+        (method,),
+    ):
+        if r["epistemic_status"] in _SUSPENDING_CLAIM_STATES:
+            out.append(f"claim {r['src']} about method {method} is {r['epistemic_status']}")
+    return out
+
+
+def check_states(conn: sqlite3.Connection, claim: str,
+                 objections: list[dict[str, Any]] | None = None) -> list[dict[str, Any]]:
+    """Derived state of every primary check of ``claim`` (reproductions are evidence for the
+    check they repeat, not checks of their own). Pure function of the materialised tables.
+
+    * ``level``: claimed (described) < documented (input, output and, except for data checks,
+      method artifact hashed) < reproduced (another identity ran the same method on the same
+      input and got the same output hash). Reproduction shows reproducibility only, never
+      mathematical correctness (ADR-0009 rule 2).
+    * ``suspended``: open or sustained objections against the check or its method, or the
+      method's suspension (rule 5). A suspended check has neither a refuting nor a verifying
+      effect.
+    * ``refutes``: a reproduced ``witness_against`` whose witness another identity, independent
+      of the check's author and of the claim's authors, confirmed in both respects —
+      preconditions met and the claim actually refuted (rule 1, rule 2).
+    * ``verifies``: a reproduced ``holds`` of a formal kind with general scope and a
+      formalisation confirmed faithful by an independent identity (E3, E5).
+    * ``would_*``: the same without the suspension: a check that would have an effect but is
+      suspended marks its claim for re-review; it never turns the verdict around (rule 6).
+    """
+    rows = conn.execute("SELECT * FROM checks WHERE claim=? ORDER BY seq", (claim,)).fetchall()
+    if not rows:
+        return []
+    if objections is None:
+        objections = _objections(conn, claim)
+    against: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for o in objections:
+        if o["against"] and o["state"] in ("open", "sustained"):
+            against[o["against"]].append(o)
+    events: dict[str, list[sqlite3.Row]] = defaultdict(list)
+    for a in conn.execute(
+        "SELECT * FROM assurance_events WHERE claim=? AND kind IN "
+        "('formalization_check', 'witness_check') ORDER BY seq", (claim,)
+    ):
+        events[a["subject"]].append(a)
+    repro: dict[str, list[sqlite3.Row]] = defaultdict(list)
+    for r in rows:
+        if r["reproduces"]:
+            repro[r["reproduces"]].append(r)
+    method_cache: dict[str, list[str]] = {}
+    out = []
+    for c in rows:
+        if c["reproduces"]:
+            continue
+        documented = bool(c["input_sha"] and c["output_sha"]
+                          and (c["method_sha"] or c["kind"] == "empirical_data"))
+        matching = sorted(r["handle"] for r in repro[c["handle"]]
+                          if r["author"] != c["author"] and r["method_sha"] == c["method_sha"]
+                          and r["input_sha"] == c["input_sha"]
+                          and r["output_sha"] == c["output_sha"])
+        level = ("reproduced" if documented and matching
+                 else "documented" if documented else "claimed")
+        if c["method"] not in method_cache:
+            method_cache[c["method"]] = method_suspension(conn, c["method"])
+        suspended = [f"{o['state']} objection {o['handle']} against {c['handle']}"
+                     for o in against[c["handle"]]] + method_cache[c["method"]]
+        evs = events[c["handle"]]
+        faithful = sorted({a["actor"] for a in evs if a["kind"] == "formalization_check"
+                           and a["verdict"] == "faithful"
+                           and json.loads(a["data_json"]).get("formalization_sha")
+                           == c["formalization_sha"]})
+        witness = sorted({a["actor"] for a in evs if a["kind"] == "witness_check"
+                          and a["verdict"] == "confirms"})
+        would_refute = (c["result"] == "witness_against" and level == "reproduced"
+                        and bool(witness))
+        would_verify = (c["result"] == "holds" and c["kind"] in vocab.FORMAL_CHECK_FLAG
+                        and c["scope"] == "general" and level == "reproduced"
+                        and bool(c["formalization_sha"]) and bool(faithful))
+        out.append({
+            "handle": c["handle"], "method": c["method"], "kind": c["kind"],
+            "result": c["result"], "scope": c["scope"], "level": level,
+            "reproduced_by": matching, "formalization_confirmed_by": faithful,
+            "witness_confirmed_by": witness, "suspended": suspended,
+            "would_refute": would_refute, "would_verify": would_verify,
+            "refutes": would_refute and not suspended,
+            "verifies": would_verify and not suspended,
+        })
+    return out
+
+
 # ── the derivation ──────────────────────────────────────────────────────────────────────────
 
 @dataclass
@@ -293,10 +401,16 @@ class Derived:
     flag_evidence: dict[str, list[str]]
     levels: dict[str, str]
     reasons: list[str]
+    checks: list[dict[str, Any]] = field(default_factory=list)
 
     def as_json(self) -> str:
-        return canonical_json({"flags": self.flag_evidence, "levels": self.levels,
-                               "reasons": self.reasons})
+        out: dict[str, Any] = {"flags": self.flag_evidence, "levels": self.levels,
+                               "reasons": self.reasons}
+        if self.checks:
+            # ADR-0009: only present when checks exist, so claims without checks (and every
+            # journal written before generation 5) keep a byte-identical status record
+            out["checks"] = self.checks
+        return canonical_json(out)
 
 
 def _active_links(conn: sqlite3.Connection, claim: str) -> list[sqlite3.Row]:
@@ -355,7 +469,8 @@ def derive(conn: sqlite3.Connection, claim: str, *, force_logic: int | None = No
         f = json.loads(frozen["frozen_json"])
         return Derived(f["status"], f["flags"], f["flag_evidence"], f["levels"],
                        [*f["reasons"], f"information state frozen at seq "
-                        f"{frozen['created_seq']} while {frozen['handle']} is blind"])
+                        f"{frozen['created_seq']} while {frozen['handle']} is blind"],
+                       f.get("checks", []))
     ev: dict[str, list[str]] = defaultdict(list)
     reasons: list[str] = []
     lv = _Levels()
@@ -365,7 +480,12 @@ def derive(conn: sqlite3.Connection, claim: str, *, force_logic: int | None = No
     ).fetchall()
     # sealed content does not exist for the derivation (ADR-0002 §2)
     reviews = access.visible_reviews(conn, "claim=?", (claim,))
-    objections = _objections(conn, claim)
+    all_objections = _objections(conn, claim)
+    # ADR-0009 rule 5: an objection against a check (against = U-n) suspends that check; it is
+    # not an objection against the claim and does not enter the claim's precedence
+    objections = [o for o in all_objections
+                  if not (o["against"] or "").startswith(vocab.CHECK_PREFIX + "-")]
+    cstates = check_states(conn, claim, all_objections)
     links = _active_links(conn, claim)
     by_handle = {r["handle"]: r for r in reviews}
 
@@ -414,6 +534,13 @@ def derive(conn: sqlite3.Connection, claim: str, *, force_logic: int | None = No
     logic = status_logic(params_by_round[rounds[-1]["handle"]]) if rounds else 1
     if force_logic is not None:
         logic = force_logic
+
+    # ── checks (ADR-0009 E2-E5): effects are rule-derived; nothing here is set ──────────────
+    for c in cstates:
+        if c["verifies"]:
+            ev["FORMALLY_VERIFIED"].append(c["handle"])
+            ev[vocab.FORMAL_CHECK_FLAG[c["kind"]]].append(c["handle"])
+    fv_line = 1 if ev.get("FORMALLY_VERIFIED") else 0   # one line, however many checks
     # ADR-0007: a review whose derivation was shown to fail does not carry a derivation line
     failed_derivations = {o["against"] for o in objections
                           if o["state"] == "sustained" and o["against"]
@@ -434,7 +561,8 @@ def derive(conn: sqlite3.Connection, claim: str, *, force_logic: int | None = No
                               conn, rnd["handle"], r, failed_derivations))]
             lines = derivation_lines(conn, supporters) if supporters else None
             round_lines[rnd["handle"]] = lines
-            if lines is not None and lines.independent >= 2:
+            extra = fv_line if status_logic(p) >= 3 else 0
+            if (lines.independent if lines is not None else 0) + extra >= 2:
                 lv.raise_to("INDEPENDENT_DERIVATION", "reproduced", rnd["handle"])
 
     for lk in links:
@@ -480,6 +608,12 @@ def derive(conn: sqlite3.Connection, claim: str, *, force_logic: int | None = No
         conflict = _verdict_objection_conflict(conn, finals, objections)
         if conflict:
             ev["VERDICT_OBJECTION_CONFLICT"] = conflict
+    refuting = [c["handle"] for c in cstates if c["refutes"]]
+    if refuting and finals and any(r["verdict"] != "refute" for r in finals):
+        # a verified counterexample against final verdicts that say otherwise: reported, and the
+        # counterexample prevails (ADR-0009 rule 1); the dissent stays stored
+        ev["VERDICT_OBJECTION_CONFLICT"] = sorted(
+            set(ev.get("VERDICT_OBJECTION_CONFLICT", [])) | set(refuting))
 
     for feature, min_level in vocab.FLAG_MIN_LEVEL.items():
         if _RANK[lv.level.get(feature, "none")] >= _RANK[min_level]:
@@ -491,14 +625,30 @@ def derive(conn: sqlite3.Connection, claim: str, *, force_logic: int | None = No
     flag_evidence = {k: sorted(set(v)) for k, v in sorted(ev.items()) if v}
     levels = {k: lv.level.get(k, "none") for k in sorted(vocab.FLAG_MIN_LEVEL)}
 
+    voided = [c for c in cstates if (c["would_refute"] or c["would_verify"]) and c["suspended"]]
+
     def done(status: str) -> Derived:
-        return Derived(status, flags, flag_evidence, levels, reasons)
+        if voided and status not in ("superseded", "withdrawn", "refuted", "needs_rereview"):
+            # ADR-0009 rule 6: a check that would decide or verify is suspended (objection,
+            # faulty method): the claim is marked for re-review, its verdict is not reversed
+            reasons.append("check(s) suspended, re-review needed: " + "; ".join(
+                f"{c['handle']} ({', '.join(c['suspended'])})" for c in voided))
+            status = "needs_rereview"
+        return Derived(status, flags, flag_evidence, levels, reasons, cstates)
 
     # ── status, in order of precedence (ADR-0001 §5.2) ─────────────────────────────────────
     if node["state"] == "superseded":
         return done("superseded")
     if node["state"] == "deprecated":
         return done("withdrawn")
+    if refuting:
+        # ADR-0009 rule 1: a reproduced counterexample whose witness was independently confirmed
+        # refutes, without a human and whatever the verdicts; only an objection against the check
+        # or its method suspends it
+        reasons.append("verified counterexample: " + ", ".join(
+            f"{c['handle']} (reproduced by {', '.join(c['reproduced_by'])}; witness confirmed by "
+            f"{', '.join(c['witness_confirmed_by'])})" for c in cstates if c["refutes"]))
+        return done("refuted")
 
     if logic >= 2:
         return _status_v2(conn, node, claim, rounds, objections, open_obj, links, last, finals,
@@ -797,7 +947,11 @@ def _validation_gaps(conn, node, rnd, finals, lines, ev, lit, p, open_obj) -> li
         gaps.append("not every final verdict is support (majority does not validate)")
     if lines is None or len(lines.families) < p["min_families"]:
         gaps.append(f"fewer than {p['min_families']} model families support it")
-    if lines is None or lines.independent < p["min_independent_lines"]:
+    # ADR-0009 E5 (status logic 3): FORMALLY_VERIFIED counts as exactly one derivation line;
+    # repeating the same derivation adds no independence
+    extra = 1 if status_logic(p) >= 3 and ev.get("FORMALLY_VERIFIED") else 0
+    n_lines = (lines.independent if lines is not None else 0) + extra
+    if n_lines < p["min_independent_lines"]:
         gaps.append(f"fewer than {p['min_independent_lines']} independent derivation lines with "
                     "a documented own derivation (a claimed derivation does not count)")
     if lines is not None and lines.shared_source and p["block_on_shared_source"]:
@@ -814,7 +968,7 @@ def _validation_gaps(conn, node, rnd, finals, lines, ev, lit, p, open_obj) -> li
         if not ok:
             gaps.append("EMPIRICAL claim without literature or experimental support")
     elif "independent_derivation" in p["non_empirical_needs"]:
-        n = lines.independent if lines is not None else 0
+        n = n_lines
         reached = "reproduced" if n >= 2 else ("documented" if n == 1 else "claimed")
         if _RANK[reached] < _RANK[p["min_derivation_level"]]:
             gaps.append(f"independent derivation in {rnd['handle']} only {reached}, "

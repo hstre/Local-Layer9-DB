@@ -1,0 +1,11 @@
+{
+  "fingerprints": {
+    "49901923607-simulate": "56da2843a9d1cd8e2794993d068bd4a2ae7d6915a4179375a594b9efaa6077ab",
+    "49905138450-run": "94ba4c0ea6edb6e56d4ef654e59be556609574b1e8de9b2353e1e0e06c0cf13a",
+    "49907703527-run": "b349c17070b1dda378d5f85ea14f06e7e869026b154adb8c2ede4402d8120f11",
+    "49911254809-run": "e53fb6f0cbe93a0b46ffdfb544890b64f2a2cd57285b89cc7a84ddda3bfe6807",
+    "49912078718-run": "d8fc2d3ef9d267cf28f30fb69c370a04f496afcf41b44ab86346bfb16b82d0db",
+    "49946181947-efficacy-run": "d7d5fd93440fe529720efb7145c4ebcd642b795a6619178380c6462252e9d25c"
+  },
+  "note": "Fingerprints of the fully rebuilt cache of every experiment journal, computed with the engine before generation 5 (commit fe9cb97). ADR-0009 must not change how historical journals replay."
+}

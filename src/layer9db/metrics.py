@@ -142,3 +142,23 @@ def error_correlation(conn: sqlite3.Connection, fam_a: str, fam_b: str) -> dict[
                 "reason": "no variance in the error indicators (e.g. no errors at all)"}
     return {"value": (n11 * n00 - n10 * n01) / den, "n": len(pairs),
             "reference": "external_confirmation"}
+
+
+def jury_despite_check(conn: sqlite3.Connection) -> list[dict[str, Any]]:
+    """Review rounds opened although the claim already had a check that decided or verified it
+    (ADR-0009 E7): a reproduced, unsuspended check of a deterministic kind recorded before the
+    round opened. A count for auditing the rule "no automatic jury where a stronger check
+    exists", not an error rate. Sealed rounds are counted only by handle, nothing of their
+    content is read."""
+    from .rules import check_states
+
+    out = []
+    for r in conn.execute("SELECT handle, claim, created_seq FROM rounds ORDER BY created_seq"):
+        decisive = [c["handle"] for c in check_states(conn, r["claim"])
+                    if (c["refutes"] or c["verifies"])]
+        earlier = {k[0] for k in access.visible_checks(conn, "claim=? AND seq<?",
+                                                       (r["claim"], r["created_seq"]))}
+        hit = sorted(set(decisive) & earlier)
+        if hit:
+            out.append({"round": r["handle"], "claim": r["claim"], "checks": hit})
+    return out
