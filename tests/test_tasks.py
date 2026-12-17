@@ -99,7 +99,8 @@ def test_any_identity_may_propose_a_task_and_duplicates_are_refused(tw, claim):
 
 def test_authors_of_claim_and_task_cannot_take_a_checking_task(tw, claim):
     t = proposed(tw, tw.gpt, target_claim=claim)
-    excluded = set(tasks.list_tasks(tw.db.conn)[0]["excluded_reviewers"])
+    (row,) = [x for x in tasks.list_tasks(tw.db.conn) if x["task_id"] == t]
+    excluded = set(row["excluded_reviewers"])
     assert {tw.claude, tw.gpt} <= excluded            # claim author, task author
     for who in (tw.claude, tw.gpt):
         with pytest.raises(OpError, match="excluded"):

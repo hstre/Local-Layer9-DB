@@ -34,7 +34,8 @@ from .journal import Journal, JournalError, seal_record
 # Engine generation stamped on every new journal record. Validation behaviour that would refuse
 # or reshape operations differently is gated on it, so records written by an older engine replay
 # to exactly the state they produced (records without ``gen`` are generation 2 = ADR-0002).
-ENGINE_GENERATION = 5   # 5: ADR-0009 (methods with check kind, recorded checks)
+ENGINE_GENERATION = 6   # 5: ADR-0009 (methods with check kind, recorded checks)
+                        # 6: ADR-0010 (classifications, method examination, method fields)
 
 
 class OpError(Exception):
@@ -925,6 +926,33 @@ class Layer9:
         elif kind in ("formal_proof", "symbolic", "enumeration", "numerical"):
             ctx.notes.append("no artifact {ref, sha256}: checks with this method stay at most "
                              "claimed")
+        if ctx.gen >= 6:
+            out = self._check_method_description(p, out, kind)
+        return out
+
+    @staticmethod
+    def _check_method_description(p: dict[str, Any], out: dict[str, Any], kind: str
+                                  ) -> dict[str, Any]:
+        """ADR-0010 E2: optional inventory fields of a check method, validated when present."""
+        for key in ("principle", "inputs", "outputs"):
+            if p.get(key) is not None:
+                out[key] = _justification(p.get(key), key)
+        routes = p.get("routes")
+        if routes is not None:
+            if not isinstance(routes, list) or not routes:
+                raise OpError("bad_field", "routes must be a non-empty list")
+            for rt in routes:
+                if rt not in vocab.ROUTES:
+                    raise OpError("bad_field", f"route {rt!r} is not one of {vocab.ROUTES}")
+                if vocab.ROUTE_KIND[rt] != kind:
+                    raise OpError("bad_field", f"route {rt} belongs to the check kind "
+                                  f"{vocab.ROUTE_KIND[rt]}, not {kind}")
+        # where the method's artifact lives ("origin" is a controlled field of the task layer)
+        loc = p.get("location")
+        if loc is not None and (not isinstance(loc, dict) or not all(
+                isinstance(loc.get(k), str) and loc[k].strip()
+                for k in ("repo", "commit", "path"))):
+            raise OpError("bad_field", "location must be {repo, commit, path}")
         return out
 
     # ── links ────────────────────────────────────────────────────────────────────────────────
@@ -2341,6 +2369,15 @@ class Layer9:
                           f"(check_kind {kind!r}; recorded: {vocab.RECORDED_CHECK_KINDS})")
         if method["state"] == "deprecated":
             raise OpError("inactive_endpoint", f"{method['handle']} was withdrawn")
+        if ctx.gen >= 6:
+            lineage = set(rules.method_lineage(self.conn, method["handle"]))
+            about = {r[0] for r in self.conn.execute(
+                "SELECT dst FROM links WHERE src=? AND rel='CONCERNS_METHOD' "
+                "AND state!='retired'", (claim["handle"],))}
+            if about & lineage:
+                raise OpError("self_review", f"{claim['handle']} is a claim about "
+                              f"{method['handle']} (or a version of it); a method cannot "
+                              "confirm its own correctness (ADR-0010 E2)")
         result = _require(p, "result")
         if result not in vocab.CHECK_RESULTS:
             raise OpError("bad_field", f"result must be one of {vocab.CHECK_RESULTS}")
@@ -2399,11 +2436,11 @@ class Layer9:
         h = self._next(vocab.CHECK_PREFIX)
         self.conn.execute(
             "INSERT INTO checks (handle, claim, method, kind, result, scope, author, family, "
-            "method_sha, input_sha, output_sha, formalization_sha, reproduces, data_json, seq) "
-            "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            "method_sha, input_sha, output_sha, formalization_sha, reproduces, data_json, seq, "
+            "gen) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (h, claim["handle"], method["handle"], kind, result, scope, ctx.author["handle"],
              _family(ctx.author), method_sha, input_sha, output_sha, formalization_sha,
-             reproduces, canonical_json(data), ctx.seq))
+             reproduces, canonical_json(data), ctx.seq, ctx.gen))
         self._prov(ctx, h, "check")
         ctx.handles.append(h)
         ctx.touched.add(claim["handle"])
@@ -2439,6 +2476,97 @@ class Layer9:
             raise OpError("self_review", f"{me} asserted {chk['claim']} and cannot examine "
                           "checks of it")
         return me
+
+    # ── checkability and method fitness (ADR-0010) ──────────────────────────────────────────
+
+    def _op_classify_check(self, ctx: _Ctx) -> None:
+        """ADR-0010 E1: which check routes suit a claim, with reason, reach and domain. Planning
+        metadata: no epistemic effect, never a review. Anyone may classify (open initiative); the
+        latest classification per author counts."""
+        p = ctx.payload
+        if ctx.author is None:
+            raise OpError("no_actor", "a classification needs an author")
+        claim = self._node(_require(p, "target"), "claim")
+        if claim["state"] in ("superseded", "deprecated"):
+            raise OpError("inactive_endpoint", f"{claim['handle']} is {claim['state']}")
+        data: dict[str, Any] = {}
+        for key in ("unclear", "assumptions_incomplete", "scope_unclear"):
+            if p.get(key) is not None:
+                data[key] = _justification(p.get(key), key)
+        routes = p.get("routes") or []
+        if not isinstance(routes, list):
+            raise OpError("bad_field", "routes must be a list")
+        if not routes and "unclear" not in data:
+            raise OpError("missing_field", "a classification names routes, or says why the "
+                          "checkability is unclear (unclear)")
+        out_routes, seen = [], set()
+        for rt in routes:
+            if not isinstance(rt, dict):
+                raise OpError("bad_field", "each route is {route, reach, reason, domain}")
+            name = rt.get("route")
+            if name not in vocab.ROUTES:
+                raise OpError("bad_field", f"route must be one of {vocab.ROUTES}")
+            if name in seen:
+                raise OpError("bad_field", f"route {name} named twice")
+            seen.add(name)
+            reach = rt.get("reach")
+            if reach not in vocab.ROUTE_REACH[name]:
+                raise OpError("bad_field", f"reach {reach!r} exceeds what {name} reaches "
+                              f"({', '.join(vocab.ROUTE_REACH[name])})")
+            out_routes.append({
+                "route": name, "reach": reach,
+                "reason": _justification(rt.get("reason"), f"reason for {name}"),
+                "domain": _justification(rt.get("domain"), f"domain of {name} (the range the "
+                                         "route covers)"),
+            })
+        feats = p.get("features") or {}
+        if not isinstance(feats, dict) or any(
+                k not in ("formal", "finite_domain", "computational", "dataset")
+                or not isinstance(v, bool) for k, v in feats.items()):
+            raise OpError("bad_field", "features: {formal, finite_domain, computational, "
+                          "dataset} with true | false")
+        if feats:
+            data["features"] = dict(sorted(feats.items()))
+        if p.get("formalization") is not None:
+            text = _justification(p.get("formalization"), "formalization")
+            data["formalization"] = text
+            data["formalization_sha"] = sha256_hex(text)
+        h = self._next(vocab.CLASSIFICATION_PREFIX)
+        self.conn.execute(
+            "INSERT INTO classifications (handle, claim, author, family, routes_json, data_json, "
+            "seq) VALUES (?,?,?,?,?,?,?)",
+            (h, claim["handle"], ctx.author["handle"], _family(ctx.author),
+             canonical_json(out_routes), canonical_json(data), ctx.seq))
+        self._prov(ctx, h, "classify")
+        ctx.handles.append(h)
+        if ctx.author["handle"] in conflicts.claim_authors(self.conn, claim["handle"]):
+            ctx.notes.append("classified by an author of the claim: recorded, but the "
+                             "classification task stays open until another identity classifies")
+
+    def _op_examine_method(self, ctx: _Ctx) -> None:
+        """ADR-0010 E2: the fitness of a method is its own object of examination, by an identity
+        other than the method's author. ``unfit`` is a reasoned objection against the method and
+        suspends every check that uses it (ADR-0009 rule 5)."""
+        p = ctx.payload
+        if ctx.author is None:
+            raise OpError("no_actor", "a method examination needs an author")
+        method = self._node(_require(p, "method"), "method")
+        if json.loads(method["data_json"] or "{}").get("check_kind") is None:
+            raise OpError("bad_field", f"{method['handle']} is no check method")
+        me = ctx.author["handle"]
+        if me == conflicts.node_author(self.conn, method["handle"]):
+            raise OpError("self_review", f"{method['handle']} was created by {me}; a method "
+                          "cannot confirm its own fitness")
+        verdict = _require(p, "verdict")
+        if verdict not in vocab.METHOD_VERDICTS:
+            raise OpError("bad_field", f"verdict must be one of {vocab.METHOD_VERDICTS}")
+        reason = _justification(p.get("reason"), "reason")
+        scope = _justification(p.get("scope"), "scope (for which claims and conditions)")
+        self._assurance(ctx, method["handle"], "method_examination", method["handle"], verdict,
+                        {"reason": reason, "scope": scope})
+        if verdict == "unfit":
+            self._objection(ctx, method["handle"], kind="formal_error", severity="major",
+                            text=f"method {method['handle']} examined unfit: {reason}")
 
     def _op_check_formalization(self, ctx: _Ctx) -> None:
         """ADR-0009 E3: does the formal statement of a check render the claim faithfully (scope,
@@ -2754,7 +2882,9 @@ class Layer9:
                 return set()
             table = {"L": ("links", "src, dst"), "B": ("branches", "claim_a, claim_b"),
                      "R": ("rounds", "claim"), "V": ("reviews", "claim"),
-                     "O": ("objections", "claim")}.get(ref.split("-", 1)[0])
+                     "O": ("objections", "claim"), vocab.CHECK_PREFIX: ("checks", "claim"),
+                     vocab.CLASSIFICATION_PREFIX: ("classifications", "claim")
+                     }.get(ref.split("-", 1)[0])
             if table is None:
                 return {ref}
             row = self.conn.execute(
@@ -2765,7 +2895,11 @@ class Layer9:
                 "record_attempt": ("target",), "challenge": ("target", "against"),
                 "link": ("src", "dst"), "submit_review": ("round",),
                 "commit_review": ("round",),
-                "respond_objection": ("objection",)}.get(rop)
+                "respond_objection": ("objection",),
+                # ADR-0009/0010: checks and their examinations
+                "classify_check": ("target",), "record_check": ("target",),
+                "check_extraction": ("link",), "check_witness": ("check",),
+                "check_formalization": ("check",)}.get(rop)
         if keys is None:
             return None
         out: set[str] = set()

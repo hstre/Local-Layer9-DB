@@ -80,6 +80,14 @@ def _faithful(w, actor, check, *, via=(), verdict="faithful"):
                   "uses its definition of P"}, actor=actor, via=via)
 
 
+def _examined(w, actor, method, verdict="fit"):
+    """ADR-0010 E2: an identity other than the method's author examines its fitness."""
+    return w.db.submit("examine_method", {
+        "method": method, "verdict": verdict,
+        "reason": "the script implements the stated check and its preconditions are tested",
+        "scope": "claims over the stated finite domain"}, actor=actor)
+
+
 @pytest.fixture
 def tools(w):
     return _tool(w, "ci-runner-a"), _tool(w, "ci-runner-b"), _tool(w, "ci-runner-c")
@@ -269,6 +277,8 @@ def test_formal_kinds_stay_distinguishable(w, tools, kind, bit):
     _check(w, b, c, m, reproduces=chk)
     assert "FORMALLY_VERIFIED" not in w.flags(c)              # formalization not examined
     _faithful(w, b, chk, via=[w.gpt])
+    assert "FORMALLY_VERIFIED" not in w.flags(c)              # method unexamined (ADR-0010)
+    _examined(w, tools[2], m)
     flags = w.flags(c)
     assert {"FORMALLY_VERIFIED", bit} <= flags
     others = {"FORMAL_PROOF_CHECKED", "SYMBOLICALLY_VERIFIED", "EXHAUSTIVELY_ENUMERATED"} - {bit}
@@ -298,6 +308,7 @@ def test_unfaithful_formalization_raises_an_objection_and_suspends(w, tools):
     chk = _check(w, a, c, m).handle
     _check(w, b, c, m, reproduces=chk)
     _faithful(w, b, chk, via=[w.gpt])
+    _examined(w, tools[2], m)
     assert "FORMALLY_VERIFIED" in w.flags(c)
     _faithful(w, b, chk, via=[w.gemini], verdict="unfaithful")
     assert "FORMALLY_VERIFIED" not in w.flags(c)
@@ -317,6 +328,7 @@ def _verified(w, tools, c, artifact="P.lean"):
     chk = _check(w, a, c, m, inp=artifact).handle
     _check(w, b, c, m, reproduces=chk, inp=artifact)
     _faithful(w, b, chk, via=[w.gemini])
+    _examined(w, tools[2], m)
     return chk
 
 
@@ -521,15 +533,23 @@ def test_check_recorded_while_blind_is_embargoed(w, tools):
 # ── E7: planning and the audit count ─────────────────────────────────────────────────────────
 
 def test_plan_prefers_deterministic_checks_and_names_what_it_skips(w):
+    """ADR-0010 E4 replaces the ADR-0009 fallback: a missing method is no reason for a jury."""
     c = _claim(w)
     plan = check_plan(w.db.conn, c, features={"formal": True, "finite_domain": True})
-    assert plan["planned"] == [] and plan["jury"]["role"] == "primary"   # no method yet
+    assert plan["planned"] == [] and plan["jury"]["role"] == "not_planned"
     assert {s["reason"].split(" ")[0] for s in plan["skipped"]
             if s["kind"] in ("formal_proof", "symbolic", "enumeration")} == {"no_method"}
-    _method(w, "enumeration")
+    assert {s["kind"] for s in plan["next_steps"]
+            if s["task"] == "METHOD_DEVELOPMENT"} >= {"formal_proof", "symbolic", "enumeration"}
+    m = _method(w, "enumeration")
+    plan = check_plan(w.db.conn, c, features={"formal": True, "finite_domain": True})
+    assert plan["planned"] == []                       # same kind, not linked: a candidate only
+    assert any(m in s["reason"] for s in plan["skipped"] if s["kind"] == "enumeration")
+    w.op("link", {"src": m, "rel": "TESTS", "dst": c})
     plan = check_plan(w.db.conn, c, features={"formal": True, "finite_domain": True})
     assert [p["kind"] for p in plan["planned"]] == ["enumeration"]
     assert plan["jury"]["role"] == "complement" and plan["jury"]["approval_required"]
+    assert {"task": "METHOD_EXAMINATION", "method": m} in plan["next_steps"]
     norm = w.claim("the procedure ought to be preferred", category="NORMATIVE").handle
     plan = check_plan(w.db.conn, norm, jury_cost_usd=0.12)
     assert plan["planned"] == [] and plan["jury"]["role"] == "primary"
@@ -541,11 +561,12 @@ def test_plan_prefers_deterministic_checks_and_names_what_it_skips(w):
 def test_plan_skips_suspended_methods(w, tools):
     c = _claim(w)
     m = _method(w, "enumeration")
+    w.op("link", {"src": m, "rel": "TESTS", "dst": c})
     w.db.submit("raise_objection", {"target": m, "kind": "formal_error",
                                     "text": "off by one in the loop bound"},
                 actor=w.human, via=[w.gpt])
     plan = check_plan(w.db.conn, c, features={"formal": True, "finite_domain": True})
-    assert plan["planned"] == [] and plan["jury"]["role"] == "primary"
+    assert plan["planned"] == [] and plan["jury"]["role"] == "not_planned"
     assert any("suspended" in s["reason"] for s in plan["skipped"])
 
 

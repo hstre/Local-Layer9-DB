@@ -75,3 +75,13 @@ def prior_involvement(conn: sqlite3.Connection, claim: str,
     for a in claim_authors(conn, claim):
         reasons.pop(a, None)
     return {k: sorted(v) for k, v in sorted(reasons.items())}
+
+
+def node_author(conn: sqlite3.Connection, handle: str) -> str | None:
+    """Who created a node (a method, ADR-0010 E2): the last identity of the creating chain."""
+    r = conn.execute("SELECT actor, via_json FROM provenance WHERE handle=? AND role='create' "
+                     "ORDER BY seq LIMIT 1", (handle,)).fetchone()
+    if r is None:
+        return None
+    who = _last(r["actor"], r["via_json"])
+    return who if who and who != "-" else None

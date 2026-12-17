@@ -374,7 +374,21 @@ CREATE TABLE checks (
     formalization_sha TEXT,
     reproduces   TEXT,                        -- U-n this run repeats (same method and input)
     data_json    TEXT NOT NULL,
-    seq          INTEGER NOT NULL
+    seq          INTEGER NOT NULL,
+    gen          INTEGER NOT NULL DEFAULT 5   -- engine generation of the record (ADR-0010 E2)
 );
 CREATE INDEX ix_checks_claim ON checks (claim);
 CREATE INDEX ix_checks_method ON checks (method);
+
+-- ADR-0010 E1: checkability classifications. Planning metadata without epistemic effect: which
+-- check routes suit a claim, with reasons and reach. The latest one per author counts.
+CREATE TABLE classifications (
+    handle     TEXT PRIMARY KEY,                -- Z-1
+    claim      TEXT NOT NULL,
+    author     TEXT NOT NULL,
+    family     TEXT,
+    routes_json TEXT NOT NULL,                  -- [{route, reach, reason, domain}]
+    data_json  TEXT NOT NULL,                   -- features, formalization, unclear, ...
+    seq        INTEGER NOT NULL
+);
+CREATE INDEX ix_classifications_claim ON classifications (claim);

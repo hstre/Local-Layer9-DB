@@ -1,0 +1,217 @@
+# ADR-0010 — Arbeitsvorrat aus dem Bestand: Prüfbarkeit, Methodenfindung, abgeleitete Aufgaben
+
+Status: **umgesetzt (Fassung 1), Engine-Generation 6.** Datum: 2026-12-17.
+
+Auftrag: „Layer 9: Vom Forschungsarchiv zum selbstständig arbeitenden Prüfverfahren“ (Nutzer,
+2026-12-17). Darin ist die selbstständige Umsetzung, Dokumentation und Prüfung freigegeben.
+Ergebnisse des realen Piloten gelten nur als Prüfvorschläge, nicht als fachliche Freigabe.
+
+Es gelten ADR-0001 bis ADR-0009. Der eingefrorene Wirksamkeitstest (ADR-0008) bleibt unberührt.
+
+## 1. Bestandsaufnahme und Reproduktion des Befunds
+
+Grundlage ist der Kleinflaschen-Bestand in `data/` auf Stand `aadaf52`: 52 Claims, alle `MODEL`/`hypothesis`,
+eingetragen über die Identität I-2 (ChatGPT, Extraktion) im Auftrag von I-1. Ich habe ihn in einer
+isolierten Kopie geöffnet und den Cache neu aufgebaut.
+
+| Befund des Gegenreviews | Reproduziert | Ursache im Code |
+|---|---|---|
+| 52 ungeprüfte Claims | ja: 52 × `unchecked` | richtig: Es gibt keine Prüfung. |
+| 0 Aufgaben | ja: `tasks.list_tasks` liefert eine leere Liste | `tasks.derived_tasks` kennt nur fünf Auslöser: offene Blindrunde, ausstehende Revision, empirischer Claim ohne Literatur, `needs_rereview`, offener Branch. Für einen ungeprüften MODEL-Claim gibt es keine Regel. |
+| Jury, obwohl mathematisch prüfbar | ja: `check_plan("C-48")` ergibt ohne Merkmale `primary`, mit `formal: true` ebenfalls `primary` (`no_method`) | (a) Die Formmerkmale werden nur vom Aufrufer übergeben und sind im Journal nirgends gespeichert. (b) Bei fehlender Methode fällt die Planung direkt auf die Jury zurück. |
+| gleiches Ergebnis nach Rebuild | ja | richtig: Die Ableitung ist deterministisch. |
+
+**Wie Methoden bisher gefunden werden.** Über `query.methods_for(kind)`, also über alle Methoden
+einer Prüfart. Zwischen Claim und Methode gibt es keine Verbindung, nur `CONCERNS_METHOD` für
+Aussagen *über* eine Methode.
+
+**Was zwischen Claim, Methode und Planung fehlt.**
+1. eine gespeicherte, begründete Zuordnung Claim → geeignete Prüfwege mit Reichweite;
+2. eine explizite Verbindung Methode → Claim, die bisher nicht genutzt wurde (`TESTS` gibt es im
+   Vokabular);
+3. ein eigener Prüfgegenstand „Eignung der Methode“, der unabhängig von ihrem Autor beurteilt
+   wird;
+4. Regeln, die aus diesen Lücken Aufgaben machen.
+
+**Wiederverwendet** (keine zweite Architektur):
+- abgeleitete Aufgaben (ADR-0004 §3): nicht gespeichert; `task_claim` materialisiert sie, ein
+  Ergebnis ist eine gewöhnliche Operation;
+- `task_key` gegen Dubletten; `superseded`, sobald der Grund wegfällt;
+- Ausschluss von Autoren bei prüfenden Aufgaben;
+- Embargo eingefrorener Grundlagen;
+- `assurance_events` für unabhängige Beurteilungen (wie `check_extraction`, `check_formalization`);
+- die Methodenaussetzung aus ADR-0009 (Einwand `target: M-n`);
+- `needs_rereview` bei geänderten Annahmen (gibt es schon: `rules._lifecycle_reasons`).
+
+**Rückschau auf frühere Arbeiten** (Arbeitsregel):
+- ADR-0004 §3.2 sah die Typen `DERIVATION`, `NUMERICAL_TEST` und `REPRODUCTION` vor, aber keine
+  Auslöser dafür;
+- ADR-0009 §5 E7 vermerkt selbst, dass die Planung die Formmerkmale vom Aufrufer liest (§10);
+- DESi und Doktores folgen der Leitregel „LLM für Sprache, Regeln für Logik“: Ein Modell darf die
+  Zuordnung *vorschlagen*, die Aufgaben folgen aus Regeln;
+- ein früherer fehlgeschlagener Ansatz zur automatischen Prüfbarkeitserkennung ist nicht
+  dokumentiert. Ich habe keinen gefunden.
+
+## 2. Entscheidung
+
+### E1 Prüfbarkeitszuordnung (`classify_check`, Präfix `Z`)
+
+Neue Vorschlagsoperation. Jede Identität darf sie ausführen; sie hat **keine epistemische
+Wirkung**. Sie hält fest, welche Prüfwege für einen Claim sachlich in Frage kommen, mit
+Begründung und Reichweite.
+
+```json
+{"target": "C-48",
+ "routes": [{"route": "symbolic_derivation", "reach": "general",
+             "reason": "Spur einer festen Gruppenwirkung auf endlichdimensionalen Darstellungen",
+             "domain": "SO(9)-Darstellungen 44, 84, 128; ein Gruppenelement"}],
+ "features": {"formal": true, "finite_domain": true},
+ "formalization": "tr_{Sym^2_0 V}(R) = 28, ...",
+ "unclear": null, "assumptions_incomplete": null, "scope_unclear": null}
+```
+
+**Prüfwege (`vocab.ROUTES`).** Jeder Weg ist einer Prüfart aus ADR-0009 zugeordnet. Die
+Reichweite ist durch die Prüfart begrenzt (`vocab.KIND_SCOPES`).
+
+| Weg | Prüfart | höchste Reichweite |
+|---|---|---|
+| `formal_proof` | formal_proof | general |
+| `symbolic_derivation` | symbolic | general |
+| `finite_enumeration` | enumeration | general (nur über einen erklärten endlichen Bereich) |
+| `numerical_reproduction` | numerical | instance |
+| `numerical_sample` | numerical | bounded, **nie** general |
+| `analytic_counterexample` | symbolic | bounded (wirkt nur widerlegend, über `check_witness`) |
+| `empirical_test` | empirical_data | sample |
+| `source_check` | source_check | provenance |
+| `expert_review` | expert_review | judgement |
+| `anti_delphi` | anti_delphi | judgement |
+
+- `unclear` (mit Begründung) statt `routes` heißt: Die Prüfbarkeit ist offen. Die
+  Klassifikationsaufgabe bleibt bestehen.
+- `assumptions_incomplete` und `scope_unclear` (jeweils mit Begründung) erzeugen eigene Aufgaben.
+- `formalization` ist eine vorgeschlagene formale Fassung. Ihre Treue wird erst über
+  `check_formalization` an einer Prüfung beurteilt.
+- Ein LLM darf klassifizieren. Gezählt wird die jeweils letzte Zuordnung je Identität.
+- Die Zuordnung eines Claim-Autors schließt die Klassifikationsaufgabe nicht. Dafür braucht es
+  mindestens eine Zuordnung einer anderen Identität, damit der Autor die strengen Wege nicht
+  selbst ausschließen kann.
+
+### E2 Methodenfindung über `TESTS` und Methodenbewährung (`examine_method`)
+
+- **Methode → Claim:** Eine Methode gilt für einen Claim als gefunden, wenn sie (oder eine
+  neuere Fassung über `SUPERSEDES`) mit `TESTS` auf ihn verweist. Die Verbindung zu setzen ist
+  das Ergebnis der Aufgabe `METHOD_DEVELOPMENT` („suchen oder entwickeln“). Der Prüfplaner nennt
+  Methoden derselben Art nur als *Kandidaten*, nie als passende Methode.
+- **Beschreibung einer Prüfmethode (gen ≥ 6, optional, aber geprüft, wenn angegeben):**
+  - `principle` (mathematisches Prinzip);
+  - `inputs`, `outputs`;
+  - `routes` (geeignete Prüfwege, ⊆ `vocab.ROUTES`, passend zur Prüfart);
+  - `location` {`repo`, `commit`, `path`}. Der Name `origin` ist in der Aufgabenschicht
+    ein geschütztes Feld und wird entfernt, daher `location`.
+
+  Hinzu kommen Datei und Hash im bestehenden `artifact`, Voraussetzungen und Grenzen (bereits
+  Pflicht, ADR-0009 E1). Abhängigkeiten zwischen Methoden laufen über `SUPERSEDES` und über
+  Claims mit `CONCERNS_METHOD`.
+- **Eignung als eigener Prüfgegenstand: `examine_method`.**
+  - Payload: {`method`, `verdict`: `fit` | `unfit`, `reason`, `scope`}.
+  - Prüfen muss eine Identität, die nicht Autor der Methode ist.
+  - `unfit` erhebt einen Einwand gegen die Methode (`target: M-n`). Damit greift die
+    Methodenaussetzung aus ADR-0009 (beide Wirkungen ausgesetzt).
+- **Prüfstatus einer Methode** (abgeleitet, `query.method_status`): `unexamined`, `examined`
+  (mindestens ein unabhängiges `fit`, kein `unfit` offen), `disputed`, `suspended`, `withdrawn`.
+- **Keine Selbstbestätigung einer Methode (gen ≥ 6):**
+  - `record_check` wird abgelehnt, wenn der Ziel-Claim eine Aussage über eben diese Methode ist
+    (`CONCERNS_METHOD` auf die Methode oder eine Fassung derselben Kette).
+  - `examine_method` durch den Autor der Methode wird abgelehnt.
+- **Ungeprüfte Methode, keine Validierung (gen ≥ 6):** `verifies` (also `FORMALLY_VERIFIED`)
+  verlangt zusätzlich, dass die Methode der Prüfung `examined` ist. Die Widerlegung bleibt bei
+  den Bedingungen aus P1: Dort prüft eine unabhängige Identität den Zeugen selbst
+  (`check_witness`). Prüfungen der Generation 5 behalten ihre Regel; dafür wird `gen` an der
+  Prüfung gespeichert.
+
+### E3 Abgeleitete Aufgaben aus dem Zustand
+
+Die vorhandene Ableitung in `tasks.derived_tasks` wird erweitert; nichts wird gespeichert. Jede
+Aufgabe hat einen sachlichen Grund (`reason`), einen Schlüssel aus (Typ, Ziel, Version,
+Eingabe) und verschwindet, sobald der Grund erledigt ist. Ist sie schon übernommen, wird sie
+`superseded`. Ändert sich die Eingabe, entsteht eine neue Aufgabe.
+
+| Situation (Auftrag §4) | Aufgabe | Auslöser (deterministisch) | Ergebnis-Operation |
+|---|---|---|---|
+| ungeprüfter Claim | `CHECK_CLASSIFICATION` | aktiver Claim ohne wirksame Zuordnung (keine einer Nicht-Autorin; oder alle `unclear`) | `classify_check` |
+| fehlende/unvollständige Annahmen | `ASSUMPTION_REVIEW` | keine aktive Annahme, oder letzte Zuordnung meldet `assumptions_incomplete` | `create`, `link`, `claim`, `raise_objection` |
+| unklarer Gültigkeitsbereich | `SCOPE_CLARIFICATION` | kein Scope, `scope_unclear` gemeldet, oder offener Einwand der Art `scope` | `claim`, `annotate`, `raise_objection` |
+| fehlende Belegstelle | `EVIDENCE_LOCATION` | kein `HAS_EVIDENCE` | `create`, `link` |
+| ungeprüfte Extraktion | `EXTRACTION_CHECK` | `HAS_EVIDENCE` mit `extracted_by`, ohne `check_extraction`; Extraktor ausgeschlossen | `check_extraction` |
+| fehlende Formalisierung | `FORMALIZATION` | formaler Weg zugeordnet, keine Formalisierung (Zuordnung oder Prüfung) | `classify_check` |
+| fehlende Prüfmethode | `METHOD_DEVELOPMENT` | deterministischer Weg zugeordnet, keine `TESTS`-Methode dieser Art | `create`, `link` |
+| vorhandene, ungeprüfte Methode | `METHOD_EXAMINATION` | Methode mit Prüfart, `TESTS` auf einen Claim, Status `unexamined`; Autor ausgeschlossen | `examine_method` |
+| Methode da, noch keine Prüfung | `RUN_CHECK` | `TESTS`-Methode, die nicht ausgesetzt ist, ohne Prüfung damit | `record_check` |
+| ausstehende Reproduktion | `CHECK_REPRODUCTION` | Prüfung `documented`, ohne gültige Reproduktion; Prüfungs- und Claim-Autoren ausgeschlossen | `record_check` |
+| fehlende unabhängige Herleitung | `INDEPENDENT_DERIVATION` | alle tragenden Prüfungen aus einer Methodenkette | `record_check`, `create`, `link` |
+| widersprüchliche Ergebnisse | `CHECK_CONFLICT` | `holds` und `witness_against` am selben Claim | `raise_objection`, `check_witness`, `annotate` |
+| geänderte Voraussetzungen | `REASSESSMENT` (vorhanden) | `needs_rereview`, auch durch zurückgezogene oder ersetzte Annahmen | wie bisher |
+| veraltete Prüfung | `STALE_CHECK` | die Methode der Prüfung wurde zurückgezogen oder hat eine neuere Fassung | `record_check` |
+| offene Forschungsfrage | `OPEN_QUESTION` | aktive Frage ohne `ANSWERS`; gescheiterte Wege im Paket | `claim`, `link`, `record_attempt`, `create` |
+
+**Reihenfolge statt Verteilung.** Die nachgelagerten Aufgaben entstehen erst, wenn die
+vorgelagerte erledigt ist: Formalisierung und Methode erst nach der Zuordnung, die Prüfung erst
+mit Methode, die Reproduktion erst nach der Prüfung. Niemand verteilt. Wer eine Aufgabe übernehmen
+darf, ergibt sich aus den Ausschlüssen.
+
+**Blindheit.**
+- Eingefrorene Claims erzeugen keine dieser Aufgaben.
+- Das Paket einer Reproduktion enthält Methode und Eingabe, nicht das Ausgabe-Hash der
+  Originalprüfung.
+- Das Paket einer unabhängigen Herleitung nennt nur die zu meidende Methodenkette, keine
+  Ergebnisse.
+- Grenze im Vertrauensmodus: Das Journal ist öffentlich. Wer will, kann das Original-Hash lesen.
+  Das ist dokumentiert, nicht technisch verhindert (§4).
+
+### E4 Prüfplanung liest die Zuordnung
+
+`check_plan` liest die gespeicherten Zuordnungen. Explizit übergebene Merkmale überschreiben sie
+wie bisher. Neu sind drei Regeln:
+- **Nicht klassifiziert →** Jury `not_planned`, nächster Schritt `CHECK_CLASSIFICATION`.
+- **Deterministischer Weg ohne Methode →** Jury `not_planned`, nächster Schritt
+  `METHOD_DEVELOPMENT`. Das Fehlen einer Methode ist **kein** Grund für eine Jury.
+- **Jury als Hauptverfahren** nur, wenn die Zuordnung ausschließlich Urteilswege
+  (`expert_review`, `anti_delphi`) enthält oder kein deterministischer Weg sachlich passt.
+
+### E5 Arbeitsübersicht `WORK_QUEUE.md`
+
+Erzeugt mit `python -m layer9db queue --home data`. Es ist eine abgeleitete Ansicht; maßgeblich
+bleibt das Journal. Die Übersicht nennt:
+- je Aufgabe Grund, Vorarbeiten, verfügbare Methoden und Ausschlüsse;
+- was vor der eigenen Blindprüfung sichtbar sein darf;
+- den genauen Weg zum Einreichen;
+- den Journalstand (Kopf-Hash), aus dem sie erzeugt wurde.
+
+Der Workflow `work-queue.yml` erzeugt sie bei jedem Push, der `data/journal` ändert, neu und
+committet sie. Das kostet nichts und ruft kein Modell auf.
+
+## 3. Was ausdrücklich nicht gebaut wird
+
+- keine Zuteilung an bestimmte Modelle, keine festen Rollen;
+- kein Gesamtvertrauenswert, keine Rangfolge der Claims nach „Wahrheit“;
+- keine automatische Klassifikation durch ein Modell in der Engine: Modelle klassifizieren als
+  Teilnehmer;
+- keine zusätzliche Authentifizierung: Vertrauensmodus wie bisher, Identitäten `declared`;
+- kein bezahlter Modellaufruf; kein Versand von Forschungsdaten an Anbieter.
+
+## 4. Grenzen
+
+- Der Grund „unvollständige Annahmen“ ist nur erkennbar, wenn ihn jemand meldet (Zuordnung oder
+  Einwand) oder wenn gar keine Annahme vorhanden ist. Eine Regel kann Vollständigkeit nicht
+  feststellen.
+- Ob eine `TESTS`-Verbindung sachlich passt, beurteilt `examine_method` und gegebenenfalls ein
+  Einwand, nicht die Engine.
+- Der Blindschutz bei Reproduktionen ist organisatorisch (Paketinhalt), nicht kryptographisch.
+- Zwei Implementierungen desselben Verfahrens zählen nicht als unabhängige Herleitungen. Die
+  Engine erkennt das nur über Methodenkette und Methoden-Hash. Zwei *verschiedene* Methoden mit
+  denselben Modellannahmen sind ebenfalls nicht unabhängig im strengen Sinn; das muss in den
+  Voraussetzungen der Methoden stehen.
+
+## 5. Umsetzung und Prüfung
+
+Steht in §6 (Umsetzungsstand), wird nach der Implementierung ergänzt.

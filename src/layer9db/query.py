@@ -267,20 +267,9 @@ def checks_of(conn: sqlite3.Connection, claim: str, *, reader: str | None = None
 
 def method_versions(conn: sqlite3.Connection, method: str) -> list[str]:
     """The SUPERSEDES chain through ``method``, oldest first (ADR-0009 E1)."""
-    def step(h: str, col_from: str, col_to: str) -> str | None:
-        row = conn.execute(f"SELECT {col_to} FROM links WHERE {col_from}=? AND rel='SUPERSEDES' "
-                           "AND state!='retired' ORDER BY created_seq LIMIT 1", (h,)).fetchone()
-        return row[0] if row else None
-    older, newer, seen = [], [], {method}
-    h = method
-    while (h := step(h, "src", "dst")) and h not in seen:
-        older.insert(0, h)
-        seen.add(h)
-    h = method
-    while (h := step(h, "dst", "src")) and h not in seen:
-        newer.append(h)
-        seen.add(h)
-    return [*older, method, *newer]
+    from .rules import method_lineage
+
+    return method_lineage(conn, method)
 
 
 def method_record(conn: sqlite3.Connection, method: str, *, reader: str | None = None
@@ -446,3 +435,86 @@ def open_items(conn: sqlite3.Connection) -> dict[str, list[str]]:
             "WHERE r.phase='blind' ORDER BY p.seq"
         ),
     }
+
+
+# ── checkability and method finding (ADR-0010) ───────────────────────────────────────────────
+
+def classifications_of(conn: sqlite3.Connection, claim: str, *, reader: str | None = None
+                       ) -> list[dict[str, Any]]:
+    """Every visible classification of a claim, oldest first."""
+    out = []
+    for z in access.visible_classifications(conn, "claim=?", (claim,), reader=reader):
+        out.append({"handle": z["handle"], "author": z["author"], "family": z["family"],
+                    "routes": json.loads(z["routes_json"]), **json.loads(z["data_json"]),
+                    "seq": z["seq"]})
+    return out
+
+
+def checkability(conn: sqlite3.Connection, claim: str, *, reader: str | None = None
+                 ) -> dict[str, Any]:
+    """The effective classification of a claim (ADR-0010 E1): the latest classification per
+    author; ``settled`` when at least one identity other than the claim's authors classified it
+    with routes. Routes are the union over the current classifications, each with who proposed
+    it; disagreement stays visible (``by``), nothing is decided by majority."""
+    from .conflicts import claim_authors
+
+    authors = claim_authors(conn, claim)
+    latest: dict[str, dict[str, Any]] = {}
+    for z in classifications_of(conn, claim, reader=reader):
+        latest[z["author"]] = z
+    current = sorted(latest.values(), key=lambda z: z["seq"])
+    routes: dict[str, dict[str, Any]] = {}
+    features: dict[str, bool] = {}
+    formalization = None
+    flags: dict[str, list[str]] = {"unclear": [], "assumptions_incomplete": [],
+                                   "scope_unclear": []}
+    for z in current:
+        for rt in z["routes"]:
+            e = routes.setdefault(rt["route"], {"route": rt["route"], "reach": rt["reach"],
+                                                "by": [], "reasons": []})
+            e["by"].append(z["handle"])
+            e["reasons"].append(rt["reason"])
+        for k, v in (z.get("features") or {}).items():
+            features[k] = features.get(k, False) or v
+        if z.get("formalization"):
+            formalization = {"text": z["formalization"], "sha": z["formalization_sha"],
+                             "by": z["handle"]}
+        for k in flags:
+            if z.get(k):
+                flags[k].append(z["handle"])
+    independent = [z for z in current if z["author"] not in authors]
+    settled = any(z["routes"] for z in independent)
+    return {"claim": claim, "settled": settled, "current": [z["handle"] for z in current],
+            "routes": [routes[r] for r in vocab.ROUTES if r in routes],
+            "features": features, "formalization": formalization, **flags}
+
+
+def methods_testing(conn: sqlite3.Connection, claim: str) -> list[dict[str, Any]]:
+    """Methods found for a claim (ADR-0010 E2): a check method, or a version of one, linked to
+    the claim with ``TESTS``. Methods of the same kind without the link are candidates only."""
+    from .rules import method_examination, method_lineage
+
+    out, seen = [], set()
+    for (m,) in conn.execute(
+        "SELECT l.src FROM links l JOIN nodes n ON n.handle=l.src WHERE l.dst=? AND "
+        "l.rel='TESTS' AND l.state!='retired' AND n.type='method' ORDER BY l.created_seq",
+        (claim,)
+    ):
+        for h in method_lineage(conn, m):
+            if h in seen:
+                continue
+            seen.add(h)
+            row = _row(conn, h)
+            data = json.loads(row["data_json"] or "{}")
+            if data.get("check_kind") is None:
+                continue
+            out.append({"method": h, "title": row["text"], "kind": data["check_kind"],
+                        "routes": data.get("routes"), "state": row["state"],
+                        **method_examination(conn, h)})
+    return out
+
+
+def method_status(conn: sqlite3.Connection, method: str) -> dict[str, Any]:
+    from .rules import method_examination
+
+    return {"method": method, **method_examination(conn, method)}

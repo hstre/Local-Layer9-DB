@@ -234,6 +234,46 @@ CHECK_RESULTS = (
 )
 WITNESS_FINDINGS = ("confirms", "disputes")
 
+# ADR-0010 E1: check routes a classification may propose for a claim. Each route maps to a check
+# kind (ADR-0009) and the widest reach it may claim; the reach of a route never exceeds what its
+# kind can reach. A numerical sample is never general; an analytic counterexample only refutes.
+ROUTES = (
+    "formal_proof", "symbolic_derivation", "finite_enumeration", "numerical_reproduction",
+    "numerical_sample", "analytic_counterexample", "empirical_test", "source_check",
+    "expert_review", "anti_delphi",
+)
+ROUTE_KIND = {
+    "formal_proof": "formal_proof",
+    "symbolic_derivation": "symbolic",
+    "finite_enumeration": "enumeration",
+    "numerical_reproduction": "numerical",
+    "numerical_sample": "numerical",
+    "analytic_counterexample": "symbolic",
+    "empirical_test": "empirical_data",
+    "source_check": "source_check",
+    "expert_review": "expert_review",
+    "anti_delphi": "anti_delphi",
+}
+ROUTE_REACH = {
+    "formal_proof": ("general",),
+    "symbolic_derivation": ("general", "bounded"),
+    "finite_enumeration": ("general", "bounded"),
+    "numerical_reproduction": ("instance",),
+    "numerical_sample": ("bounded", "instance"),
+    "analytic_counterexample": ("bounded", "instance"),
+    "empirical_test": ("sample",),
+    "source_check": ("provenance",),
+    "expert_review": ("judgement",),
+    "anti_delphi": ("judgement",),
+}
+JUDGEMENT_ROUTES = frozenset({"expert_review", "anti_delphi"})
+# Routes whose check needs a formal statement of the claim first.
+FORMAL_ROUTES = frozenset({"formal_proof", "symbolic_derivation", "finite_enumeration",
+                           "analytic_counterexample"})
+# Routes carried out with a recorded method (record_check); the others keep their operations.
+METHOD_ROUTES = frozenset(r for r, k in ROUTE_KIND.items() if k in RECORDED_CHECK_KINDS)
+METHOD_VERDICTS = ("fit", "unfit")
+
 # Model families (ADR-0001 §4). Free-form families are allowed; these are the known ones.
 KNOWN_FAMILIES = ("openai", "anthropic", "google")
 
@@ -259,6 +299,7 @@ NODE_PREFIX = {
 PREFIX_TYPE = {v: k for k, v in NODE_PREFIX.items()}
 LINK_PREFIX = "L"
 CHECK_PREFIX = "U"   # ADR-0009: a recorded check ("Untersuchung"); P, K, C are taken
+CLASSIFICATION_PREFIX = "Z"   # ADR-0010: a checkability classification ("Zuordnung")
 IDENTITY_PREFIX = "I"
 
 SPACE = {

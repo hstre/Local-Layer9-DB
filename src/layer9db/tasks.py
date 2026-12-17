@@ -36,6 +36,11 @@ TASK_TYPES = (
     "NEW_QUESTION", "HYPOTHESIS", "LITERATURE_SEARCH", "CLAIM_EXTRACTION", "DERIVATION",
     "NUMERICAL_TEST", "REPRODUCTION", "BLIND_REVIEW", "ANTI_DELPHI", "COUNTEREXAMPLE_SEARCH",
     "CONFLICT_RESOLUTION", "REASSESSMENT",
+    # ADR-0010: the work queue derived from the research inventory
+    "CHECK_CLASSIFICATION", "ASSUMPTION_REVIEW", "SCOPE_CLARIFICATION", "EVIDENCE_LOCATION",
+    "EXTRACTION_CHECK", "FORMALIZATION", "METHOD_DEVELOPMENT", "METHOD_EXAMINATION", "RUN_CHECK",
+    "CHECK_REPRODUCTION", "INDEPENDENT_DERIVATION", "CHECK_CONFLICT", "STALE_CHECK",
+    "OPEN_QUESTION",
 )
 
 # Which journal operation may carry the result of a task of each type. A result is always an
@@ -53,6 +58,20 @@ RESULT_OPS: dict[str, frozenset[str]] = {
     "COUNTEREXAMPLE_SEARCH": frozenset({"raise_objection", "record_attempt", "challenge"}),
     "CONFLICT_RESOLUTION": frozenset({"annotate", "challenge", "claim", "raise_objection"}),
     "REASSESSMENT": frozenset({"annotate", "raise_objection", "challenge", "record_attempt"}),
+    "CHECK_CLASSIFICATION": frozenset({"classify_check"}),
+    "ASSUMPTION_REVIEW": frozenset({"annotate", "raise_objection", "classify_check"}),
+    "SCOPE_CLARIFICATION": frozenset({"annotate", "raise_objection", "classify_check"}),
+    "EVIDENCE_LOCATION": frozenset({"link"}),
+    "EXTRACTION_CHECK": frozenset({"check_extraction"}),
+    "FORMALIZATION": frozenset({"classify_check"}),
+    "METHOD_DEVELOPMENT": frozenset({"link"}),
+    "METHOD_EXAMINATION": frozenset({"examine_method"}),
+    "RUN_CHECK": frozenset({"record_check"}),
+    "CHECK_REPRODUCTION": frozenset({"record_check"}),
+    "INDEPENDENT_DERIVATION": frozenset({"record_check", "link"}),
+    "CHECK_CONFLICT": frozenset({"raise_objection", "check_witness", "annotate"}),
+    "STALE_CHECK": frozenset({"record_check"}),
+    "OPEN_QUESTION": frozenset({"claim", "link", "record_attempt", "create"}),
 }
 
 # Tasks that examine someone else's content: their author may not take them (no self-review,
@@ -60,6 +79,9 @@ RESULT_OPS: dict[str, frozenset[str]] = {
 CHECKING_TYPES = frozenset({
     "REPRODUCTION", "BLIND_REVIEW", "ANTI_DELPHI", "COUNTEREXAMPLE_SEARCH", "REASSESSMENT",
     "CONFLICT_RESOLUTION",
+    # ADR-0010: examining a claim, its extraction or its checks is no work for its authors
+    "CHECK_CLASSIFICATION", "EXTRACTION_CHECK", "RUN_CHECK", "CHECK_REPRODUCTION",
+    "INDEPENDENT_DERIVATION", "CHECK_CONFLICT", "STALE_CHECK",
 })
 
 VISIBILITIES = ("public", "blind", "embargoed")
@@ -150,9 +172,10 @@ def _identity_families(conn: sqlite3.Connection) -> dict[str, str]:
 def _derived(task_type: str, target: str | None, version: str | None, question: str,
              pack: dict[str, Any], *, eligible_agents: list[str] | None = None,
              excluded: list[str] | None = None, priority: int = 0,
-             visibility: str = "public", ihash: str | None = None) -> dict[str, Any]:
+             visibility: str = "public", ihash: str | None = None,
+             reason: str | None = None) -> dict[str, Any]:
     ih = ihash or input_hash(pack)
-    return {
+    out = {
         "task_key": task_key(task_type, target, version, ih, eligible_agents),
         "task_type": task_type, "research_question": question,
         "target_claim": target, "target_version": version,
@@ -162,6 +185,10 @@ def _derived(task_type: str, target: str | None, version: str | None, question: 
         "priority": priority, "deadline": None, "dependencies": [],
         "visibility": visibility, "origin": "derived", "created_by": None,
     }
+    if reason is not None:
+        # ADR-0010: why the task exists; part of the view, not of the key or the input
+        out["reason"] = reason
+    return out
 
 
 def seal_context(cfg: dict[str, Any], rnd: sqlite3.Row, reviewer: str) -> dict[str, str]:
@@ -239,6 +266,197 @@ def derived_tasks(conn: sqlite3.Connection) -> list[dict[str, Any]]:
                             f"({b['claim_a']} vs {b['claim_b']})",
                             {"branch": b["handle"], "claim_a": b["claim_a"],
                              "claim_b": b["claim_b"], "reason": b["reason"]}, priority=1))
+    out += research_tasks(conn, frozen)
+    return out
+
+
+# ── ADR-0010: tasks derived from the research inventory ─────────────────────────────────────
+
+_LIVE = ("active", "proposed")
+
+
+def _excl(conn: sqlite3.Connection, claim: str) -> list[str]:
+    from .conflicts import claim_authors
+
+    return sorted(claim_authors(conn, claim))
+
+
+def research_tasks(conn: sqlite3.Connection, frozen: dict[str, int] | None = None
+                   ) -> list[dict[str, Any]]:
+    """The work queue implied by the inventory (ADR-0010 E3). Pure function of the tables, in
+    deterministic order (claims by creation, then a fixed order of situations). Later stages
+    appear only once the earlier one is done: no distribution by a person is needed."""
+    from . import query, rules, vocab
+
+    frozen = access.frozen_basis(conn) if frozen is None else frozen
+    blind = access.blind_claims(conn)
+    out: list[dict[str, Any]] = []
+    for c in conn.execute(
+        "SELECT handle, claim_id, scope_json FROM nodes WHERE type='claim' AND state IN "
+        f"({','.join('?' * len(_LIVE))}) ORDER BY created_seq", _LIVE
+    ):
+        h = c["handle"]
+        if h in frozen or h in blind:
+            continue    # a blind claim's information state is frozen (ADR-0003 §2)
+        version = c["claim_id"]
+        pack = claim_pack(conn, h)
+        excl = _excl(conn, h)
+        cls = query.checkability(conn, h)
+        links = [dict(lk) for lk in access.visible_links(conn, conn.execute(
+            "SELECT * FROM links WHERE src=? AND state!='retired' ORDER BY created_seq", (h,)))]
+
+        def add(ttype: str, question: str, extra: dict[str, Any] | None = None, *,
+                why: str, priority: int = 1, excluded: list[str] | None = None,
+                _h: str = h, _v: str = version, _p: dict[str, Any] = pack) -> None:
+            out.append(_derived(ttype, _h, _v, question, {**_p, **(extra or {})},
+                                excluded=excluded, priority=priority, reason=why))
+
+        # ── foundations: assumptions, scope, evidence, extraction
+        if not pack["assumptions"]:
+            add("ASSUMPTION_REVIEW", f"State the assumptions of {h}",
+                why="no active assumption", priority=2)
+        elif cls["assumptions_incomplete"]:
+            add("ASSUMPTION_REVIEW", f"Complete the assumptions of {h}",
+                {"reported_by": cls["assumptions_incomplete"]},
+                why="assumptions reported incomplete by " + ", ".join(
+                    cls["assumptions_incomplete"]), priority=2)
+        # changed premises: a withdrawn or replaced assumption (also via proposed links, which
+        # the status rule does not follow) asks for a re-check of the claim
+        changed = [f"{r['dst']} {r['state']}" for r in conn.execute(
+            "SELECT l.dst, n.state FROM links l JOIN nodes n ON n.handle=l.dst WHERE l.src=? "
+            "AND l.rel='DEPENDS_ON' AND l.state!='retired' AND n.state IN "
+            "('deprecated', 'superseded') ORDER BY l.created_seq", (h,))]
+        if changed and conn.execute("SELECT epistemic_status FROM nodes WHERE handle=?", (h,)
+                                    ).fetchone()[0] != "needs_rereview":
+            add("REASSESSMENT", f"Re-check {h}: an assumption changed", {"changed": changed},
+                why="assumption changed: " + ", ".join(changed), priority=2, excluded=excl)
+        scope_obj = [o["handle"] for o in rules._objections(conn, h)
+                     if o["kind"] == "scope" and o["state"] in ("open", "sustained")
+                     and not o["against"]]
+        if not c["scope_json"] or cls["scope_unclear"] or scope_obj:
+            why = ("no scope" if not c["scope_json"] else
+                   "scope reported unclear by " + ", ".join(cls["scope_unclear"] + scope_obj))
+            add("SCOPE_CLARIFICATION", f"Clarify the scope of {h}",
+                {"reported_by": cls["scope_unclear"] + scope_obj}, why=why, priority=2)
+        ev = [lk for lk in links if lk["rel"] == "HAS_EVIDENCE"]
+        if not ev:
+            add("EVIDENCE_LOCATION", f"Locate the passage that states {h}",
+                why="no HAS_EVIDENCE link")
+        checked = {a["subject"] for a in conn.execute(
+            "SELECT subject FROM assurance_events WHERE claim=? AND kind='extraction_check'",
+            (h,))}
+        unchecked = [lk for lk in ev if lk["handle"] not in checked
+                     and json.loads(lk["data_json"] or "{}").get("extracted_by")]
+        if unchecked:
+            extractors = sorted({json.loads(lk["data_json"])["extracted_by"]
+                                 for lk in unchecked})
+            add("EXTRACTION_CHECK", f"Check the extraction of {h} against its source",
+                {"links": [{"link": lk["handle"], "evidence": lk["dst"]} for lk in unchecked]},
+                why=f"{len(unchecked)} extraction(s) not checked by another identity",
+                excluded=sorted(set(excl) | set(extractors)))
+
+        # ── checkability
+        if not cls["settled"]:
+            add("CHECK_CLASSIFICATION", f"Classify how {h} can be checked",
+                {"routes": list(vocab.ROUTES)},
+                why=("checkability unclear: " + ", ".join(cls["unclear"])) if cls["unclear"]
+                else "no classification by an identity other than the claim's authors",
+                priority=3, excluded=excl)
+            continue    # the next stages wait for a classification
+        routes = {r["route"]: r for r in cls["routes"]}
+        method_routes = [r for r in routes if r in vocab.METHOD_ROUTES]
+        if (set(routes) & vocab.FORMAL_ROUTES) and cls["formalization"] is None and not \
+                conn.execute("SELECT 1 FROM checks WHERE claim=? AND formalization_sha IS NOT "
+                             "NULL", (h,)).fetchone():
+            add("FORMALIZATION", f"Write a formal statement of {h}",
+                {"routes": sorted(set(routes) & vocab.FORMAL_ROUTES)},
+                why="a formal route is classified but no formal statement exists", priority=2)
+        found = query.methods_testing(conn, h)
+        checks = conn.execute("SELECT * FROM checks WHERE claim=? ORDER BY seq",
+                              (h,)).fetchall()
+        for rt in method_routes:
+            kind = vocab.ROUTE_KIND[rt]
+            usable = [m for m in found if m["kind"] == kind
+                      and m["status"] not in ("withdrawn", "suspended", "disputed")]
+            if not usable:
+                cands = [m["method"] for m in query.methods_for(conn, kind)]
+                add("METHOD_DEVELOPMENT", f"Find or develop a {kind} method for {h} ({rt})",
+                    {"route": rt, "reach": routes[rt]["reach"], "candidates": cands},
+                    why=f"route {rt} classified, no {kind} method linked with TESTS",
+                    priority=2)
+                continue
+            for m in usable:
+                if not [k for k in checks if k["method"] == m["method"] and not k["reproduces"]]:
+                    add("RUN_CHECK", f"Run {m['method']} on {h} ({rt})",
+                        {"route": rt, "method": m["method"]},
+                        why=f"{m['method']} is linked, no check with it yet", excluded=excl)
+        # ── checks: reproduction, independence, conflict, staleness
+        states = {s["handle"]: s for s in rules.check_states(conn, h)}
+        primary = [k for k in checks if not k["reproduces"]]
+        for k in primary:
+            st = states.get(k["handle"])
+            if st and st["level"] == "documented" and not st["contested_reproductions"]:
+                add("CHECK_REPRODUCTION", f"Reproduce {k['handle']} of {h}",
+                    {"check": k["handle"], "method": k["method"], "input":
+                     json.loads(k["data_json"]).get("input")},
+                    why=f"{k['handle']} is documented but not reproduced by another identity",
+                    excluded=sorted(set(excl) | {k["author"]}))
+            lineage = rules.method_lineage(conn, k["method"])
+            if lineage[-1] != k["method"] or conn.execute(
+                    "SELECT state FROM nodes WHERE handle=?", (k["method"],)
+            ).fetchone()["state"] == "deprecated":
+                newest = lineage[-1]
+                add("STALE_CHECK", f"Re-run {k['handle']} of {h} with the current method",
+                    {"check": k["handle"], "method": k["method"], "current": newest},
+                    why=(f"{k['method']} was superseded by {newest}" if newest != k["method"]
+                         else f"{k['method']} was withdrawn"), excluded=excl)
+        holding = [k for k in primary if k["result"] == "holds"
+                   and not states.get(k["handle"], {}).get("suspended")]
+        lines = {rules.method_lineage(conn, k["method"])[0] for k in holding}
+        if holding and len(lines) == 1:
+            add("INDEPENDENT_DERIVATION",
+                f"Check {h} by a method outside the lineage of {sorted(lines)[0]}",
+                {"avoid_lineage": sorted(lines)},
+                why="all holding checks come from one method lineage", excluded=excl)
+        if holding and [k for k in primary if k["result"] == "witness_against"]:
+            add("CHECK_CONFLICT", f"Resolve contradicting check results on {h}",
+                {"checks": [k["handle"] for k in primary
+                            if k["result"] in ("holds", "witness_against")]},
+                why="a check holds and another reports a counterexample", priority=3,
+                excluded=excl)
+
+    # ── methods: fitness as its own object of examination (ADR-0010 E2)
+    from .conflicts import node_author
+
+    for m in conn.execute(
+        "SELECT DISTINCT n.handle FROM nodes n JOIN links l ON l.src=n.handle WHERE "
+        "n.type='method' AND l.rel='TESTS' AND l.state!='retired' "
+        "AND json_extract(n.data_json, '$.check_kind') IS NOT NULL ORDER BY n.created_seq"
+    ):
+        exam = rules.method_examination(conn, m["handle"])
+        if exam["status"] == "unexamined":
+            author = node_author(conn, m["handle"])
+            out.append(_derived(
+                "METHOD_EXAMINATION", None, None,
+                f"Examine whether {m['handle']} is fit for the claims it is linked to",
+                {"method": m["handle"]}, excluded=[author] if author else [], priority=2,
+                reason="method linked to claims, fitness not examined by another identity"))
+
+    # ── open research questions
+    for q in conn.execute(
+        "SELECT handle, text FROM nodes WHERE type='question' AND state IN "
+        f"({','.join('?' * len(_LIVE))}) ORDER BY created_seq", _LIVE
+    ):
+        if conn.execute("SELECT 1 FROM links WHERE dst=? AND rel='ANSWERS' AND state='active'",
+                        (q["handle"],)).fetchone():
+            continue
+        attempts = [{"attempt": a["handle"], "text": a["text"]} for a in conn.execute(
+            "SELECT handle, text FROM nodes WHERE type='attempt' AND "
+            "json_extract(data_json, '$.target')=? ORDER BY created_seq", (q["handle"],))]
+        out.append(_derived(
+            "OPEN_QUESTION", None, None, f"Work on {q['handle']}: {q['text']}",
+            {"question": q["handle"], "text": q["text"], "failed_attempts": attempts},
+            priority=0, reason="open question without an accepted answer"))
     return out
 
 

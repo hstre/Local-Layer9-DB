@@ -18,7 +18,7 @@ from layer9db.engine import Layer9
 
 ROOT = Path(__file__).resolve().parent.parent
 FIXTURE = json.loads((ROOT / "tests" / "fixtures" / "replay_history.json").read_text())
-SKIP = {"meta", "checks"}   # bookkeeping; tables added by later generations
+SKIP = {"meta", "checks", "classifications"}   # bookkeeping; tables added later
 
 
 def _fingerprint(home: Path) -> str:

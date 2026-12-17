@@ -290,6 +290,49 @@ def anti_delphi_level(conn: sqlite3.Connection, rnd: sqlite3.Row) -> str:
 _SUSPENDING_CLAIM_STATES = ("refuted", "contested", "needs_rereview")
 
 
+def method_lineage(conn: sqlite3.Connection, method: str) -> list[str]:
+    """The SUPERSEDES chain through ``method``, oldest first (ADR-0009 E1)."""
+    def step(h: str, col_from: str, col_to: str) -> str | None:
+        row = conn.execute(f"SELECT {col_to} FROM links WHERE {col_from}=? AND rel='SUPERSEDES' "
+                           "AND state!='retired' ORDER BY created_seq LIMIT 1", (h,)).fetchone()
+        return row[0] if row else None
+    older, newer, seen = [], [], {method}
+    h = method
+    while (h := step(h, "src", "dst")) and h not in seen:
+        older.insert(0, h)
+        seen.add(h)
+    h = method
+    while (h := step(h, "dst", "src")) and h not in seen:
+        newer.append(h)
+        seen.add(h)
+    return [*older, method, *newer]
+
+
+def method_examination(conn: sqlite3.Connection, method: str) -> dict[str, Any]:
+    """Fitness of a method as its own object of examination (ADR-0010 E2). Only identities other
+    than the method's author examine it (enforced in the engine). ``status``:
+    ``withdrawn`` | ``suspended`` (ADR-0009 suspension) | ``disputed`` (an ``unfit`` verdict) |
+    ``examined`` (at least one independent ``fit``) | ``unexamined``. Counts, never a rate."""
+    fit, unfit = [], []
+    for a in conn.execute("SELECT actor, verdict FROM assurance_events WHERE claim=? AND "
+                          "kind='method_examination' ORDER BY seq", (method,)):
+        (fit if a["verdict"] == "fit" else unfit).append(a["actor"])
+    suspension = method_suspension(conn, method)
+    m = conn.execute("SELECT state FROM nodes WHERE handle=?", (method,)).fetchone()
+    if m is not None and m["state"] == "deprecated":
+        status = "withdrawn"
+    elif suspension:
+        status = "suspended"
+    elif unfit:
+        status = "disputed"
+    elif fit:
+        status = "examined"
+    else:
+        status = "unexamined"
+    return {"status": status, "fit_by": sorted(set(fit)), "unfit_by": sorted(set(unfit)),
+            "suspension": suspension}
+
+
 def method_suspension(conn: sqlite3.Connection, method: str) -> list[str]:
     """Why checks with this method have no effect at present (ADR-0009 rule 5, E6): an open or
     sustained objection against the method, a claim about the method that is refuted, contested
@@ -352,6 +395,7 @@ def check_states(conn: sqlite3.Connection, claim: str,
         if r["reproduces"]:
             repro[r["reproduces"]].append(r)
     method_cache: dict[str, list[str]] = {}
+    exam_cache: dict[str, str] = {}
     out = []
     for c in rows:
         if c["reproduces"]:
@@ -393,15 +437,21 @@ def check_states(conn: sqlite3.Connection, claim: str,
                           and a["verdict"] == "confirms"})
         would_refute = (c["result"] == "witness_against" and reproducible
                         and bool(witness))
+        # ADR-0010 E2: from generation 6 an unexamined method cannot verify (refutation keeps
+        # P1: the witness itself is examined independently)
+        if c["method"] not in exam_cache:
+            exam_cache[c["method"]] = method_examination(conn, c["method"])["status"]
+        method_ok = c["gen"] < 6 or exam_cache[c["method"]] == "examined"
         would_verify = (c["result"] == "holds" and c["kind"] in vocab.FORMAL_CHECK_FLAG
                         and c["scope"] == "general" and reproducible
-                        and bool(c["formalization_sha"]) and bool(faithful))
+                        and bool(c["formalization_sha"]) and bool(faithful) and method_ok)
         out.append({
             "handle": c["handle"], "method": c["method"], "kind": c["kind"],
             "result": c["result"], "scope": c["scope"], "level": level,
             "reproduced_by": matching, "contested_reproductions": contested_only,
             "formalization_confirmed_by": faithful,
             "witness_confirmed_by": witness, "suspended": suspended,
+            **({"method_status": exam_cache[c["method"]]} if c["gen"] >= 6 else {}),
             "would_refute": would_refute, "would_verify": would_verify,
             "refutes": would_refute and not suspended,
             "verifies": would_verify and not suspended,

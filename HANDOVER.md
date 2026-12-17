@@ -28,6 +28,16 @@ Zuletzt aktualisiert: 2026-12-17.
   - Hauptversuch (35 Fälle) **gesperrt**, bis der Pilot ausgewertet ist und ChatGPT erneut
     gegengeprüft hat.
 
+- **In Arbeit (Auftrag „Vom Forschungsarchiv zum selbstständig arbeitenden Prüfverfahren“):**
+  ADR-0010, Engine-Generation 6. Schritte 1–3 erledigt:
+  - Befund reproduziert;
+  - ADR geschrieben;
+  - Aufgabenableitung, `classify_check`, `examine_method`, Prüfplaner umgesetzt;
+  - Tests: 355 grün.
+
+  Offen: Schritt 4 (Methodeninventar Kleinflasche), 5 (Pilot C-48–C-51), 6 (`WORK_QUEUE.md`,
+  Gesamtbestand), 7 (Bericht). Stand: `docs/ADR-0010-work-queue-checkability.md`.
+
 ## 2. Abgeschlossene Entscheidungen
 
 | Datum | Entscheidung | Wo |

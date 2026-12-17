@@ -137,6 +137,16 @@ def visible_checks(conn: sqlite3.Connection, where: str, args: tuple, *,
             or not claim_embargoed(conn, c["claim"], c["seq"])]
 
 
+def visible_classifications(conn: sqlite3.Connection, where: str, args: tuple, *,
+                            reader: str | None = None) -> list[sqlite3.Row]:
+    """Checkability classifications (ADR-0010): embargoed like checks while the claim is blind,
+    except for their author (ADR-0003 §2)."""
+    rows = conn.execute(f"SELECT * FROM classifications WHERE {where} ORDER BY seq",
+                        args).fetchall()
+    return [c for c in rows if (reader is not None and reader == c["author"])
+            or not claim_embargoed(conn, c["claim"], c["seq"])]
+
+
 def require_review(conn: sqlite3.Connection, review: sqlite3.Row, reader: str | None) -> None:
     if not can_read_review(conn, review, reader):
         raise BlindViolation(

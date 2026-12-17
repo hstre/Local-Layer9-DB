@@ -26,6 +26,8 @@ PROPOSAL_OPS = frozenset(
         "record_attempt",
         # checks executed outside the engine and their independent examination (ADR-0009)
         "record_check", "check_formalization", "check_witness",
+        # checkability and method fitness (ADR-0010): planning, not review of the claim
+        "classify_check", "examine_method",
         # research logistics (ADR-0004 §3): open to every identity; results are ordinary ops
         "task_create", "task_claim", "task_renew", "task_release", "task_submit",
         # commit-reveal (ADR-0005 §3): a sealed initial review
