@@ -34,8 +34,9 @@ from .journal import Journal, JournalError, seal_record
 # Engine generation stamped on every new journal record. Validation behaviour that would refuse
 # or reshape operations differently is gated on it, so records written by an older engine replay
 # to exactly the state they produced (records without ``gen`` are generation 2 = ADR-0002).
-ENGINE_GENERATION = 6   # 5: ADR-0009 (methods with check kind, recorded checks)
+ENGINE_GENERATION = 7   # 5: ADR-0009 (methods with check kind, recorded checks)
                         # 6: ADR-0010 (classifications, method examination, method fields)
+                        # 7: F-11/F-12 (a task result must match method, check, question)
 
 
 class OpError(Exception):
@@ -2841,7 +2842,7 @@ class Layer9:
                               "since the task was made; the task is superseded")
         rop = result.get("op")
         pack = json.loads(t["input_json"])
-        allowed = (tasks.result_ops(t["task_type"], pack) if ctx.gen >= 4
+        allowed = (tasks.result_ops(t["task_type"], pack, ctx.gen) if ctx.gen >= 4
                    else sorted(tasks.RESULT_OPS[t["task_type"]]))
         if rop not in allowed or rop not in policy.PROPOSAL_OPS:
             raise OpError("bad_result", f"a {t['task_type']} result must be one of {allowed}")
@@ -2861,6 +2862,17 @@ class Layer9:
             if not about & wanted:
                 raise OpError("wrong_target", f"the result is about {', '.join(sorted(about))}"
                               f", but {t['handle']} is about {', '.join(sorted(wanted))}")
+        if ctx.gen >= 7:
+            # F-11 / F-12: the result must be exactly what the task asks for (method and its
+            # version, check, question, link), checked before anything is journaled
+            if t["task_type"] == "OPEN_QUESTION" and pack.get("question") and \
+                    self._result_targets(rop, rpayload) is None:
+                raise OpError("bad_result", f"a {rop} result names no question; "
+                              f"{t['handle']} is about {pack['question']}")
+            bad = tasks.result_mismatch(self.conn, t["task_type"], pack, t["target_claim"],
+                                        rop, rpayload)
+            if bad is not None:
+                raise OpError(bad[0], f"{t['handle']}: {bad[1]}")
         sub = _Ctx({**ctx.rec, "op": rop, "payload": rpayload}, human_only=ctx.human_only,
                    chain=ctx.chain)
         getattr(self, f"_op_{rop}")(sub)

@@ -117,6 +117,10 @@ MIVP 2.1.
   derived view (`python -m layer9db --home data queue`), never edited by hand. Results of real
   pilots are written as proposals (`tools/apply_proposal.py`, dry run by default), not applied to
   `data/` without the user's approval.
+  Since generation 7 (F-11/F-12) a task result must match everything the task names — method
+  handle (= version), check, question, link, method kind, formal statement — via the single
+  function `tasks.result_mismatch`, checked before the result op runs; a failed attempt never
+  answers a question or refutes a claim.
 - **Honest MIVP.** Hosted chat models get at most `declared` identity; never label it attested.
 
 ## Working rules

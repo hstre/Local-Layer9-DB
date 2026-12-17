@@ -291,3 +291,21 @@ weil die Zuordnung meist nur erschlossen ist. Sie zu verknüpfen wäre ein eigen
 - **Lehre:** Die Entscheidung, ob eine Aussage eine Jury braucht, ist selbst eine prüfbare
   Leistung eines Modells. Hier war sie falsch, weil ich die Klassifikation aus dem Claim-Text
   abgeleitet habe statt aus der Quelle.
+
+### 5.6 Korrektur F-11 / F-12 (Generation 7)
+
+- **Befund (Gegenreview):** Aufgabenergebnisse wurden nur am Ziel-Claim abgeglichen. Eine andere
+  Methode, eine andere Prüfung oder eine andere Frage konnte eine Aufgabe erledigen.
+- **Korrektur:**
+  - `tasks.result_mismatch` gleicht vor dem Journaleintrag ab, was die Aufgabe nennt.
+  - `tasks.result_ops` ist generationsabhängig: OPEN_QUESTION nur noch `link` und
+    `record_attempt`, INDEPENDENT_DERIVATION nur noch `record_check`.
+- **Details und Tests:** `docs/findings/f11_f12_task_result_match.md`.
+- **Klassifikationsvorschlag nach der Korrektur** (isolierte Kopie des Journals mit 210
+  Operationen, nicht angewandt):
+  - Alle 52 Claims bleiben `unchecked`.
+  - Keine CHECK_CLASSIFICATION mehr.
+  - Neu: FORMALIZATION 45, METHOD_DEVELOPMENT 66, SCOPE_CLARIFICATION 7 (C-1, C-4, C-9, C-13,
+    C-35, C-37, C-52).
+  - Unverändert: CHECK_REPRODUCTION 8, INDEPENDENT_DERIVATION 4, METHOD_EXAMINATION 2,
+    EXTRACTION_CHECK 52, OPEN_QUESTION 4.

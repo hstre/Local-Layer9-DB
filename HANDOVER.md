@@ -29,7 +29,7 @@ Zuletzt aktualisiert: 2026-12-17.
     gegengeprüft hat.
 
 - **ADR-0010 umgesetzt** (Auftrag „Vom Forschungsarchiv zum selbstständig arbeitenden
-  Prüfverfahren“). Engine-Generation 6.
+  Prüfverfahren“). Engine-Generation 6, seit F-11/F-12 Generation 7.
   - Commits: `99c7d80` (Schritte 1–3), `e112f7c` (Inventar, Pilotwege), danach Pilotvorschlag,
     Bestandsaufnahme, `WORK_QUEUE.md` (siehe `git log`).
   - Was umgesetzt ist:
@@ -92,8 +92,8 @@ Zuletzt aktualisiert: 2026-12-17.
 8. **ADR-0010 Gegenreview durch ChatGPT:** erster Durchgang erfolgt.
    - Pilot bestätigt (Hashes der Ausgaben gleich), Freigabe empfohlen;
    - F-13 behoben;
-   - **F-11 und F-12 (Aufgabenverwaltung) sind genannt, aber hier nicht beschrieben.** Den
-     Wortlaut beim Nutzer anfragen.
+   - F-11 und F-12 behoben (Generation 7). **Gegenreview der Korrektur offen.**
+   - Bis dahin keine Änderung an `data/` (Nutzer).
 
    Ursprünglich offene Prüfpunkte:
    - Umsetzung und Abweichungen (ADR-0010 §5.2);
@@ -128,6 +128,8 @@ Zuletzt aktualisiert: 2026-12-17.
 | Planer empfahl Jury, wo nur die Methode fehlte (Befund des Gegenreviews, 52 ungeprüfte Claims, 0 Aufgaben) | ADR-0010 E3/E4: Aufgaben aus dem Zustand, fehlende Methode → METHOD_DEVELOPMENT | gelöst (ADR-0010) |
 | Importierte Annahmen-Verknüpfungen sind `proposed`, `_lost_foundation` sieht sie nicht | REASSESSMENT-Aufgabe statt Statusänderung (Replay bleibt gleich) | umgangen, ADR-0010 §5.2 |
 | F-13: C-21 nur als Jury/Fachbegutachtung klassifiziert, obwohl Teil II einen Beweis gibt (Gegenreview ChatGPT) | Herleitung primär, Begutachtung ergänzend; Test `test_jury_is_never_the_only_route…` | gelöst (ADR-0010 §5.5) |
+| F-11/F-12: falsche Methode bzw. falsche Frage erledigte eine Aufgabe (Gegenreview ChatGPT); Untersuchung aller Typen fand 4 weitere Fälle | `tasks.result_mismatch`, Generation 7, 11 Tests | gelöst (`docs/findings/f11_f12_task_result_match.md`) |
+| Routen ohne Methode (Begutachtung, Quellenprüfung) erzeugen keine Aufgabe; C-10 hat keine Prüfaufgabe | nur dokumentiert | offen, braucht Entscheidung |
 | Zu strenger Parser (DESi-Lehre) | Rohantworten, `reparse.py`, Formfehler ≠ Urteil | übernommen (v4) |
 
 ## 5. Relevante frühere Arbeiten

@@ -196,11 +196,101 @@ def seal_context(cfg: dict[str, Any], rnd: sqlite3.Row, reviewer: str) -> dict[s
     return sealing.context(cfg["claim_version"], rnd["handle"], reviewer, rnd["packet_hash"])
 
 
-def result_ops(ttype: str, pack: dict[str, Any]) -> list[str]:
-    """The operations that may carry the result: in a sealed round only a commitment."""
+# Generation 7 (F-12): result operations narrowed where the old set allowed a result that cannot
+# be matched to the task: a new claim or node names no question, a link alone derives nothing.
+RESULT_OPS_GEN7: dict[str, frozenset[str]] = {
+    "OPEN_QUESTION": frozenset({"link", "record_attempt"}),
+    "INDEPENDENT_DERIVATION": frozenset({"record_check"}),
+}
+
+
+def result_ops(ttype: str, pack: dict[str, Any], gen: int | None = None) -> list[str]:
+    """The operations that may carry the result: in a sealed round only a commitment.
+    ``gen`` is the engine generation of the submission (None: the current rules)."""
     if ttype == "BLIND_REVIEW":
         return ["commit_review"] if pack.get("sealed") else ["submit_review"]
+    if (gen is None or gen >= 7) and ttype in RESULT_OPS_GEN7:
+        return sorted(RESULT_OPS_GEN7[ttype])
     return sorted(RESULT_OPS[ttype])
+
+
+def result_mismatch(conn: sqlite3.Connection, ttype: str, pack: dict[str, Any],
+                    target: str | None, rop: str, p: dict[str, Any]) -> tuple[str, str] | None:
+    """F-11 / F-12 (generation 7): does a result fulfil exactly what the task asks for?
+
+    The claim is checked by the caller (``wrong_target``); this checks everything else the task
+    names — the method (an exact handle, so an exact version), the check to reproduce, the
+    question, the link, the method kind, the formal statement. Returns ``(code, message)`` or
+    None. One function for every path that accepts a task result (ADR-0005 §1 lesson).
+    A key the task's input does not carry (a proposed task with its own input) is not checked."""
+    from . import rules, vocab
+
+    def node_kind(h: Any) -> str | None:
+        row = conn.execute("SELECT type, json_extract(data_json, '$.check_kind') FROM nodes "
+                           "WHERE handle=?", (h,)).fetchone() if isinstance(h, str) else None
+        return row[1] if row is not None and row[0] == "method" else None
+
+    want_m = pack.get("method")
+    if rop == "record_check":
+        got_m, rep = p.get("method"), p.get("reproduces")
+        if ttype == "RUN_CHECK" and want_m:
+            if got_m != want_m:
+                return ("wrong_method", f"the task asks for a run of {want_m}, the result uses "
+                        f"{got_m} (another method or another version of it)")
+            if rep:
+                return ("wrong_check", "a run is a first check, not a reproduction")
+        elif ttype == "CHECK_REPRODUCTION" and pack.get("check"):
+            if rep != pack["check"]:
+                return ("wrong_check", f"the task asks to reproduce {pack['check']}, the result "
+                        + (f"reproduces {rep}" if rep else "is no reproduction"))
+            if want_m and got_m != want_m:
+                return ("wrong_method", f"a reproduction of {pack['check']} uses {want_m}")
+        elif ttype == "STALE_CHECK" and pack.get("current"):
+            if got_m != pack["current"]:
+                return ("wrong_method", f"the task asks for a re-run with {pack['current']}, "
+                        f"the result uses {got_m}")
+        elif ttype == "INDEPENDENT_DERIVATION" and pack.get("avoid_lineage") is not None:
+            if rep:
+                return ("wrong_check", "a reproduction is no independent derivation")
+            root = rules.method_lineage(conn, got_m)[0] if isinstance(got_m, str) else None
+            if root in pack["avoid_lineage"]:
+                return ("wrong_method", f"{got_m} belongs to the lineage {root} the task asks "
+                        "to avoid")
+    elif rop == "examine_method" and ttype == "METHOD_EXAMINATION" and want_m:
+        if p.get("method") != want_m:
+            return ("wrong_method", f"the task asks to examine {want_m}, the result examines "
+                    f"{p.get('method')}")
+    elif rop == "check_extraction" and ttype == "EXTRACTION_CHECK" and pack.get("links"):
+        wanted = {x["link"] for x in pack["links"]}
+        if p.get("link") not in wanted:
+            return ("wrong_link", f"the task asks to check {', '.join(sorted(wanted))}")
+    elif rop == "check_witness" and ttype == "CHECK_CONFLICT" and pack.get("checks"):
+        if p.get("check") not in pack["checks"]:
+            return ("wrong_check", f"the conflict is between {', '.join(pack['checks'])}")
+    elif rop == "classify_check" and ttype == "FORMALIZATION":
+        if not (isinstance(p.get("formalization"), str) and p["formalization"].strip()):
+            return ("missing_formalization", "a formalization task needs a formal statement")
+    elif rop == "classify_check" and ttype == "CHECK_CLASSIFICATION":
+        if not p.get("routes"):
+            return ("missing_routes", "a classification task needs at least one route; report "
+                    "an unclear checkability as an objection or annotation instead")
+    elif rop == "link" and ttype == "METHOD_DEVELOPMENT":
+        if p.get("rel") != "TESTS" or p.get("dst") != target:
+            return ("wrong_link", f"the result must link a method with TESTS to {target}")
+        kind = vocab.ROUTE_KIND.get(pack.get("route"))
+        if node_kind(p.get("src")) is None or (kind and node_kind(p.get("src")) != kind):
+            return ("wrong_method", f"the route {pack.get('route')} needs a {kind} method; "
+                    f"{p.get('src')} is not one")
+    elif rop == "link" and ttype == "EVIDENCE_LOCATION":
+        if p.get("rel") != "HAS_EVIDENCE" or p.get("src") != target:
+            return ("wrong_link", f"the result must link {target} with HAS_EVIDENCE")
+    if ttype == "OPEN_QUESTION" and pack.get("question"):
+        q = pack["question"]
+        if rop == "record_attempt" and p.get("target") != q:
+            return ("wrong_target", f"the attempt is about {p.get('target')}, the task about {q}")
+        if rop == "link" and q not in (p.get("src"), p.get("dst")):
+            return ("wrong_target", f"the link does not touch {q}")
+    return None
 
 
 def derived_tasks(conn: sqlite3.Connection) -> list[dict[str, Any]]:
