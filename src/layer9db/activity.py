@@ -85,7 +85,8 @@ PUBLIC_FIELDS: dict[str, frozenset[str]] = {
                         "order", "question", "claims", "resource", "ranges", "truncated",
                         "exit_code", "verdict_refs", "relayed"}),
     "order": frozenset({"order", "question", "claims", "scope_version", "scope_reason"}),
-    "coverage": frozenset({"order", "resource", "version", "unit", "size", "parts", "segments",
+    "coverage": frozenset({"order", "scope_version", "resource", "version", "unit", "size",
+                           "parts", "segments",
                            "participants", "union", "percent", "other_versions",
                            "summaries_only", "search_only", "failed"}),
     "verdict": frozenset({"ref", "order", "participant", "family", "item", "level", "verdict",
@@ -284,7 +285,7 @@ class Activity:
         except Exception:
             self.conn.execute("ROLLBACK")
             raise
-        return Written(rec["seq"], f"E-{rec['seq']}", op, notes)
+        return Written(rec["seq"], f"AE-{rec['seq']}", op, notes)
 
     # checks (write path and rebuild) ------------------------------------------------------------
 
@@ -584,7 +585,7 @@ class Activity:
             order = self.conn.execute("SELECT order_id FROM records WHERE handle=?",
                                       (p["of"],)).fetchone()[0]
         self.conn.execute("INSERT INTO records VALUES (?,?,?,?,?,?,?,?,?)",
-                          (seq, f"E-{seq}", rec["ts"], op, rec["actor"], rec["origin"], session,
+                          (seq, f"AE-{seq}", rec["ts"], op, rec["actor"], rec["origin"], session,
                            order, canonical_json(p)))
         if op == "register_observer":
             self.conn.execute("INSERT OR REPLACE INTO observers VALUES (?,?,?,NULL)",
@@ -729,7 +730,7 @@ def _channel_complete(st: _State, order: str, principal: str, before: int,
     if not ss:
         return False, []
     ok = all(channel in json.loads(s["complete_json"]) for s in ss)
-    return ok, [f"E-{s['opened_seq']}" for s in ss]
+    return ok, [f"AE-{s['opened_seq']}" for s in ss]
 
 
 def _judge(missing: Ranges, seen: Ranges, complete: bool) -> str:
@@ -868,8 +869,8 @@ def _complete_item(st: _State, claim: dict[str, Any]) -> list[dict[str, Any]]:
         if (s["order_id"] == claim["order_id"] and s["aborted_seq"] is not None
                 and s["aborted_seq"] < claim["seq"]
                 and st.principal(s["participant"]) == principal):
-            reasons.append(f"Sitzung {s['session']} abgebrochen (E-{s['aborted_seq']})")
-    ev = sorted({h for x in parts for h in x["evidence"]}, key=lambda h: int(h[2:]))
+            reasons.append(f"Sitzung {s['session']} abgebrochen (AE-{s['aborted_seq']})")
+    ev = sorted({h for x in parts for h in x["evidence"]}, key=lambda h: int(h[3:]))
     return [{"level": "delivered", "verdict": worst, "evidence": ev, "reasons": reasons}]
 
 
@@ -1006,7 +1007,7 @@ def _event_text(st: _State, r: dict[str, Any]) -> dict[str, Any]:
     ev: dict[str, Any] = {"ref": r["handle"], "seq": r["seq"], "ts": r["ts"], "kind": r["op"],
                           "origin": r["origin"], "actor": r["actor"],
                           "session": r["session"], "order": r["order_id"]}
-    who = st.participant(r) if r["origin"] != "administrative" else None
+    who = (st.participant(r) if r["origin"] == "declared" or r["session"] else None)
     ev["participant"] = who
     ev["family"] = st.family(who) if who else None
     o = st.orders.get(r["order_id"] or "")
@@ -1045,7 +1046,7 @@ def _hidden_orders(act: Activity, st: _State, reader: str | None) -> set[str]:
 
 def export(act: Activity, *, view: str = "private", reader: str | None = None) -> dict[str, Any]:
     """The data of the dashboard's activity sections. ``public`` keeps only ``PUBLIC_FIELDS``,
-    drops hidden orders entirely and renumbers what remains (no journal handles, sequence
+    drops hidden orders entirely and renumbers what remains (no journal handles (AE-n), sequence
     numbers or counts that could reveal hidden activity)."""
     if view not in ("private", "public"):
         raise ValueError("view is private or public")
@@ -1076,7 +1077,7 @@ def export(act: Activity, *, view: str = "private", reader: str | None = None) -
                        "scope_version": cur["version"] if cur else None,
                        "scope_reason": cur["reason"] if cur else None,
                        "scope_history": [{"version": s["version"], "reason": s["reason"],
-                                          "ref": ref.get(f"E-{s['seq']}")}
+                                          "ref": ref.get(f"AE-{s['seq']}")}
                                          for s in st.scopes.get(oid, [])]})
     for v in vs:
         v["ref"] = ref.get(v["ref"], v["ref"])
@@ -1113,7 +1114,7 @@ def export(act: Activity, *, view: str = "private", reader: str | None = None) -
 
 def _remap_text(text: str, ref: dict[str, str]) -> str:
     import re
-    return re.sub(r"\bE-\d+\b", lambda m: ref.get(m.group(0), "(nicht sichtbar)"), text)
+    return re.sub(r"\bAE-\d+\b", lambda m: ref.get(m.group(0), "(nicht sichtbar)"), text)
 
 
 def _counts(vs: list[dict[str, Any]]) -> dict[str, int]:

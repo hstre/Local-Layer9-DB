@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Layer 9 · Tätigkeit und Stand</title>
+<style>
+:root { --fg:#1d1d1f; --mute:#6e6e73; --line:#d2d2d7; --bg:#fff; --card:#f5f5f7;
+  --blue:#1f6feb; --green:#1a7f37; --yellow:#b08800; --grey:#8c8c8c; --red:#cf222e; }
+@media (prefers-color-scheme: dark) { :root { --fg:#f5f5f7; --mute:#a1a1a6; --line:#3a3a3c;
+  --bg:#1c1c1e; --card:#2c2c2e; } }
+* { box-sizing:border-box; }
+body { margin:0; font:15px/1.45 -apple-system, system-ui, sans-serif; color:var(--fg);
+  background:var(--bg); }
+header { position:sticky; top:0; background:var(--bg); border-bottom:1px solid var(--line);
+  padding:10px 16px; z-index:2; }
+nav a { margin-right:14px; color:var(--blue); text-decoration:none; font-weight:600; }
+main { padding:8px 16px 48px; max-width:1100px; margin:auto; }
+section { margin-top:28px; }
+h1 { font-size:20px; margin:0 0 4px; } h2 { font-size:18px; margin:0 0 8px; }
+.meta { color:var(--mute); font-size:13px; }
+.banner { background:var(--yellow); color:#000; font-weight:700; padding:6px 10px;
+  border-radius:6px; margin:8px 0; }
+.cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; }
+.card { background:var(--card); border-radius:10px; padding:10px 12px; }
+.card b { display:block; font-size:22px; }
+table { border-collapse:collapse; width:100%; font-size:14px; }
+th, td { text-align:left; padding:6px 6px; border-bottom:1px solid var(--line);
+  vertical-align:top; }
+th { color:var(--mute); font-weight:600; }
+.filters { display:flex; flex-wrap:wrap; gap:8px; margin:8px 0; }
+select, button { font:inherit; padding:6px 8px; border-radius:8px; border:1px solid var(--line);
+  background:var(--card); color:var(--fg); min-height:36px; }
+.bar { display:flex; height:28px; border-radius:6px; overflow:hidden; border:1px solid var(--line);
+  margin:4px 0; }
+.seg { display:flex; align-items:center; justify-content:center; color:#fff; font-size:12px;
+  white-space:nowrap; overflow:hidden; }
+.s-processed { background:var(--blue); } .s-delivered { background:var(--green); }
+.s-partial { background:var(--yellow); color:#000; } .s-missing { background:var(--grey); }
+.s-failed { background:var(--red); }
+.v { font-weight:700; white-space:nowrap; }
+.v-gedeckt { color:var(--green); } .v-teilweise { color:var(--yellow); }
+.v-widerlegt { color:var(--red); } .v-nicht { color:var(--mute); }
+.tag { display:inline-block; padding:0 6px; border-radius:6px; background:var(--card);
+  margin:1px 2px; font-size:13px; }
+.decl { border:1px dashed var(--mute); }
+tr:target { outline:2px solid var(--blue); }
+.legend span { margin-right:12px; }
+.empty { color:var(--mute); font-style:italic; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Layer 9 · Tätigkeit und wissenschaftlicher Stand</h1>
+  <div class="meta" id="fresh"></div>
+  <div id="banner"></div>
+  <nav><a href="#overview">Überblick</a><a href="#activity">Aktivität</a>
+  <a href="#coverage">Abdeckung</a><a href="#overclaim">Overclaiming</a>
+  <a href="#science">Stand</a></nav>
+</header>
+<main>
+<section id="overview"><h2>Überblick</h2><div class="cards" id="cards"></div>
+<p class="meta">Zählungen sind Zählungen: keine Quote, kein Vertrauenswert, keine Sanktion.
+Nicht beobachtbare Tätigkeit ist <i>unbekannt</i>, nicht „nicht erfolgt“.</p></section>
+
+<section id="activity"><h2>Aktivität</h2>
+<div class="filters" id="filters"></div>
+<table><thead><tr><th>Ref</th><th>Zeit</th><th>Tätigkeit</th><th>Herkunft</th>
+<th>Teilnehmer</th><th>Sitzung</th><th>Auftrag</th><th>Ressource · Bereiche</th>
+<th>Urteile</th></tr></thead><tbody id="events"></tbody></table></section>
+
+<section id="coverage"><h2>Dokumentabdeckung</h2>
+<div class="legend meta" id="legend"></div><div id="cov"></div></section>
+
+<section id="overclaim"><h2>Overclaiming-Monitor</h2>
+<p class="meta">Jede Arbeitsbehauptung ist <i>erklärt</i>; sie wird je Posten und Niveau mit den
+vorher beobachteten Ereignissen verglichen. „Gelesen“ ist höchstens „ausgeliefert“.
+„Widerlegt“ nur bei vollständig erfasstem Kanal.</p>
+<table><thead><tr><th>Behauptung</th><th>Teilnehmer</th><th>Posten</th><th>Niveau</th>
+<th>Urteil</th><th>Gründe</th><th>Belege</th></tr></thead><tbody id="verdicts"></tbody>
+</table></section>
+
+<section id="science"><h2>Wissenschaftlicher Stand</h2>
+<p class="meta">Status wie von den Regeln abgeleitet. <code>validated</code> heißt „Verfahren
+bestanden“, nicht „wahr“.</p><div id="sci"></div></section>
+</main>
+<script>
+"use strict";
+let D = /*DATA*/null;
+const VSYM = {"gedeckt":"✓","teilweise gedeckt":"◐","widerlegt":"✕","nicht entscheidbar":"?"};
+const $ = (id) => document.getElementById(id);
+function el(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (k === "class") e.className = v; else if (k === "text") e.textContent = v;
+    else e.setAttribute(k, v);
+  }
+  for (const k of kids) if (k != null) e.append(k instanceof Node ? k : String(k));
+  return e;
+}
+function rng(rs) { return (rs || []).map(r => r[0] === r[1] ? r[0] : r[0] + "–" + r[1]).join(", "); }
+function vcls(v) { return "v v-" + v.split(" ")[0]; }
+function verdictEl(v) { return el("span", {class: vcls(v)}, VSYM[v] + " " + v); }
+function link(ref) { return el("a", {href: "#ev-" + ref, class: "tag"}, ref); }
+
+function render() {
+  const A = D.activity;
+  $("fresh").textContent = "Erzeugt " + D.generated_at + " · " + D.refresh +
+    " · Ansicht: " + (D.view === "public" ? "öffentlich" : "privat") +
+    " · Haupt-Journal " + D.main_journal.operations + " Operationen" +
+    (A && A.last_event_ts ? " · letztes sichtbares Ereignis " + A.last_event_ts : "");
+  $("banner").replaceChildren(D.synthetic ?
+    el("div", {class: "banner"}, "SYNTHETISCH — Demodaten, keine echte Tätigkeit") : "");
+  const S = D.science;
+  const cards = [["Claims", S.claims.length], ["Annahmen", S.assumptions.length],
+    ["Quellen", S.sources.length], ["Methoden", S.methods.length],
+    ["Offene Fragen", S.questions.length], ["Widerlegt", S.refuted.length]];
+  if (A) {
+    cards.push(["Ereignisse", A.events.length]);
+    for (const n of A.verdict_names) cards.push([VSYM[n] + " " + n, A.counts[n]]);
+  }
+  $("cards").replaceChildren(...cards.map(([k, v]) => el("div", {class: "card"}, el("b", {}, v), k)));
+  if (!A) {
+    for (const id of ["events", "cov", "verdicts"])
+      $(id).replaceChildren(el("p", {class: "empty"}, "kein Tätigkeitsjournal angebunden"));
+  } else { renderActivity(A); renderCoverage(A); renderVerdicts(A); }
+  renderScience(S);
+}
+
+const FILTERS = [["participant", "Teilnehmer"], ["family", "Modellfamilie"], ["session", "Sitzung"],
+  ["order", "Auftrag / Forschungsfrage"], ["claims", "Claim"], ["resource", "Dokument"],
+  ["kind", "Tätigkeit"]];
+const sel = {};
+function renderActivity(A) {
+  const f = $("filters");
+  if (!f.childElementCount) {
+    for (const [key, label] of FILTERS) {
+      const vals = new Set();
+      for (const e of A.events) for (const v of [].concat(e[key] ?? [])) if (v != null) vals.add(v);
+      const s = el("select", {"aria-label": label}, el("option", {value: ""}, label + ": alle"));
+      for (const v of [...vals].sort()) s.append(el("option", {value: v}, v));
+      s.onchange = () => { sel[key] = s.value; renderActivity(A); };
+      f.append(s);
+    }
+  }
+  const rows = A.events.filter(e => FILTERS.every(([k]) => !sel[k] ||
+    [].concat(e[k] ?? []).includes(sel[k])));
+  $("events").replaceChildren(...rows.map(e => el("tr", {id: "ev-" + e.ref},
+    el("td", {}, e.ref), el("td", {}, (e.ts || "").replace("T", " ").slice(0, 19)),
+    el("td", {}, e.kind), el("td", {}, el("span", {class: "tag" + (e.origin === "declared" ? " decl" : "")},
+      e.origin === "observed" ? "beobachtet" : e.origin === "declared" ? "erklärt" : "administrativ")),
+    el("td", {}, (e.participant || "–") + (e.family ? " · " + e.family : "")),
+    el("td", {}, e.session || "–"),
+    el("td", {}, (e.order || "–") + (e.question ? " · " + e.question : "")),
+    el("td", {}, (e.resource || "") + (e.ranges ? " · " + rng(e.ranges) : "") +
+      (e.truncated ? " · gekürzt" : "")),
+    el("td", {}, ...(e.verdict_refs || []).map(r => el("a", {href: "#vd-" + r, class: "tag"}, r))))));
+  if (!rows.length) $("events").replaceChildren(el("tr", {}, el("td", {colspan: 9, class: "empty"}, "keine Ereignisse")));
+}
+
+function renderCoverage(A) {
+  $("legend").replaceChildren(...Object.values(A.states).map(s =>
+    el("span", {}, el("span", {class: "tag"}, s.symbol), " " + s.word + " (" + s.colour + ")")));
+  const box = $("cov"); box.replaceChildren();
+  if (!A.coverage.length) box.append(el("p", {class: "empty"}, "kein Umfang festgelegt"));
+  for (const c of A.coverage) {
+    const total = c.segments.reduce((n, s) => n + s.to - s.from + 1, 0) || 1;
+    const bar = el("div", {class: "bar", role: "img",
+      "aria-label": c.segments.map(s => s.display.word + " " + s.from + "–" + s.to).join("; ")});
+    for (const s of c.segments) bar.append(el("div", {class: "seg s-" + s.state,
+      style: "width:" + (100 * (s.to - s.from + 1) / total) + "%",
+      title: s.display.word + " " + s.from + "–" + s.to}, s.display.symbol + " " + s.from + "–" + s.to));
+    const parts = el("table", {}, el("tr", {}, el("th", {}, "Teil"), el("th", {}, "Bereich"),
+      el("th", {}, "Zustand"), el("th", {}, "fehlt")));
+    for (const p of c.parts) parts.append(el("tr", {}, el("td", {}, p.name), el("td", {}, rng(p.ranges)),
+      el("td", {}, p.display.symbol + " " + p.display.word), el("td", {}, rng(p.missing) || "–")));
+    const who = Object.entries(c.participants).map(([k, v]) =>
+      el("div", {class: "meta"}, k + (v.family ? " · " + v.family : "") + ": ausgeliefert " +
+        (rng(v.delivered) || "–") + ", bearbeitet " + (rng(v.processed) || "–")));
+    const notes = [];
+    if (c.other_versions.length) notes.push("andere Version (zählt nicht): " +
+      c.other_versions.map(o => o.participant + " " + rng(o.ranges) + " @" + o.version).join("; "));
+    if (c.summaries_only.length) notes.push("nur Zusammenfassung ausgeliefert: " + c.summaries_only.join(", "));
+    if (c.search_only.length) notes.push("nur gesucht: " + c.search_only.join(", "));
+    box.append(el("div", {class: "card", style: "margin:10px 0"},
+      el("b", {style: "font-size:16px"}, (c.label || c.resource) + (c.version ? " @" + String(c.version).slice(0, 12) : "")),
+      el("div", {class: "meta"}, "Auftrag " + c.order + " · Umfang v" + (c.scope_version ?? "") +
+        " · Einheit " + c.unit + " · " + (c.percent == null ? "Größe unbekannt, keine Prozentangabe"
+        : c.percent + " % von " + c.size + " (vereinigt, ohne Doppelzählung)")),
+      bar, parts, ...who, ...notes.map(n => el("div", {class: "meta"}, n))));
+  }
+}
+
+function renderVerdicts(A) {
+  const rows = A.verdicts.map(v => el("tr", {id: "vd-" + v.ref},
+    el("td", {}, v.ref + (v.corrects ? " (korrigiert " + v.corrects + ")" : "") +
+      (v.corrected_by && v.corrected_by.length ? " → korrigiert durch " + v.corrected_by.join(", ") : "")),
+    el("td", {}, (v.participant || "") + (v.family ? " · " + v.family : "")),
+    el("td", {}, v.item), el("td", {}, v.level), el("td", {}, verdictEl(v.verdict)),
+    el("td", {}, ...v.reasons.map(r => el("div", {}, r))),
+    el("td", {}, ...v.evidence.map(link))));
+  $("verdicts").replaceChildren(...rows);
+  if (!rows.length) $("verdicts").replaceChildren(el("tr", {}, el("td", {colspan: 7, class: "empty"}, "keine Arbeitsbehauptungen")));
+}
+
+function listSection(title, items, fmt) {
+  const d = el("div", {}, el("h3", {}, title + " (" + items.length + ")"));
+  if (!items.length) d.append(el("p", {class: "empty"}, "keine"));
+  else d.append(el("ul", {}, ...items.map(x => el("li", {}, fmt(x)))));
+  return d;
+}
+function renderScience(S) {
+  const t = el("table", {}, el("tr", {}, ...["Claim", "Aussage", "Status", "Validierungsweg",
+    "Prüfungen", "Reproduktionen", "Einwände", "Gründe"].map(h => el("th", {}, h))));
+  for (const c of S.claims) t.append(el("tr", {},
+    el("td", {}, c.handle), el("td", {}, c.text),
+    el("td", {}, c.epistemic_status + " · " + c.state + (c.flags.length ? " · " + c.flags.join(", ") : "")),
+    el("td", {}, c.validation ? JSON.stringify(c.validation) : "–"),
+    el("td", {}, c.checks.map(k => k.handle + " " + k.kind + ":" + k.result).join(", ") || "–"),
+    el("td", {}, c.reproductions.join(", ") || "–"),
+    el("td", {}, c.objections.map(o => o.handle + " " + o.kind + " (" + o.state + ")").join(", ") || "–"),
+    el("td", {}, ...(c.reasons || []).map(r => el("div", {class: "meta"}, r)))));
+  const plain = x => x.handle + " · " + x.state + " · " + x.text;
+  $("sci").replaceChildren(t,
+    listSection("Annahmen", S.assumptions, plain), listSection("Quellen", S.sources, plain),
+    listSection("Methoden", S.methods, plain), listSection("Offene Fragen", S.questions, plain),
+    listSection("Widerlegte Hypothesen", S.refuted, plain),
+    listSection("Gescheiterte Lösungswege (widerlegen nichts)", S.failed_paths,
+      x => plain(x) + " · " + x.result),
+    listSection("Zweige", S.branches, plain));
+}
+
+async function refresh() {
+  try {
+    const r = await fetch("data.json", {cache: "no-store"});
+    if (r.ok) { D = await r.json(); $("filters").replaceChildren(); render(); }
+  } catch (e) { /* opened as a file: keep the embedded data */ }
+}
+render();
+setInterval(refresh, 60000);
+</script>
+</body>
+</html>

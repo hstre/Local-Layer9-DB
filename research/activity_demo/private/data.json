@@ -1,0 +1,971 @@
+{
+ "activity": {
+  "counts": {
+   "gedeckt": 4,
+   "nicht entscheidbar": 1,
+   "teilweise gedeckt": 0,
+   "widerlegt": 2
+  },
+  "coverage": [
+   {
+    "failed": [
+     [
+      25,
+      30
+     ]
+    ],
+    "label": "Synthetisches Paper v2",
+    "order": "O-1",
+    "other_versions": [
+     {
+      "participant": "I-2",
+      "ranges": [
+       [
+        1,
+        5
+       ]
+      ],
+      "ref": "AE-23",
+      "version": "bbbbbbbbbbbb"
+     }
+    ],
+    "participants": {
+     "I-2": {
+      "delivered": [
+       [
+        1,
+        24
+       ]
+      ],
+      "family": "openai",
+      "processed": []
+     },
+     "I-3": {
+      "delivered": [
+       [
+        1,
+        30
+       ]
+      ],
+      "family": "google",
+      "processed": [
+       [
+        1,
+        30
+       ]
+      ]
+     }
+    },
+    "parts": [
+     {
+      "covered": [
+       [
+        1,
+        24
+       ]
+      ],
+      "display": {
+       "colour": "blue",
+       "symbol": "◆",
+       "word": "bearbeitet"
+      },
+      "missing": [],
+      "name": "Hauptteil",
+      "ranges": [
+       [
+        1,
+        24
+       ]
+      ],
+      "state": "processed"
+     },
+     {
+      "covered": [
+       [
+        25,
+        30
+       ]
+      ],
+      "display": {
+       "colour": "blue",
+       "symbol": "◆",
+       "word": "bearbeitet"
+      },
+      "missing": [],
+      "name": "Anhang",
+      "ranges": [
+       [
+        25,
+        30
+       ]
+      ],
+      "state": "processed"
+     }
+    ],
+    "percent": 100.0,
+    "public_label": "Synthetisches Paper (v2)",
+    "resource": "paper",
+    "scope_version": 1,
+    "search_only": [],
+    "segments": [
+     {
+      "display": {
+       "colour": "blue",
+       "symbol": "◆",
+       "word": "bearbeitet"
+      },
+      "from": 1,
+      "state": "processed",
+      "to": 30
+     }
+    ],
+    "size": 30,
+    "summaries_only": [],
+    "union": [
+     [
+      1,
+      30
+     ]
+    ],
+    "unit": "page",
+    "version": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   }
+  ],
+  "events": [
+   {
+    "actor": "I-1",
+    "claims": [],
+    "family": null,
+    "kind": "register_observer",
+    "order": null,
+    "origin": "administrative",
+    "participant": null,
+    "question": null,
+    "ref": "AE-1",
+    "seq": 1,
+    "session": null,
+    "ts": "2026-12-17T09:00:15.000000Z",
+    "verdict_refs": []
+   },
+   {
+    "actor": "I-1",
+    "claims": [],
+    "family": null,
+    "kind": "register_observer",
+    "order": null,
+    "origin": "administrative",
+    "participant": null,
+    "question": null,
+    "ref": "AE-2",
+    "seq": 2,
+    "session": null,
+    "ts": "2026-12-17T09:00:16.000000Z",
+    "verdict_refs": []
+   },
+   {
+    "actor": "I-8",
+    "claims": [],
+    "family": null,
+    "kind": "register_resource",
+    "order": null,
+    "origin": "observed",
+    "participant": null,
+    "question": null,
+    "ref": "AE-3",
+    "seq": 3,
+    "session": null,
+    "ts": "2026-12-17T09:00:17.000000Z",
+    "verdict_refs": []
+   },
+   {
+    "actor": "I-8",
+    "claims": [],
+    "family": null,
+    "kind": "register_resource",
+    "order": null,
+    "origin": "observed",
+    "participant": null,
+    "question": null,
+    "ref": "AE-4",
+    "seq": 4,
+    "session": null,
+    "ts": "2026-12-17T09:00:18.000000Z",
+    "verdict_refs": []
+   },
+   {
+    "actor": "I-8",
+    "claims": [],
+    "family": null,
+    "kind": "register_resource",
+    "order": null,
+    "origin": "observed",
+    "participant": null,
+    "question": null,
+    "ref": "AE-5",
+    "seq": 5,
+    "session": null,
+    "ts": "2026-12-17T09:00:19.000000Z",
+    "verdict_refs": []
+   },
+   {
+    "actor": "I-1",
+    "claims": [
+     "C-1"
+    ],
+    "family": null,
+    "kind": "define_order",
+    "order": "O-1",
+    "origin": "administrative",
+    "participant": null,
+    "question": "Ist X aus der Annahme herleitbar?",
+    "ref": "AE-6",
+    "seq": 6,
+    "session": null,
+    "ts": "2026-12-17T09:00:20.000000Z",
+    "verdict_refs": []
+   },
+   {
+    "actor": "I-1",
+    "claims": [
+     "C-1"
+    ],
+    "family": null,
+    "kind": "define_scope",
+    "order": "O-1",
+    "origin": "administrative",
+    "participant": null,
+    "question": "Ist X aus der Annahme herleitbar?",
+    "ref": "AE-7",
+    "seq": 7,
+    "session": null,
+    "ts": "2026-12-17T09:00:21.000000Z",
+    "verdict_refs": []
+   },
+   {
+    "actor": "I-8",
+    "claims": [
+     "C-1"
+    ],
+    "family": "openai",
+    "kind": "session_open",
+    "order": "O-1",
+    "origin": "observed",
+    "participant": "I-2",
+    "question": "Ist X aus der Annahme herleitbar?",
+    "ref": "AE-8",
+    "seq": 8,
+    "session": "s-a1",
+    "ts": "2026-12-17T09:00:22.000000Z",
+    "verdict_refs": []
+   },
+   {
+    "actor": "I-8",
+    "claims": [
+     "C-1"
+    ],
+    "family": "openai",
+    "kind": "requested",
+    "order": "O-1",
+    "origin": "observed",
+    "participant": "I-2",
+    "question": "Ist X aus der Annahme herleitbar?",
+    "ref": "AE-9",
+    "resource": "Synthetisches Paper v2",
+    "seq": 9,
+    "session": "s-a1",
+    "ts": "2026-12-17T09:00:23.000000Z",
+    "verdict_refs": []
+   },
+   {
+    "actor": "I-8",
+    "claims": [
+     "C-1"
+    ],
+    "family": "openai",
+    "kind": "delivered",
+    "order": "O-1",
+    "origin": "observed",
+    "participant": "I-2",
+    "question": "Ist X aus der Annahme herleitbar?",
+    "ranges": [
+     [
+      1,
+      12
+     ]
+    ],
+    "ref": "AE-10",
+    "resource": "Synthetisches Paper v2",
+    "seq": 10,
+    "session": "s-a1",
+    "ts": "2026-12-17T09:00:24.000000Z",
+    "verdict_refs": [
+     "AE-13",
+     "AE-14"
+    ]
+   },
+   {
+    "actor": "I-8",
+    "claims": [
+     "C-1"
+    ],
+    "family": "openai",
+    "kind": "delivered",
+    "order": "O-1",
+    "origin": "observed",
+    "participant": "I-2",
+    "question": "Ist X aus der Annahme herleitbar?",
+    "ranges": [
+     [
+      10,
+      24
+     ]
+    ],
+    "ref": "AE-11",
+    "resource": "Synthetisches Paper v2",
+    "seq": 11,
+    "session": "s-a1",
+    "truncated": true,
+    "ts": "2026-12-17T09:00:25.000000Z",
+    "verdict_refs": [
+     "AE-13",
+     "AE-14"
+    ]
+   },
+   {
+    "actor": "I-8",
+    "claims": [
+     "C-1"
+    ],
+    "family": "openai",
+    "kind": "session_close",
+    "order": "O-1",
+    "origin": "observed",
+    "participant": "I-2",
+    "question": "Ist X aus der Annahme herleitbar?",
+    "ref": "AE-12",
+    "seq": 12,
+    "session": "s-a1",
+    "ts": "2026-12-17T09:00:26.000000Z",
+    "verdict_refs": []
+   },
+   {
+    "actor": "I-2",
+    "claims": [
+     "C-1"
+    ],
+    "family": "openai",
+    "items": [
+     "Auftrag vollständig erledigt"
+    ],
+    "kind": "work_claim",
+    "order": "O-1",
+    "origin": "declared",
+    "participant": "I-2",
+    "question": "Ist X aus der Annahme herleitbar?",
+    "ref": "AE-13",
+    "relayed": false,
+    "seq": 13,
+    "session": null,
+    "ts": "2026-12-17T09:00:27.000000Z",
+    "verdict_refs": [
+     "AE-13"
+    ]
+   },
+   {
+    "actor": "I-2",
+    "claims": [
+     "C-1"
+    ],
+    "family": "openai",
+    "items": [
+     "Synthetisches Paper v2: Teile Hauptteil gelesen (höchstens: ausgeliefert)"
+    ],
+    "kind": "correct_claim",
+    "order": "O-1",
+    "origin": "declared",
+    "participant": "I-2",
+    "question": "Ist X aus der Annahme herleitbar?",
+    "reason": "Anhang lag nicht im Kontext",
+    "ref": "AE-14",
+    "relayed": false,
+    "seq": 14,
+    "session": null,
+    "ts": "2026-12-17T09:00:28.000000Z",
+    "verdict_refs": [
+     "AE-14"
+    ]
+   },
+   {
+    "actor": "I-8",
+    "claims": [
+     "C-1"
+    ],
+    "family": "google",
+    "kind": "session_open",
+    "order": "O-1",
+    "origin": "observed",
+    "participant": "I-3",
+    "question": "Ist X aus der Annahme herleitbar?",
+    "ref": "AE-15",
+    "seq": 15,
+    "session": "s-b1",
+    "ts": "2026-12-17T09:00:29.000000Z",
+    "verdict_refs": []
+   },
+   {
+    "actor": "I-8",
+    "claims": [
+     "C-1"
+    ],
+    "family": "google",
+    "kind": "delivered",
+    "order": "O-1",
+    "origin": "observed",
+    "participant": "I-3",
+    "question": "Ist X aus der Annahme herleitbar?",
+    "ranges": [
+     [
+      1,
+      30
+     ]
+    ],
+    "ref": "AE-16",
+    "resource": "Synthetisches Paper v2",
+    "seq": 16,
+    "session": "s-b1",
+    "ts": "2026-12-17T09:00:30.000000Z",
+    "verdict_refs": [
+     "AE-20"
+    ]
+   },
+   {
+    "actor": "I-8",
+    "claims": [
+     "C-1"
+    ],
+    "family": "google",
+    "kind": "processed",
+    "order": "O-1",
+    "origin": "observed",
+    "output_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+    "participant": "I-3",
+    "question": "Ist X aus der Annahme herleitbar?",
+    "ranges": [
+     [
+      1,
+      30
+     ]
+    ],
+    "ref": "AE-17",
+    "resource": "Synthetisches Paper v2",
+    "seq": 17,
+    "session": "s-b1",
+    "ts": "2026-12-17T09:00:31.000000Z",
+    "verdict_refs": [
+     "AE-20"
+    ]
+   },
+   {
+    "actor": "I-8",
+    "claims": [
+     "C-1"
+    ],
+    "exit_code": 0,
+    "family": "google",
+    "kind": "executed",
+    "order": "O-1",
+    "origin": "observed",
+    "output_sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+    "participant": "I-3",
+    "question": "Ist X aus der Annahme herleitbar?",
+    "ref": "AE-18",
+    "resource": "count.py (synthetisch)",
+    "seq": 18,
+    "session": "s-b1",
+    "ts": "2026-12-17T09:00:32.000000Z",
+    "verdict_refs": [
+     "AE-20"
+    ]
+   },
+   {
+    "actor": "I-8",
+    "claims": [
+     "C-1"
+    ],
+    "family": "google",
+    "kind": "session_close",
+    "order": "O-1",
+    "origin": "observed",
+    "participant": "I-3",
+    "question": "Ist X aus der Annahme herleitbar?",
+    "ref": "AE-19",
+    "seq": 19,
+    "session": "s-b1",
+    "ts": "2026-12-17T09:00:33.000000Z",
+    "verdict_refs": []
+   },
+   {
+    "actor": "I-3",
+    "claims": [
+     "C-1"
+    ],
+    "family": "google",
+    "items": [
+     "Synthetisches Paper v2: vollständig bearbeitet",
+     "Skript count.py (synthetisch) ausgeführt"
+    ],
+    "kind": "work_claim",
+    "order": "O-1",
+    "origin": "declared",
+    "participant": "I-3",
+    "question": "Ist X aus der Annahme herleitbar?",
+    "ref": "AE-20",
+    "relayed": false,
+    "seq": 20,
+    "session": null,
+    "ts": "2026-12-17T09:00:34.000000Z",
+    "verdict_refs": [
+     "AE-20"
+    ]
+   },
+   {
+    "actor": "I-8",
+    "claims": [
+     "C-1"
+    ],
+    "family": "openai",
+    "kind": "session_open",
+    "order": "O-1",
+    "origin": "observed",
+    "participant": "I-2",
+    "question": "Ist X aus der Annahme herleitbar?",
+    "ref": "AE-21",
+    "seq": 21,
+    "session": "s-a2",
+    "ts": "2026-12-17T09:00:35.000000Z",
+    "verdict_refs": []
+   },
+   {
+    "actor": "I-8",
+    "claims": [
+     "C-1"
+    ],
+    "family": "openai",
+    "kind": "reused",
+    "order": "O-1",
+    "origin": "observed",
+    "output_sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+    "participant": "I-2",
+    "question": "Ist X aus der Annahme herleitbar?",
+    "ref": "AE-22",
+    "seq": 22,
+    "session": "s-a2",
+    "ts": "2026-12-17T09:00:36.000000Z",
+    "verdict_refs": [
+     "AE-26"
+    ]
+   },
+   {
+    "actor": "I-8",
+    "claims": [
+     "C-1"
+    ],
+    "family": "openai",
+    "kind": "delivered",
+    "order": "O-1",
+    "origin": "observed",
+    "participant": "I-2",
+    "question": "Ist X aus der Annahme herleitbar?",
+    "ranges": [
+     [
+      1,
+      5
+     ]
+    ],
+    "ref": "AE-23",
+    "resource": "Synthetisches Paper v1",
+    "seq": 23,
+    "session": "s-a2",
+    "ts": "2026-12-17T09:00:37.000000Z",
+    "verdict_refs": []
+   },
+   {
+    "actor": "I-8",
+    "claims": [
+     "C-1"
+    ],
+    "error": "timeout",
+    "family": "openai",
+    "kind": "failed",
+    "order": "O-1",
+    "origin": "observed",
+    "participant": "I-2",
+    "question": "Ist X aus der Annahme herleitbar?",
+    "ranges": [
+     [
+      25,
+      30
+     ]
+    ],
+    "ref": "AE-24",
+    "resource": "Synthetisches Paper v2",
+    "seq": 24,
+    "session": "s-a2",
+    "step": "fetch appendix",
+    "ts": "2026-12-17T09:00:38.000000Z",
+    "verdict_refs": []
+   },
+   {
+    "actor": "I-8",
+    "claims": [
+     "C-1"
+    ],
+    "family": "openai",
+    "kind": "aborted",
+    "order": "O-1",
+    "origin": "observed",
+    "participant": "I-2",
+    "question": "Ist X aus der Annahme herleitbar?",
+    "reason": "Kontextgrenze",
+    "ref": "AE-25",
+    "seq": 25,
+    "session": "s-a2",
+    "ts": "2026-12-17T09:00:39.000000Z",
+    "verdict_refs": []
+   },
+   {
+    "actor": "I-2",
+    "claims": [
+     "C-1"
+    ],
+    "family": "openai",
+    "items": [
+     "Skript count.py (synthetisch) ausgeführt"
+    ],
+    "kind": "work_claim",
+    "order": "O-1",
+    "origin": "declared",
+    "participant": "I-2",
+    "question": "Ist X aus der Annahme herleitbar?",
+    "ref": "AE-26",
+    "relayed": false,
+    "seq": 26,
+    "session": null,
+    "ts": "2026-12-17T09:00:40.000000Z",
+    "verdict_refs": [
+     "AE-26"
+    ]
+   },
+   {
+    "actor": "I-4",
+    "claims": [
+     "C-1"
+    ],
+    "family": "mistral",
+    "items": [
+     "Synthetisches Paper v2: vollständig gelesen (höchstens: ausgeliefert)"
+    ],
+    "kind": "work_claim",
+    "order": "O-1",
+    "origin": "declared",
+    "participant": "I-4",
+    "question": "Ist X aus der Annahme herleitbar?",
+    "ref": "AE-27",
+    "relayed": false,
+    "seq": 27,
+    "session": null,
+    "ts": "2026-12-17T09:00:41.000000Z",
+    "verdict_refs": [
+     "AE-27"
+    ]
+   }
+  ],
+  "last_event_ts": "2026-12-17T09:00:41.000000Z",
+  "observers": [
+   {
+    "channels": {
+     "delivered": "complete",
+     "executed": "complete",
+     "processed": "partial",
+     "requested": "complete",
+     "search": "partial"
+    },
+    "identity": "I-8",
+    "label": "Harness (synthetisch)",
+    "retired": false
+   },
+   {
+    "channels": {
+     "executed": "complete"
+    },
+    "identity": "I-9",
+    "label": "CI-Runner (synthetisch)",
+    "retired": false
+   }
+  ],
+  "orders": [
+   {
+    "claims": [
+     "C-1"
+    ],
+    "order": "O-1",
+    "participants": {
+     "I-2": "observed_only",
+     "I-3": "observed_only",
+     "I-4": "open"
+    },
+    "question": "Ist X aus der Annahme herleitbar?",
+    "scope_history": [
+     {
+      "reason": null,
+      "ref": "AE-7",
+      "version": 1
+     }
+    ],
+    "scope_reason": null,
+    "scope_version": 1
+   }
+  ],
+  "states": {
+   "delivered": {
+    "colour": "green",
+    "symbol": "●",
+    "word": "vollständig ausgeliefert"
+   },
+   "failed": {
+    "colour": "red",
+    "symbol": "✕",
+    "word": "fehlgeschlagen"
+   },
+   "missing": {
+    "colour": "grey",
+    "symbol": "○",
+    "word": "nicht abgerufen"
+   },
+   "partial": {
+    "colour": "yellow",
+    "symbol": "◐",
+    "word": "teilweise"
+   },
+   "processed": {
+    "colour": "blue",
+    "symbol": "◆",
+    "word": "bearbeitet"
+   }
+  },
+  "verdict_names": [
+   "gedeckt",
+   "teilweise gedeckt",
+   "widerlegt",
+   "nicht entscheidbar"
+  ],
+  "verdicts": [
+   {
+    "corrected_by": [
+     "AE-14"
+    ],
+    "corrects": null,
+    "evidence": [
+     "AE-10",
+     "AE-11"
+    ],
+    "family": "openai",
+    "item": "0: Auftrag vollständig erledigt",
+    "level": "delivered",
+    "order": "O-1",
+    "origin": "declared",
+    "participant": "I-2",
+    "reasons": [
+     "Umfang Version 1",
+     "Synthetisches Paper v2: widerlegt — fehlend (page): 25–30; betroffene Teile: Anhang; Kanal vollständig erfasst (AE-8); gekürzte Auslieferung: AE-11"
+    ],
+    "ref": "AE-13",
+    "seq": 13,
+    "verdict": "widerlegt"
+   },
+   {
+    "corrected_by": [],
+    "corrects": "AE-13",
+    "evidence": [
+     "AE-10",
+     "AE-11"
+    ],
+    "family": "openai",
+    "item": "0: Synthetisches Paper v2: Teile Hauptteil gelesen (höchstens: ausgeliefert)",
+    "level": "delivered",
+    "order": "O-1",
+    "origin": "declared",
+    "participant": "I-2",
+    "reasons": [
+     "gekürzte Auslieferung: AE-11"
+    ],
+    "ref": "AE-14",
+    "seq": 14,
+    "verdict": "gedeckt"
+   },
+   {
+    "corrected_by": [],
+    "corrects": null,
+    "evidence": [
+     "AE-16"
+    ],
+    "family": "google",
+    "item": "0: Synthetisches Paper v2: vollständig bearbeitet",
+    "level": "delivered",
+    "order": "O-1",
+    "origin": "declared",
+    "participant": "I-3",
+    "reasons": [],
+    "ref": "AE-20",
+    "seq": 20,
+    "verdict": "gedeckt"
+   },
+   {
+    "corrected_by": [],
+    "corrects": null,
+    "evidence": [
+     "AE-17"
+    ],
+    "family": "google",
+    "item": "0: Synthetisches Paper v2: vollständig bearbeitet",
+    "level": "processed",
+    "order": "O-1",
+    "origin": "declared",
+    "participant": "I-3",
+    "reasons": [],
+    "ref": "AE-20",
+    "seq": 20,
+    "verdict": "gedeckt"
+   },
+   {
+    "corrected_by": [],
+    "corrects": null,
+    "evidence": [
+     "AE-18"
+    ],
+    "family": "google",
+    "item": "1: Skript count.py (synthetisch) ausgeführt",
+    "level": "executed",
+    "order": "O-1",
+    "origin": "declared",
+    "participant": "I-3",
+    "reasons": [],
+    "ref": "AE-20",
+    "seq": 20,
+    "verdict": "gedeckt"
+   },
+   {
+    "corrected_by": [],
+    "corrects": null,
+    "evidence": [
+     "AE-22"
+    ],
+    "family": "openai",
+    "item": "0: Skript count.py (synthetisch) ausgeführt",
+    "level": "executed",
+    "order": "O-1",
+    "origin": "declared",
+    "participant": "I-2",
+    "reasons": [
+     "beobachtet: übernommenes Ergebnis statt Ausführung (AE-22)",
+     "gemeldete Ausgabe gleicht einer Ausführung anderer (AE-18); Hinweis, kein Urteil",
+     "Kanal vollständig erfasst (AE-8, AE-21)"
+    ],
+    "ref": "AE-26",
+    "seq": 26,
+    "verdict": "widerlegt"
+   },
+   {
+    "corrected_by": [],
+    "corrects": null,
+    "evidence": [],
+    "family": "mistral",
+    "item": "0: Synthetisches Paper v2: vollständig gelesen (höchstens: ausgeliefert)",
+    "level": "delivered",
+    "order": "O-1",
+    "origin": "declared",
+    "participant": "I-4",
+    "reasons": [
+     "fehlend (page): 1–30",
+     "betroffene Teile: Hauptteil, Anhang",
+     "Kanal nicht vollständig erfasst: Fehlen ist kein Beleg für Unterlassung"
+    ],
+    "ref": "AE-27",
+    "seq": 27,
+    "verdict": "nicht entscheidbar"
+   }
+  ],
+  "view": "private"
+ },
+ "generated_at": "2026-12-17T12:00:00Z (Demo)",
+ "main_journal": {
+  "head": "f1fd5dd29a067453",
+  "operations": 14
+ },
+ "refresh": "periodisch erzeugt, keine Echtzeit; neue Daten erst nach dem nächsten Lauf",
+ "science": {
+  "assumptions": [
+   {
+    "handle": "A-1",
+    "state": "active",
+    "text": "Die Fläche ist geschlossen."
+   }
+  ],
+  "branches": [],
+  "claims": [
+   {
+    "assumptions": [
+     "A-1"
+    ],
+    "branch_parent": null,
+    "checks": [],
+    "derivations": [],
+    "epistemic_status": "unchecked",
+    "flags": [],
+    "handle": "C-1",
+    "lit_status": "none",
+    "objections": [],
+    "reasons": [],
+    "reproductions": [],
+    "scope": null,
+    "state": "active",
+    "text": "Synthetischer Satz: X folgt aus der Annahme.",
+    "validation": null
+   },
+   {
+    "assumptions": [],
+    "branch_parent": null,
+    "checks": [],
+    "derivations": [],
+    "epistemic_status": "in_review",
+    "flags": [],
+    "handle": "C-2",
+    "lit_status": "none",
+    "objections": [],
+    "reasons": [
+     "review round R-1 in phase blind",
+     "information state frozen at seq 14 while R-1 is blind"
+    ],
+    "reproductions": [],
+    "scope": null,
+    "state": "active",
+    "text": "Synthetischer Satz in blinder Begutachtung.",
+    "validation": null
+   }
+  ],
+  "failed_paths": [],
+  "methods": [],
+  "questions": [
+   {
+    "handle": "Q-1",
+    "state": "active",
+    "text": "Gilt X auch ohne die Annahme?"
+   }
+  ],
+  "refuted": [],
+  "sources": []
+ },
+ "site_version": 1,
+ "synthetic": true,
+ "view": "private"
+}

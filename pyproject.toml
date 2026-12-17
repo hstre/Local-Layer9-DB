@@ -25,7 +25,7 @@ l9 = "layer9db.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-layer9db = ["schema.sql"]
+layer9db = ["schema.sql", "site_page.html"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]

@@ -51,6 +51,14 @@ def main(argv: list[str] | None = None) -> int:
     a.add_argument("--now", help="report time for overdue checks (status; default: journal time)")
     q = sub.add_parser("queue", help="WORK_QUEUE.md: the derived work queue (ADR-0010 E5)")
     q.add_argument("--out", help="write to this file instead of stdout")
+    st = sub.add_parser("site", help="dashboard (ADR-0012): static page, derived view")
+    st.add_argument("--out", required=True, help="output directory")
+    st.add_argument("--view", choices=["public", "private"], default="public")
+    st.add_argument("--activity", help="activity journal directory (optional)")
+    st.add_argument("--reader", help="identity reading (private view only)")
+    st.add_argument("--demo", action="store_true",
+                    help="build the synthetic demo instead (labelled SYNTHETISCH)")
+    st.add_argument("--work", help="working directory for the demo journals")
     o = sub.add_parser("op", help="submit one operation (the only write path): "
                                   "op NAME JSON --actor I-n [--via I-m …]")
     o.add_argument("name")
@@ -59,6 +67,14 @@ def main(argv: list[str] | None = None) -> int:
     o.add_argument("--via", action="append", default=[])
     args = ap.parse_args(argv)
 
+    if args.cmd == "site" and args.demo:
+        import tempfile
+
+        from . import site
+        with tempfile.TemporaryDirectory() as tmp:
+            out = site.demo(args.work or tmp, args.out, view=args.view)
+        print(f"synthetic demo written to {out}")
+        return 0
     try:
         db = Layer9(_root(args.home))
     except JournalError as exc:
@@ -100,6 +116,21 @@ def main(argv: list[str] | None = None) -> int:
             except packets.BlindViolation as exc:
                 print(f"blind: {exc}", file=sys.stderr)
                 return 3
+        elif args.cmd == "site":
+            from datetime import UTC, datetime
+
+            from . import activity, site
+            if args.view == "public" and args.reader:
+                print("the public view has no reader", file=sys.stderr)
+                return 1
+            act = activity.Activity(args.activity, db) if args.activity else None
+            try:
+                out = site.build(db, act, args.out, view=args.view, reader=args.reader,
+                                 generated_at=datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"))
+            finally:
+                if act:
+                    act.close()
+            print(f"{args.view} view written to {out}")
         elif args.cmd == "auto":
             from . import automation, sealing
             if args.action == "status":
