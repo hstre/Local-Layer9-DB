@@ -45,7 +45,10 @@ Zuletzt aktualisiert: 2026-12-17.
       `docs/findings/kleinflasche_methoden.md`.
     - Pilot C-48 bis C-51 mit zwei Wegen: `docs/findings/kleinflasche_pilot_C48-C51.md`.
     - Bestandsaufnahme der 52 Claims: `docs/findings/kleinflasche_bestand.md`.
-    - Alles liegt nur als **Vorschlag** vor (`research/kleinflasche/pilot/proposal.json`,
+    - **Pilot angewandt** (Freigabe des Nutzers nach Gegenreview): `data/` hat jetzt 210
+      Operationen; C-48 bis C-51 bleiben `unchecked`.
+    - Der Klassifikationsvorschlag für die übrigen 48 Claims ist **nicht** angewandt.
+    - Ursprünglich lag alles nur als **Vorschlag** vor (`research/kleinflasche/pilot/proposal.json`,
       `research/kleinflasche/classification_proposal.json`). Es ist **nicht** auf `data/`
       angewandt.
 
@@ -97,7 +100,7 @@ Zuletzt aktualisiert: 2026-12-17.
    - Bestandsaufnahme der 52 Claims;
    - Pilot C-48 bis C-51.
 9. **Freigabe der Vorschläge durch den Nutzer**, getrennt je Vorschlag:
-   - `pilot/proposal.json` (23 Operationen);
+   - `pilot/proposal.json` (23 Operationen): **angewandt**, Operationen 188–210;
    - `classification_proposal.json` (49 Operationen, nach F-13 korrigiert).
 
    Anwenden mit `python tools/apply_proposal.py data <datei> --write`. Danach erzeugt der

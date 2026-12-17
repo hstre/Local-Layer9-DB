@@ -6,7 +6,6 @@ from __future__ import annotations
 
 import importlib.util
 import json
-import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -51,8 +50,9 @@ def test_generated_files_are_current():
 
 def test_classification_proposal_applies_to_a_copy_without_status_change(tmp_path):
     before = (DATA / "journal" / "ops.jsonl").read_bytes()
-    node = tmp_path / "node"
-    shutil.copytree(DATA, node, ignore=shutil.ignore_patterns(".cache"))
+    from .test_kleinflasche_pilot import base_copy
+
+    node = base_copy(tmp_path / "node")
     out = subprocess.run(
         [sys.executable, str(ROOT / "tools" / "apply_proposal.py"), str(node),
          str(ROOT / "research/kleinflasche/classification_proposal.json"), "--write"],

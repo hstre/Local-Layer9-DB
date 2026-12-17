@@ -2,14 +2,17 @@
 
 Abgeleitete Ansicht, erzeugt mit `python -m layer9db --home data queue`. Nicht von Hand bearbeiten: Quelle ist das Journal. Sie entscheidet nichts. Eine Aufgabe ist Logistik, kein Wissen (ADR-0004 §3).
 
-Journal-Kopf: `ed9f7226bff695ad938efdd91fbf3acfb172d5ebe045b13feaea854c567a0c2b`
+Journal-Kopf: `9e2096e409b1645330e9069bd2cfff1b04691b06698377c77ab3187a7102e715`
 
 ## Überblick
 
 | Aufgabentyp | offen |
 |---|---|
-| CHECK_CLASSIFICATION | 52 |
+| CHECK_CLASSIFICATION | 48 |
+| CHECK_REPRODUCTION | 8 |
 | EXTRACTION_CHECK | 52 |
+| INDEPENDENT_DERIVATION | 4 |
+| METHOD_EXAMINATION | 2 |
 | OPEN_QUESTION | 4 |
 
 ## So nimmst du eine Aufgabe
@@ -448,39 +451,55 @@ Ausgeschlossen sind die Autoren des Claims und bei Prüfaufgaben die Autoren der
 
 ### C-48
 
-- Prüfwege: – · Klassifikation nicht unabhängig bestätigt
+- Prüfwege: symbolic_derivation (general)
+- Methoden: M-1 (symbolic, unexamined), M-2 (symbolic, unexamined)
+- Vorarbeit: U-1 symbolic → holds (general, I-3), U-2 symbolic → holds (general, I-3)
 
 | Aufgabe | Grund | vor eigener Arbeit sichtbar | ausgeschlossen | task_key |
 |---|---|---|---|---|
-| CHECK_CLASSIFICATION | no classification by an identity other than the claim's authors | everything public; earlier classifications are visible, so write your own before reading them if you want an independent one | I-2 | task:44e711a1a73a23ff6951b1e269c681b6 |
 | EXTRACTION_CHECK | 1 extraction(s) not checked by another identity | everything public about the claim | I-2 | task:5ee593b07b12dd35c4fb0ea7c1a01e1f |
+| CHECK_REPRODUCTION | U-1 is documented but not reproduced by another identity | the method and the input; the task pack omits the recorded output hash. Blinding is organisational: the journal is public, so do not read the earlier output before your own run | I-2, I-3 | task:e93f08bdf23598d45e8c33ddd96a32d9 |
+| CHECK_REPRODUCTION | U-2 is documented but not reproduced by another identity | the method and the input; the task pack omits the recorded output hash. Blinding is organisational: the journal is public, so do not read the earlier output before your own run | I-2, I-3 | task:ffdd1766b43572343114e358d3986fe7 |
+| INDEPENDENT_DERIVATION | all holding checks come from one identity | the claim and its assumptions; not the existing check's method or output — another principle is the point | I-2, I-3 | task:2e585cdd7bffb405d57ad8c5f924cd48 |
 
 ### C-49
 
-- Prüfwege: – · Klassifikation nicht unabhängig bestätigt
+- Prüfwege: symbolic_derivation (general)
+- Methoden: M-1 (symbolic, unexamined), M-2 (symbolic, unexamined)
+- Vorarbeit: U-3 symbolic → holds (general, I-3), U-4 symbolic → holds (general, I-3)
 
 | Aufgabe | Grund | vor eigener Arbeit sichtbar | ausgeschlossen | task_key |
 |---|---|---|---|---|
-| CHECK_CLASSIFICATION | no classification by an identity other than the claim's authors | everything public; earlier classifications are visible, so write your own before reading them if you want an independent one | I-2 | task:fa029904a2e558ba989ff7d69f361539 |
 | EXTRACTION_CHECK | 1 extraction(s) not checked by another identity | everything public about the claim | I-2 | task:89d9d57b63a63dfecaac227dd6b05094 |
+| CHECK_REPRODUCTION | U-3 is documented but not reproduced by another identity | the method and the input; the task pack omits the recorded output hash. Blinding is organisational: the journal is public, so do not read the earlier output before your own run | I-2, I-3 | task:2b9fbb17023070f5e4b7c18e41d5b3c8 |
+| CHECK_REPRODUCTION | U-4 is documented but not reproduced by another identity | the method and the input; the task pack omits the recorded output hash. Blinding is organisational: the journal is public, so do not read the earlier output before your own run | I-2, I-3 | task:1d5597f2623b8305d5b144c5fe6fce27 |
+| INDEPENDENT_DERIVATION | all holding checks come from one identity | the claim and its assumptions; not the existing check's method or output — another principle is the point | I-2, I-3 | task:e24ab388b786f380951c1114332e41c3 |
 
 ### C-50
 
-- Prüfwege: – · Klassifikation nicht unabhängig bestätigt
+- Prüfwege: symbolic_derivation (general)
+- Methoden: M-1 (symbolic, unexamined), M-2 (symbolic, unexamined)
+- Vorarbeit: U-5 symbolic → holds (general, I-3), U-6 symbolic → holds (general, I-3)
 
 | Aufgabe | Grund | vor eigener Arbeit sichtbar | ausgeschlossen | task_key |
 |---|---|---|---|---|
-| CHECK_CLASSIFICATION | no classification by an identity other than the claim's authors | everything public; earlier classifications are visible, so write your own before reading them if you want an independent one | I-2 | task:8c9e6de420c4d5f5c50dbedddeb9f9fd |
 | EXTRACTION_CHECK | 1 extraction(s) not checked by another identity | everything public about the claim | I-2 | task:7148a74e40e7110a4e21595a20ad4b01 |
+| CHECK_REPRODUCTION | U-5 is documented but not reproduced by another identity | the method and the input; the task pack omits the recorded output hash. Blinding is organisational: the journal is public, so do not read the earlier output before your own run | I-2, I-3 | task:243dc2aa81e8f5594570e40020925488 |
+| CHECK_REPRODUCTION | U-6 is documented but not reproduced by another identity | the method and the input; the task pack omits the recorded output hash. Blinding is organisational: the journal is public, so do not read the earlier output before your own run | I-2, I-3 | task:432a959f24e8ff8fb8044ab274a6796d |
+| INDEPENDENT_DERIVATION | all holding checks come from one identity | the claim and its assumptions; not the existing check's method or output — another principle is the point | I-2, I-3 | task:ee37efb8327d35162d4cdbe50e452b9b |
 
 ### C-51
 
-- Prüfwege: – · Klassifikation nicht unabhängig bestätigt
+- Prüfwege: symbolic_derivation (general), expert_review (judgement)
+- Methoden: M-1 (symbolic, unexamined), M-2 (symbolic, unexamined)
+- Vorarbeit: U-7 symbolic → holds (general, I-3), U-8 symbolic → holds (general, I-3)
 
 | Aufgabe | Grund | vor eigener Arbeit sichtbar | ausgeschlossen | task_key |
 |---|---|---|---|---|
-| CHECK_CLASSIFICATION | no classification by an identity other than the claim's authors | everything public; earlier classifications are visible, so write your own before reading them if you want an independent one | I-2 | task:e133ca94b882fbd172bd36dce729446d |
 | EXTRACTION_CHECK | 1 extraction(s) not checked by another identity | everything public about the claim | I-2 | task:109370c4226029b029c1a2bc53725878 |
+| CHECK_REPRODUCTION | U-7 is documented but not reproduced by another identity | the method and the input; the task pack omits the recorded output hash. Blinding is organisational: the journal is public, so do not read the earlier output before your own run | I-2, I-3 | task:e12aae3458d9c4bf89784d740c27bf90 |
+| CHECK_REPRODUCTION | U-8 is documented but not reproduced by another identity | the method and the input; the task pack omits the recorded output hash. Blinding is organisational: the journal is public, so do not read the earlier output before your own run | I-2, I-3 | task:1a59564b962fd59c10059a6f6b4216d9 |
+| INDEPENDENT_DERIVATION | all holding checks come from one identity | the claim and its assumptions; not the existing check's method or output — another principle is the point | I-2, I-3 | task:54f291b54c386573f11dff62bbca5896 |
 
 ### C-52
 
@@ -495,6 +514,8 @@ Ausgeschlossen sind die Autoren des Claims und bei Prüfaufgaben die Autoren der
 
 | Aufgabe | Grund | task_key |
 |---|---|---|
+| METHOD_EXAMINATION | method linked to claims, fitness not examined by another identity | task:288eba4d3fc861a680def0b75e5e29b1 |
+| METHOD_EXAMINATION | method linked to claims, fitness not examined by another identity | task:4470382df31d37f7cb7d6ed0ed3f55f5 |
 | OPEN_QUESTION | open question without an accepted answer | task:85cfd921773cad9d78df59cdb5deb4ad |
 | OPEN_QUESTION | open question without an accepted answer | task:f4375c14310401042e01977232240366 |
 | OPEN_QUESTION | open question without an accepted answer | task:b7df3532e67383b232c0199de7bf28f8 |

@@ -1,4 +1,14 @@
-# Kleinflasche · Pilot C-48 bis C-51 (Prüfvorschlag, nicht angewandt)
+# Kleinflasche · Pilot C-48 bis C-51 (Prüfvorschlag, angewandt)
+
+**Angewandt am 2026-12-17** nach dem Gegenreview durch ChatGPT (Skripte selbst ausgeführt, Hashes
+gleich) und auf ausdrückliche Freigabe des Nutzers. Journal `data/`, Operationen 188–210:
+- Identität I-3;
+- Klassifikationen Z-1 bis Z-4;
+- Methoden M-1 und M-2;
+- Prüfungen U-1 bis U-8.
+
+Kein Status und kein Flag hat sich geändert. Der Abschnitt unten beschreibt den Stand vor der
+Anwendung.
 
 Stand: ADR-0010, Auftrag §7. Ausführender: Claude (gehostetes Modell, Identität nur
 `declared`). **Dies ist ein nachvollziehbarer Prüfvorschlag, keine fachliche Freigabe.** Das

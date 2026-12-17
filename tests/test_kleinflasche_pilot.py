@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -21,6 +20,18 @@ PILOT = ROOT / "research" / "kleinflasche" / "pilot"
 INVENTORY = json.loads((ROOT / "research" / "kleinflasche" / "methods.json").read_text())
 PROPOSAL = json.loads((PILOT / "proposal.json").read_text())
 CLAIMS = ("C-48", "C-49", "C-50", "C-51")
+
+
+BASE_OPS = 187   # data/journal/ops.jsonl at aadaf52, before any proposal was applied
+
+
+def base_copy(dst: Path) -> Path:
+    """A node holding only the imported inventory (the journal prefix every proposal was
+    written against); the cache is rebuilt from it."""
+    (dst / "journal").mkdir(parents=True)
+    lines = (ROOT / "data" / "journal" / "ops.jsonl").read_bytes().splitlines(keepends=True)
+    (dst / "journal" / "ops.jsonl").write_bytes(b"".join(lines[:BASE_OPS]))
+    return dst
 
 
 def _sha(path: Path) -> str:
@@ -65,9 +76,8 @@ def test_inventory_entries_are_valid_method_payloads(w):
 def test_proposal_applied_to_a_copy_has_exactly_the_intended_effect(tmp_path):
     from tools.apply_proposal import apply
 
-    shutil.copytree(ROOT / "data", tmp_path / "data")
     head = (ROOT / "data" / "journal" / "ops.jsonl").read_bytes()
-    db = Layer9(tmp_path / "data")
+    db = Layer9(base_copy(tmp_path / "data"))
     try:
         before = {c: query.get(db.conn, c)["epistemic_status"] for c in CLAIMS}
         refs = apply(db, PROPOSAL)
@@ -94,3 +104,19 @@ def test_proposal_applied_to_a_copy_has_exactly_the_intended_effect(tmp_path):
     finally:
         db.close()
     assert (ROOT / "data" / "journal" / "ops.jsonl").read_bytes() == head   # data/ untouched
+
+
+def test_data_holds_the_applied_pilot_and_nothing_decided():
+    """Applied with the user's approval after the cross-review: eight documented checks, four
+    classifications, two unexamined methods; no status, no flag changed."""
+    db = Layer9(ROOT / "data")
+    try:
+        for c in CLAIMS:
+            view = query.get(db.conn, c)
+            assert view["epistemic_status"] == "unchecked" and not view["flags"]
+            assert [x["derived"]["level"] for x in query.checks_of(db.conn, c)] == [
+                "documented", "documented"]
+        for m in ("M-1", "M-2"):
+            assert query.method_status(db.conn, m)["status"] == "unexamined"
+    finally:
+        db.close()
