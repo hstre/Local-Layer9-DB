@@ -36,6 +36,7 @@ Zuletzt aktualisiert: 2026-12-17.
 | 2026-12-17 | Qwen 4 Max bleibt (Nutzer) | ADR-0008 §3 |
 | 2026-12-17 | DESi-Erkenntnisse übernommen: Rohantworten speichern, Nachauswertung ohne Aufrufe, Urteil trotz Formfehler getrennt plus Sensitivitätsanalyse, Fehlerklassen, Bericht in zwei Teilen, Reservefaktor 2,5 | ADR-0008 v4 §9 |
 | 2026-12-17 | Arbeitsregel „erst zurückschauen, dann bauen“; diese Datei | `CLAUDE.md` |
+| 2026-12-17 | Grundprinzip „stärkstes geeignetes, wirtschaftlich vertretbares Prüfverfahren; keine automatische Jury, wo deterministisch prüfbar“: Bestandsaufnahme und minimale Erweiterungen E1–E7 dokumentiert, **nicht umgesetzt** | ADR-0009 (Vorschlag) |
 | 2026-12-17 | Llama 3.3 70B statt 3.1 70B (Nutzer: „Llama 3.3 ja“). Gilt für den Versuch; die endgültige Modellauswahl für den Betrieb ist **nicht** festgelegt: sie soll themenabhängig sein und eine Wirtschaftlichkeitsprüfung enthalten. | ADR-0008 v5 |
 
 ## 3. Offene Aufgaben
@@ -51,6 +52,10 @@ Zuletzt aktualisiert: 2026-12-17.
    (`report_review_failure` erweitern), damit Runden regulär schließen. Nicht freigegeben,
    nicht umgesetzt.
 5. **Hauptversuch** (35 Fälle, Grenze $6) erst nach 1., 2. und ausdrücklicher Freigabe.
+6. **ADR-0009 (Prüfverfahren nach Stärke):** Freigabe der Umsetzungsschritte 1–5 (§8) und drei
+   offene Fragen: (a) erfüllt `FORMALLY_VERIFIED` Validierungsbedingung 7? (b) widerlegt ein
+   reproduzierter Gegenbeweis ohne menschliche Beteiligung? (c) Reihenfolge der Schritte.
+   Ein Gegenreview durch ChatGPT wäre sinnvoll. Keine API-Kosten.
 
 ## 4. Bekannte Fehler und bisherige Lösungsversuche
 
@@ -69,9 +74,16 @@ Zuletzt aktualisiert: 2026-12-17.
 
 - **DESi** (`hstre/DESi`, `ab_evidence/`):
   - Jury-Pilot mit Parserkorrektur;
-  - A/B-Versuch mit elf Modellen.
+  - A/B-Versuch mit elf Modellen;
+  - Szenario S7 (Methode wird nicht vererbt).
 
-  Quellen und Übernahme: ADR-0008 §9.
+  Quellen und Übernahme: ADR-0008 §9, ADR-0009 §1.
+- **Joni** (`hstre/Joni`): Method-Sandbox (Ergebnis als Artefakt festhalten), Skill-Lebenszyklus
+  (Bewährung über wiederholte Pässe, Beförderung beim Menschen, `V_operational ≠ V_epistemic`).
+  Übernahme: ADR-0009 §1, E2, E6.
+- **Alexandria, MIVP:** Kategorien, kein Gesamtscore, formale Unentscheidbarkeit; Identität als
+  Hash, Identität ≠ Vertrauenswürdigkeit. ADR-0001 §0, ADR-0009 §1.
+- **Methodenvererbung:** Originaldokument weiterhin nicht gefunden (ADR-0001 §0, ADR-0009 §1).
 - **Eigene Befunde:**
   - `docs/findings/` (bezahlte Läufe 1–4, Neubewertung nach ADR-0007, Reproduktion auf
     `aac0a80`, Pilot);
@@ -95,7 +107,7 @@ Zuletzt aktualisiert: 2026-12-17.
 Fassung 5 ist eingefroren und gepusht. **Warten auf:**
 
 - das Gegenreview durch ChatGPT;
-- die Entscheidungen des Nutzers zu offenen Aufgaben 2 und 4.
+- die Entscheidungen des Nutzers zu offenen Aufgaben 2, 4 und 6.
 
 Ohne Freigabe startet kein bezahlter Lauf.
 

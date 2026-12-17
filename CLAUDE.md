@@ -92,6 +92,12 @@ MIVP 2.1.
   The paid run needs the user's approval and an independent cross-review first. Individual
   verdicts are the ones the model stated (kept even if the engine refuses the contribution);
   every missing or refused contribution goes into the structured `failures` log with its cause.
+- **Strongest suitable check (ADR-0009, proposed, not implemented).** Prefer a deterministic
+  check (formal proof, symbolic, exhaustive enumeration, numerical, data, source) over an LLM jury
+  where one applies; record why a stronger check was skipped. A verified counterexample outranks
+  any verdict count; numerical confirmation is never a general proof; a failed proof attempt
+  never refutes; a jury checks proofs and formalisations but cannot create a proof by vote.
+  Checking a check script is separate from checking the claim. The engine never executes code.
 - **Honest MIVP.** Hosted chat models get at most `declared` identity; never label it attested.
 
 ## Working rules
