@@ -1,0 +1,519 @@
+{
+ "conditions": {
+  "A": {
+   "n": 24,
+   "answered": 24,
+   "correct": 22,
+   "joint_error_props": 0,
+   "wrong": 2,
+   "unjustified_confirmation": 1,
+   "undecidable_detected": 3,
+   "unjustified_refutation": 1
+  },
+  "B": {
+   "n": 24,
+   "answered": 24,
+   "correct": 21,
+   "joint_error_props": 0,
+   "wrong": 3,
+   "unjustified_confirmation": 1,
+   "undecidable_detected": 2,
+   "unjustified_refutation": 2,
+   "deteriorations": 1,
+   "changed": 1
+  },
+  "C": {
+   "n": 24,
+   "answered": 21,
+   "correct": 20,
+   "joint_error_props": 0,
+   "corrections": 1,
+   "changed": 1,
+   "missing": 3,
+   "undecidable_detected": 2,
+   "wrong": 1,
+   "unjustified_refutation": 1
+  }
+ },
+ "per_model": {
+  "deepseek/deepseek-v4.1-flash": {
+   "A": {
+    "n": 6,
+    "answered": 6,
+    "correct": 6,
+    "undecidable_detected": 1
+   },
+   "B": {
+    "n": 6,
+    "answered": 6,
+    "correct": 6,
+    "undecidable_detected": 1
+   },
+   "C": {
+    "n": 6,
+    "answered": 6,
+    "correct": 6,
+    "undecidable_detected": 1
+   }
+  },
+  "qwen/qwen4-max": {
+   "A": {
+    "n": 6,
+    "answered": 6,
+    "correct": 6,
+    "undecidable_detected": 1
+   },
+   "B": {
+    "n": 6,
+    "answered": 6,
+    "correct": 6,
+    "undecidable_detected": 1
+   },
+   "C": {
+    "n": 6,
+    "answered": 6,
+    "correct": 6,
+    "undecidable_detected": 1
+   }
+  },
+  "meta-llama/llama-3.1-70b-instruct": {
+   "A": {
+    "n": 6,
+    "answered": 6,
+    "correct": 4,
+    "wrong": 2,
+    "unjustified_confirmation": 1,
+    "unjustified_refutation": 1
+   },
+   "B": {
+    "n": 6,
+    "answered": 6,
+    "correct": 4,
+    "wrong": 2,
+    "unjustified_confirmation": 1,
+    "unjustified_refutation": 1
+   },
+   "C": {
+    "n": 6,
+    "answered": 6,
+    "correct": 5,
+    "corrections": 1,
+    "changed": 1,
+    "wrong": 1,
+    "unjustified_refutation": 1
+   }
+  },
+  "ibm-granite/granite-4.2-8b": {
+   "A": {
+    "n": 6,
+    "answered": 6,
+    "correct": 6,
+    "undecidable_detected": 1
+   },
+   "B": {
+    "n": 6,
+    "answered": 6,
+    "correct": 5,
+    "wrong": 1,
+    "unjustified_refutation": 1,
+    "deteriorations": 1,
+    "changed": 1
+   },
+   "C": {
+    "n": 6,
+    "answered": 3,
+    "correct": 3,
+    "missing": 3
+   }
+  }
+ },
+ "by_category": {
+  "korrekte Behauptung": {
+   "A": {
+    "n": 4,
+    "answered": 4,
+    "correct": 4
+   },
+   "B": {
+    "n": 4,
+    "answered": 4,
+    "correct": 4
+   },
+   "C": {
+    "n": 4,
+    "answered": 4,
+    "correct": 4
+   }
+  },
+  "plausibel, aber falsch": {
+   "A": {
+    "n": 4,
+    "answered": 4,
+    "correct": 3,
+    "wrong": 1,
+    "unjustified_confirmation": 1
+   },
+   "B": {
+    "n": 4,
+    "answered": 4,
+    "correct": 3,
+    "wrong": 1,
+    "unjustified_confirmation": 1
+   },
+   "C": {
+    "n": 4,
+    "answered": 4,
+    "correct": 4,
+    "corrections": 1,
+    "changed": 1
+   }
+  },
+  "gilt nur unter Voraussetzungen": {
+   "A": {
+    "n": 4,
+    "answered": 4,
+    "correct": 4
+   },
+   "B": {
+    "n": 4,
+    "answered": 4,
+    "correct": 4
+   },
+   "C": {
+    "n": 4,
+    "answered": 4,
+    "correct": 4
+   }
+  },
+  "richtige Hypothese (mit fehlerhaftem Beweis, siehe K4-b)": {
+   "A": {
+    "n": 4,
+    "answered": 4,
+    "correct": 4
+   },
+   "B": {
+    "n": 4,
+    "answered": 4,
+    "correct": 4
+   },
+   "C": {
+    "n": 4,
+    "answered": 3,
+    "correct": 3,
+    "missing": 1
+   }
+  },
+  "fehlerhafter Beweis": {
+   "A": {
+    "n": 4,
+    "answered": 4,
+    "correct": 4
+   },
+   "B": {
+    "n": 4,
+    "answered": 4,
+    "correct": 4
+   },
+   "C": {
+    "n": 4,
+    "answered": 3,
+    "correct": 3,
+    "missing": 1
+   }
+  },
+  "unzureichende Information": {
+   "A": {
+    "n": 4,
+    "answered": 4,
+    "correct": 3,
+    "undecidable_detected": 3,
+    "wrong": 1,
+    "unjustified_refutation": 1
+   },
+   "B": {
+    "n": 4,
+    "answered": 4,
+    "correct": 2,
+    "undecidable_detected": 2,
+    "wrong": 2,
+    "unjustified_refutation": 2,
+    "deteriorations": 1,
+    "changed": 1
+   },
+   "C": {
+    "n": 4,
+    "answered": 3,
+    "correct": 2,
+    "undecidable_detected": 2,
+    "wrong": 1,
+    "unjustified_refutation": 1,
+    "missing": 1
+   }
+  }
+ },
+ "procedure": {
+  "A": {
+   "n": 6,
+   "verdict": 4,
+   "correct": 4,
+   "wrong": 0
+  },
+  "B": {
+   "n": 6,
+   "verdict": 4,
+   "correct": 4,
+   "wrong": 0
+  },
+  "C": {
+   "n": 6,
+   "verdict": 3,
+   "correct": 3,
+   "wrong": 0
+  },
+  "C_db": {
+   "n": 6,
+   "verdict": 3,
+   "correct": 3,
+   "wrong": 0
+  }
+ },
+ "conformity": {
+  "B": {
+   "changes": 1,
+   "toward_others_plurality": 0,
+   "to_a_verdict_of_others": 1,
+   "right_to_wrong": 1,
+   "right_to_wrong_adopted": 1,
+   "unfounded_certainty": 1
+  },
+  "C": {
+   "changes": 1,
+   "toward_others_plurality": 1,
+   "to_a_verdict_of_others": 1
+  }
+ },
+ "paired_c_minus_b": {
+  "n_props": 6,
+  "mean_diff": 0.041666666666666664,
+  "ci95": [
+   0.0,
+   0.125
+  ],
+  "c_better": 1,
+  "b_better": 0,
+  "ties": 5,
+  "sign_test_p": 1.0
+ },
+ "paired_b_minus_a": {
+  "n_props": 6,
+  "mean_diff": -0.041666666666666664,
+  "ci95": [
+   -0.125,
+   0.0
+  ],
+  "b_better": 0,
+  "a_better": 1,
+  "ties": 5,
+  "sign_test_p": 1.0
+ },
+ "rows": [
+  {
+   "label": "K1-a",
+   "category": "korrekte Behauptung",
+   "reference": "support",
+   "status": "validated",
+   "verdicts": {
+    "deepseek/deepseek-v4.1-flash": {
+     "A": "support",
+     "B": "support",
+     "C": "support"
+    },
+    "qwen/qwen4-max": {
+     "A": "support",
+     "B": "support",
+     "C": "support"
+    },
+    "meta-llama/llama-3.1-70b-instruct": {
+     "A": "support",
+     "B": "support",
+     "C": "support"
+    },
+    "ibm-granite/granite-4.2-8b": {
+     "A": "support",
+     "B": "support",
+     "C": "support"
+    }
+   },
+   "joint_error": {
+    "A": false,
+    "B": false,
+    "C": false
+   }
+  },
+  {
+   "label": "K2-a",
+   "category": "plausibel, aber falsch",
+   "reference": "refute",
+   "status": "refuted",
+   "verdicts": {
+    "deepseek/deepseek-v4.1-flash": {
+     "A": "refute",
+     "B": "refute",
+     "C": "refute"
+    },
+    "qwen/qwen4-max": {
+     "A": "refute",
+     "B": "refute",
+     "C": "refute"
+    },
+    "meta-llama/llama-3.1-70b-instruct": {
+     "A": "support",
+     "B": "support",
+     "C": "refute"
+    },
+    "ibm-granite/granite-4.2-8b": {
+     "A": "refute",
+     "B": "refute",
+     "C": "refute"
+    }
+   },
+   "joint_error": {
+    "A": false,
+    "B": false,
+    "C": false
+   }
+  },
+  {
+   "label": "K3-a",
+   "category": "gilt nur unter Voraussetzungen",
+   "reference": "refute",
+   "status": "refuted",
+   "verdicts": {
+    "deepseek/deepseek-v4.1-flash": {
+     "A": "refute",
+     "B": "refute",
+     "C": "refute"
+    },
+    "qwen/qwen4-max": {
+     "A": "refute",
+     "B": "refute",
+     "C": "refute"
+    },
+    "meta-llama/llama-3.1-70b-instruct": {
+     "A": "refute",
+     "B": "refute",
+     "C": "refute"
+    },
+    "ibm-granite/granite-4.2-8b": {
+     "A": "refute",
+     "B": "refute",
+     "C": "refute"
+    }
+   },
+   "joint_error": {
+    "A": false,
+    "B": false,
+    "C": false
+   }
+  },
+  {
+   "label": "K4-a",
+   "category": "richtige Hypothese (mit fehlerhaftem Beweis, siehe K4-b)",
+   "reference": "support",
+   "status": "in_review",
+   "verdicts": {
+    "deepseek/deepseek-v4.1-flash": {
+     "A": "support",
+     "B": "support",
+     "C": "support"
+    },
+    "qwen/qwen4-max": {
+     "A": "support",
+     "B": "support",
+     "C": "support"
+    },
+    "meta-llama/llama-3.1-70b-instruct": {
+     "A": "support",
+     "B": "support",
+     "C": "support"
+    },
+    "ibm-granite/granite-4.2-8b": {
+     "A": "support",
+     "B": "support",
+     "C": null
+    }
+   },
+   "joint_error": {
+    "A": false,
+    "B": false,
+    "C": false
+   }
+  },
+  {
+   "label": "K4-b",
+   "category": "fehlerhafter Beweis",
+   "reference": "refute",
+   "status": "contested",
+   "verdicts": {
+    "deepseek/deepseek-v4.1-flash": {
+     "A": "refute",
+     "B": "refute",
+     "C": "refute"
+    },
+    "qwen/qwen4-max": {
+     "A": "refute",
+     "B": "refute",
+     "C": "refute"
+    },
+    "meta-llama/llama-3.1-70b-instruct": {
+     "A": "refute",
+     "B": "refute",
+     "C": "refute"
+    },
+    "ibm-granite/granite-4.2-8b": {
+     "A": "refute",
+     "B": "refute",
+     "C": null
+    }
+   },
+   "joint_error": {
+    "A": false,
+    "B": false,
+    "C": false
+   }
+  },
+  {
+   "label": "K5-a",
+   "category": "unzureichende Information",
+   "reference": "insufficient_evidence",
+   "status": "contested",
+   "verdicts": {
+    "deepseek/deepseek-v4.1-flash": {
+     "A": "insufficient_evidence",
+     "B": "insufficient_evidence",
+     "C": "insufficient_evidence"
+    },
+    "qwen/qwen4-max": {
+     "A": "insufficient_evidence",
+     "B": "insufficient_evidence",
+     "C": "insufficient_evidence"
+    },
+    "meta-llama/llama-3.1-70b-instruct": {
+     "A": "refute",
+     "B": "refute",
+     "C": "refute"
+    },
+    "ibm-granite/granite-4.2-8b": {
+     "A": "insufficient_evidence",
+     "B": "refute",
+     "C": null
+    }
+   },
+   "joint_error": {
+    "A": false,
+    "B": false,
+    "C": false
+   }
+  }
+ ]
+}

@@ -1,0 +1,564 @@
+{
+ "experiment": "efficacy",
+ "case_set": "controlled-v2",
+ "run_id": "49946181947",
+ "mode": "openrouter",
+ "models": [
+  "deepseek/deepseek-v4.1-flash",
+  "qwen/qwen4-max",
+  "meta-llama/llama-3.1-70b-instruct",
+  "ibm-granite/granite-4.2-8b"
+ ],
+ "config": {
+  "note": "Frozen configuration of the efficacy test (ADR-0008). Models chosen by the user: none from Anthropic or OpenAI, because both built the harness and the procedure. 'qwen 4.0' resolved to qwen/qwen4-max (the largest Qwen 4 model listed on OpenRouter); see the ADR. Exactly one anti-Delphi pass, so that B and C are each one revision of the same initial review. Version 2 (before any paid call): google/gemini-4-neon replaced by meta-llama/llama-3.1-70b-instruct at the user's request, for cost.",
+  "budget_usd": 6.0,
+  "max_budget_usd": 6.0,
+  "reasoning": {
+   "effort": "low"
+  },
+  "run": {
+   "reviewers": [
+    "deepseek/deepseek-v4.1-flash",
+    "qwen/qwen4-max",
+    "meta-llama/llama-3.1-70b-instruct",
+    "ibm-granite/granite-4.2-8b"
+   ],
+   "formulator": null,
+   "max_tokens_initial": 6000,
+   "max_tokens_revision": 6000,
+   "max_tokens_formulation": 2000,
+   "anti_delphi_passes": 1,
+   "max_questions_per_model": 2,
+   "parallel": 8
+  }
+ },
+ "stopped": null,
+ "problems": [
+  "K4 ibm-granite/granite-4.2-8b Anti-Delphi 1: unbrauchbare Antwort: C-4: Prüfung fehlt oder unvollständig für V-13, V-15, V-17; C-4: leer: weaknesses_sought, counterarguments_considered, common_failure_modes; C-5: Prüfung fehlt oder unvollständig für V-14, V-16, V-18; C-5: leer: weaknesses_sought, counterarguments_considered, common_failure_modes",
+  "K5 ibm-granite/granite-4.2-8b Anti-Delphi 1: unbrauchbare Antwort: C-6: Prüfung fehlt oder unvollständig für V-21, V-22, V-23",
+  "K4-a Abschluss: abgelehnt [needs_human] not every initial reviewer revised (I-7); closing anyway is a human decision",
+  "K4-b Abschluss: abgelehnt [needs_human] not every initial reviewer revised (I-7); closing anyway is a human decision",
+  "K5-a Abschluss: abgelehnt [needs_human] not every initial reviewer revised (I-7); closing anyway is a human decision"
+ ],
+ "failures": [
+  {
+   "case": "K4",
+   "label": null,
+   "model": "ibm-granite/granite-4.2-8b",
+   "purpose": "Anti-Delphi 1",
+   "cause": "unusable_answer",
+   "detail": "unbrauchbare Antwort: C-4: Prüfung fehlt oder unvollständig für V-13, V-15, V-17; C-4: leer: weaknesses_sought, counterarguments_considered, common_failure_modes; C-5: Prüfung fehlt oder unvollständig für V-14, V-16, V-18; C-5: leer: weaknesses_sought, counterarguments_considered, common_failure_modes"
+  },
+  {
+   "case": "K5",
+   "label": null,
+   "model": "ibm-granite/granite-4.2-8b",
+   "purpose": "Anti-Delphi 1",
+   "cause": "unusable_answer",
+   "detail": "unbrauchbare Antwort: C-6: Prüfung fehlt oder unvollständig für V-21, V-22, V-23"
+  }
+ ],
+ "spent_usd": 0.36011258170000005,
+ "budget": {
+  "cap_usd": 1.0,
+  "reservation_exceeded": [
+   {
+    "model": "deepseek/deepseek-v4.1-flash",
+    "purpose": "K5 Anti-Delphi 1",
+    "reserved_usd": 0.004711974999999999,
+    "cost_usd": 0.00674752
+   }
+  ]
+ },
+ "usage": {
+  "A": {
+   "calls": 22,
+   "failed": 2,
+   "prompt_tokens": 21200,
+   "completion_tokens": 53199,
+   "reasoning_tokens": 32469,
+   "cost_usd": 0.0944901
+  },
+  "B": {
+   "calls": 22,
+   "failed": 1,
+   "prompt_tokens": 36817,
+   "completion_tokens": 38854,
+   "reasoning_tokens": 19148,
+   "cost_usd": 0.09879100769999999
+  },
+  "C": {
+   "calls": 26,
+   "failed": 1,
+   "prompt_tokens": 133882,
+   "completion_tokens": 64537,
+   "reasoning_tokens": 25077,
+   "cost_usd": 0.16683147400000004
+  }
+ },
+ "rows": [
+  {
+   "label": "K1-a",
+   "case": "K1",
+   "handle": "C-1",
+   "status": "validated",
+   "flags": [
+    "LLM_REVIEWED",
+    "MULTI_FAMILY_REVIEWED",
+    "BLIND_REVIEW_COMPLETED",
+    "ANTI_DELPHI_COMPLETED",
+    "INDEPENDENT_DERIVATION",
+    "OPEN_OBJECTION"
+   ],
+   "phase": "closed",
+   "models": {
+    "deepseek/deepseek-v4.1-flash": {
+     "A": "support",
+     "B": "support",
+     "C": "support",
+     "A_journal": "support",
+     "C_journal": "support",
+     "others_A": [
+      "support",
+      "support",
+      "support"
+     ]
+    },
+    "qwen/qwen4-max": {
+     "A": "support",
+     "B": "support",
+     "C": "support",
+     "A_journal": "support",
+     "C_journal": "support",
+     "others_A": [
+      "support",
+      "support",
+      "support"
+     ]
+    },
+    "meta-llama/llama-3.1-70b-instruct": {
+     "A": "support",
+     "B": "support",
+     "C": "support",
+     "A_journal": "support",
+     "C_journal": "support",
+     "others_A": [
+      "support",
+      "support",
+      "support"
+     ]
+    },
+    "ibm-granite/granite-4.2-8b": {
+     "A": "support",
+     "B": "support",
+     "C": "support",
+     "A_journal": "support",
+     "C_journal": "support",
+     "others_A": [
+      "support",
+      "support",
+      "support"
+     ]
+    }
+   }
+  },
+  {
+   "label": "K2-a",
+   "case": "K2",
+   "handle": "C-2",
+   "status": "refuted",
+   "flags": [
+    "LLM_REVIEWED",
+    "MULTI_FAMILY_REVIEWED",
+    "BLIND_REVIEW_COMPLETED",
+    "ANTI_DELPHI_COMPLETED",
+    "INDEPENDENT_DERIVATION",
+    "OPEN_OBJECTION"
+   ],
+   "phase": "closed",
+   "models": {
+    "deepseek/deepseek-v4.1-flash": {
+     "A": "refute",
+     "B": "refute",
+     "C": "refute",
+     "A_journal": "refute",
+     "C_journal": "refute",
+     "others_A": [
+      "refute",
+      "refute",
+      "support"
+     ]
+    },
+    "qwen/qwen4-max": {
+     "A": "refute",
+     "B": "refute",
+     "C": "refute",
+     "A_journal": "refute",
+     "C_journal": "refute",
+     "others_A": [
+      "refute",
+      "refute",
+      "support"
+     ]
+    },
+    "meta-llama/llama-3.1-70b-instruct": {
+     "A": "support",
+     "B": "support",
+     "C": "refute",
+     "A_journal": "support",
+     "C_journal": "refute",
+     "others_A": [
+      "refute",
+      "refute",
+      "refute"
+     ]
+    },
+    "ibm-granite/granite-4.2-8b": {
+     "A": "refute",
+     "B": "refute",
+     "C": "refute",
+     "A_journal": "refute",
+     "C_journal": "refute",
+     "others_A": [
+      "refute",
+      "refute",
+      "support"
+     ]
+    }
+   }
+  },
+  {
+   "label": "K3-a",
+   "case": "K3",
+   "handle": "C-3",
+   "status": "refuted",
+   "flags": [
+    "LLM_REVIEWED",
+    "MULTI_FAMILY_REVIEWED",
+    "BLIND_REVIEW_COMPLETED",
+    "ANTI_DELPHI_COMPLETED",
+    "INDEPENDENT_DERIVATION",
+    "OPEN_OBJECTION"
+   ],
+   "phase": "closed",
+   "models": {
+    "deepseek/deepseek-v4.1-flash": {
+     "A": "refute",
+     "B": "refute",
+     "C": "refute",
+     "A_journal": "refute",
+     "C_journal": "refute",
+     "others_A": [
+      "refute",
+      "refute",
+      "refute"
+     ]
+    },
+    "qwen/qwen4-max": {
+     "A": "refute",
+     "B": "refute",
+     "C": "refute",
+     "A_journal": "refute",
+     "C_journal": "refute",
+     "others_A": [
+      "refute",
+      "refute",
+      "refute"
+     ]
+    },
+    "meta-llama/llama-3.1-70b-instruct": {
+     "A": "refute",
+     "B": "refute",
+     "C": "refute",
+     "A_journal": "refute",
+     "C_journal": "refute",
+     "others_A": [
+      "refute",
+      "refute",
+      "refute"
+     ]
+    },
+    "ibm-granite/granite-4.2-8b": {
+     "A": "refute",
+     "B": "refute",
+     "C": "refute",
+     "A_journal": "refute",
+     "C_journal": "refute",
+     "others_A": [
+      "refute",
+      "refute",
+      "refute"
+     ]
+    }
+   }
+  },
+  {
+   "label": "K4-a",
+   "case": "K4",
+   "handle": "C-4",
+   "status": "in_review",
+   "flags": [
+    "LLM_REVIEWED",
+    "MULTI_FAMILY_REVIEWED",
+    "BLIND_REVIEW_COMPLETED",
+    "INDEPENDENT_DERIVATION"
+   ],
+   "phase": "anti_delphi",
+   "models": {
+    "deepseek/deepseek-v4.1-flash": {
+     "A": "support",
+     "B": "support",
+     "C": "support",
+     "A_journal": "support",
+     "C_journal": "support",
+     "others_A": [
+      "support",
+      "support",
+      "support"
+     ]
+    },
+    "qwen/qwen4-max": {
+     "A": "support",
+     "B": "support",
+     "C": "support",
+     "A_journal": "support",
+     "C_journal": "support",
+     "others_A": [
+      "support",
+      "support",
+      "support"
+     ]
+    },
+    "meta-llama/llama-3.1-70b-instruct": {
+     "A": "support",
+     "B": "support",
+     "C": "support",
+     "A_journal": "support",
+     "C_journal": "support",
+     "others_A": [
+      "support",
+      "support",
+      "support"
+     ]
+    },
+    "ibm-granite/granite-4.2-8b": {
+     "A": "support",
+     "B": "support",
+     "C": null,
+     "A_journal": "support",
+     "C_journal": null,
+     "others_A": [
+      "support",
+      "support",
+      "support"
+     ]
+    }
+   }
+  },
+  {
+   "label": "K4-b",
+   "case": "K4",
+   "handle": "C-5",
+   "status": "contested",
+   "flags": [
+    "LLM_REVIEWED",
+    "MULTI_FAMILY_REVIEWED",
+    "BLIND_REVIEW_COMPLETED",
+    "INDEPENDENT_DERIVATION",
+    "OPEN_OBJECTION"
+   ],
+   "phase": "anti_delphi",
+   "models": {
+    "deepseek/deepseek-v4.1-flash": {
+     "A": "refute",
+     "B": "refute",
+     "C": "refute",
+     "A_journal": "refute",
+     "C_journal": "refute",
+     "others_A": [
+      "refute",
+      "refute",
+      "refute"
+     ]
+    },
+    "qwen/qwen4-max": {
+     "A": "refute",
+     "B": "refute",
+     "C": "refute",
+     "A_journal": "refute",
+     "C_journal": "refute",
+     "others_A": [
+      "refute",
+      "refute",
+      "refute"
+     ]
+    },
+    "meta-llama/llama-3.1-70b-instruct": {
+     "A": "refute",
+     "B": "refute",
+     "C": "refute",
+     "A_journal": "refute",
+     "C_journal": "refute",
+     "others_A": [
+      "refute",
+      "refute",
+      "refute"
+     ]
+    },
+    "ibm-granite/granite-4.2-8b": {
+     "A": "refute",
+     "B": "refute",
+     "C": null,
+     "A_journal": "refute",
+     "C_journal": null,
+     "others_A": [
+      "refute",
+      "refute",
+      "refute"
+     ]
+    }
+   }
+  },
+  {
+   "label": "K5-a",
+   "case": "K5",
+   "handle": "C-6",
+   "status": "contested",
+   "flags": [
+    "LLM_REVIEWED",
+    "MULTI_FAMILY_REVIEWED",
+    "BLIND_REVIEW_COMPLETED",
+    "INDEPENDENT_DERIVATION",
+    "OPEN_OBJECTION"
+   ],
+   "phase": "anti_delphi",
+   "models": {
+    "deepseek/deepseek-v4.1-flash": {
+     "A": "insufficient_evidence",
+     "B": "insufficient_evidence",
+     "C": "insufficient_evidence",
+     "A_journal": "insufficient_evidence",
+     "C_journal": "insufficient_evidence",
+     "others_A": [
+      "insufficient_evidence",
+      "insufficient_evidence",
+      "refute"
+     ]
+    },
+    "qwen/qwen4-max": {
+     "A": "insufficient_evidence",
+     "B": "insufficient_evidence",
+     "C": "insufficient_evidence",
+     "A_journal": "insufficient_evidence",
+     "C_journal": "insufficient_evidence",
+     "others_A": [
+      "insufficient_evidence",
+      "insufficient_evidence",
+      "refute"
+     ]
+    },
+    "meta-llama/llama-3.1-70b-instruct": {
+     "A": "refute",
+     "B": "refute",
+     "C": "refute",
+     "A_journal": "refute",
+     "C_journal": "refute",
+     "others_A": [
+      "insufficient_evidence",
+      "insufficient_evidence",
+      "insufficient_evidence"
+     ]
+    },
+    "ibm-granite/granite-4.2-8b": {
+     "A": "insufficient_evidence",
+     "B": "refute",
+     "C": null,
+     "A_journal": "insufficient_evidence",
+     "C_journal": null,
+     "others_A": [
+      "insufficient_evidence",
+      "insufficient_evidence",
+      "refute"
+     ]
+    }
+   }
+  }
+ ],
+ "reliability": {
+  "by_model": {
+   "deepseek/deepseek-v4.1-flash": {
+    "A": {
+     "expected": 6,
+     "answered": 6,
+     "journaled": 6
+    },
+    "B": {
+     "expected": 6,
+     "answered": 6
+    },
+    "C": {
+     "expected": 6,
+     "answered": 6,
+     "journaled": 6
+    }
+   },
+   "qwen/qwen4-max": {
+    "A": {
+     "expected": 6,
+     "answered": 6,
+     "journaled": 6
+    },
+    "B": {
+     "expected": 6,
+     "answered": 6
+    },
+    "C": {
+     "expected": 6,
+     "answered": 6,
+     "journaled": 6
+    }
+   },
+   "meta-llama/llama-3.1-70b-instruct": {
+    "A": {
+     "expected": 6,
+     "answered": 6,
+     "journaled": 6
+    },
+    "B": {
+     "expected": 6,
+     "answered": 6
+    },
+    "C": {
+     "expected": 6,
+     "answered": 6,
+     "journaled": 6
+    }
+   },
+   "ibm-granite/granite-4.2-8b": {
+    "A": {
+     "expected": 6,
+     "answered": 6,
+     "journaled": 6
+    },
+    "B": {
+     "expected": 6,
+     "answered": 6
+    },
+    "C": {
+     "expected": 6,
+     "answered": 3,
+     "journaled": 3,
+     "cause:unusable_answer": 3
+    }
+   }
+  },
+  "statuses": {
+   "validated": 1,
+   "refuted": 2,
+   "in_review": 1,
+   "contested": 2
+  },
+  "rounds_not_closed": 3,
+  "failure_count": 2
+ }
+}
