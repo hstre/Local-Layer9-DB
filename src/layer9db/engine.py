@@ -34,13 +34,15 @@ from .journal import Journal, JournalError, seal_record
 # Engine generation stamped on every new journal record. Validation behaviour that would refuse
 # or reshape operations differently is gated on it, so records written by an older engine replay
 # to exactly the state they produced (records without ``gen`` are generation 2 = ADR-0002).
-ENGINE_GENERATION = 10  # 5: ADR-0009 (methods with check kind, recorded checks)
+ENGINE_GENERATION = 11  # 5: ADR-0009 (methods with check kind, recorded checks)
                         # 6: ADR-0010 (classifications, method examination, method fields)
                         # 7: F-11/F-12 (a task result must match method, check, question)
                         # 8: F-14, review-round and source-check tasks (an offer is not taken)
                         # 9: F-15b, withdrawn sources and evidence no longer count as support
                         # 10: ADR-0011, one principal per fingerprint, prior exposure of checks,
                         #     adopt_ruleset (deterministic validation route)
+                        # 11: F-19/F-20, INDEPENDENT_DERIVATION packs name the artifacts to
+                        #     avoid; task keys are rebuilt in the pack form of their generation
 
 
 class OpError(Exception):
@@ -2721,7 +2723,9 @@ class Layer9:
             raise OpError("unknown_handle", f"{ref!r} is neither a task nor a derived task key")
         if row is not None:
             return row
-        d = next((x for x in tasks.derived_tasks(self.conn) if x["task_key"] == ref), None)
+        # F-20: the key is rebuilt in the pack form of the record's generation
+        d = next((x for g in tasks.key_generations(ctx.gen)
+                  for x in tasks.derived_tasks(self.conn, g) if x["task_key"] == ref), None)
         if d is None:
             raise OpError("unknown_handle", f"{ref!r} is neither a task nor a derived task key")
         h = self._insert_task(ctx, d, created_by=None)
@@ -2963,7 +2967,7 @@ class Layer9:
                 raise OpError("bad_result", f"a {rop} result names no question; "
                               f"{t['handle']} is about {pack['question']}")
             bad = tasks.result_mismatch(self.conn, t["task_type"], pack, t["target_claim"],
-                                        rop, rpayload)
+                                        rop, rpayload, ctx.gen)
             if bad is not None:
                 raise OpError(bad[0], f"{t['handle']}: {bad[1]}")
         sub = _Ctx({**ctx.rec, "op": rop, "payload": rpayload}, human_only=ctx.human_only,

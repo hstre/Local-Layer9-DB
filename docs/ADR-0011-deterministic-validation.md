@@ -1,6 +1,6 @@
 # ADR-0011 — Deterministischer Validierungsweg und Unabhängigkeit je Prinzipal
 
-Status: **umgesetzt (Fassung 2), Engine-Generation 10, Regelwerk rs-3 (`status_logic` 4).**
+Status: **umgesetzt (Fassung 2), Engine-Generation 10 (Korrektur F-19/F-20: 11), Regelwerk rs-3 (`status_logic` 4).**
 Datum: 2026-12-17. Fassung 1 war der Entwurf (§0–§5); die Entscheidung des Projektleiters
 und die Umsetzung stehen in §7 und gehen bei Abweichungen vor.
 Anlass: Auftrag „Erste Validierung der Kleinflaschen-Claims C-48 bis C-51“, Punkte 5 und 6.
@@ -297,15 +297,23 @@ Weg.
   meidenden Artefakte (`avoid_artifacts`); `tasks.result_mismatch` weist ein Ergebnis zurück, das
   eines davon ausführt. Die Engine vermerkt bei der Registrierung eine Methode, deren Artefakt
   schon registriert ist (Hinweis, keine Ablehnung: Mehrfachregistrierung kann legitim sein).
-- Kein neuer Generationsschritt: Vor der Korrektur gab es in keinem Journal eine deterministische
-  Validierung; `data/` ergibt beim Neuaufbau denselben Stand (M-1, M-2, M-3 haben verschiedene
-  Artefakte). Nur die Aufgabenkennungen in `WORK_QUEUE.md` ändern sich, weil das Paket der
-  Aufgabe jetzt `avoid_artifacts` enthält.
+- Zuerst ohne neuen Generationsschritt umgesetzt (`3731d33`). Das war ein Fehler (F-20): Das
+  zusätzliche Feld `avoid_artifacts` änderte den Aufgabenschlüssel, und ältere Journale mit
+  übernommener INDEPENDENT_DERIVATION ließen sich nicht mehr neu aufbauen. Korrigiert in
+  Generation 11: Das Feld steht erst ab Generation 11 im Paket, Schlüssel werden in der
+  Paketform ihrer Generation rekonstruiert, ab Generation 11 prüft `result_mismatch` das Artefakt
+  auch bei älteren Paketen. Der Gründe-Text von `146b0e4` bleibt Wort für Wort erhalten; ein
+  gemeinsames Artefakt fügt nur einen eigenen Zusatz an. Einzelheiten:
+  `docs/findings/f20_task_keys_across_generations.md`.
+- Die Statusregel gilt für alle Generationen. Vor der Korrektur gab es nur in synthetischen
+  Testjournalen eine deterministische Validierung; `data/` ergibt beim Neuaufbau denselben Stand
+  (M-1, M-2, M-3 haben verschiedene Artefakte).
 - Grenze: Erkannt wird Gleichheit des Hashes. Ein inhaltlich gleiches Skript mit geänderter
   Formatierung hat einen anderen Hash und wird nicht erkannt. Dagegen wirken die Methodenprüfung
   (`examine_method`) und die Vorbefassung (E2), nicht eine Ähnlichkeitsheuristik.
 - Tests: 2 neue (gleiches Artefakt unter zwei Handles; gemeinsames Artefakt mit einer früheren
-  Version). Gesamtsuite 416 Tests grün.
+  Version), mit F-20 ein dritter (Generationswechsel) und der generationsübergreifende
+  Neuaufbau (`tests/test_cross_generation_replay.py`). Gesamtsuite 457 Tests grün.
 
 **Angewandt auf `data/`** (Freigabe im selben Auftrag):
 - Operationen 270–280: Aufteilung von C-51 in C-53 (Mathematik) und C-54 (Deutung).

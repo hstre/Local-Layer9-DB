@@ -432,3 +432,35 @@ def test_f19_an_artifact_shared_with_an_earlier_version_counts_too(w, t):
     assert rules.shared_derivation(w.db.conn, m_new, w.db.conn.execute(
         "SELECT handle FROM nodes WHERE type='method' ORDER BY created_seq DESC LIMIT 1"
     ).fetchone()[0])
+
+
+def test_f20_a_task_taken_at_generation_10_keeps_its_key_and_f19_still_holds(w, t, monkeypatch):
+    """F-20: a task taken under generation 10 has the pack (and key) generation 10 built, without
+    ``avoid_artifacts``; the rebuild finds it again. Answering it under generation 11 with the
+    same script is refused all the same: F-19 is read from the lineages to avoid."""
+    c = _claim(w)
+    _classified(w, c, t[7])
+    _path(w, c, author=t[0], reproducer=t[1], examiner=t[2], confirmer=t[2], artifact="same.py")
+    m3 = _method(w, "symbolic", artifact="same.py", actor=t[6])
+    w.op("link", {"src": m3, "rel": "TESTS", "dst": c})
+    monkeypatch.setattr(engine, "ENGINE_GENERATION", 10)
+    (ind,) = [d for d in tasks.derived_tasks(w.db.conn, 10)
+              if d["task_type"] == "INDEPENDENT_DERIVATION" and d["target_claim"] == c]
+    assert "avoid_artifacts" not in ind["input"]
+    assert ind["task_key"] not in {d["task_key"] for d in tasks.derived_tasks(w.db.conn)}
+    tk = w.db.submit("task_claim", {"task": ind["task_key"]}, actor=t[6]).handle
+    monkeypatch.setattr(engine, "ENGINE_GENERATION", 11)
+    row = tasks.find(w.db.conn, tk)
+    with pytest.raises(OpError, match="artifact"):
+        w.db.submit("task_submit", {"task": tk, "input_hash": row["input_hash"],
+                                    "request_id": "t6-f20", "result": {
+                                        "op": "record_check", "payload": {
+                                            "target": c, "method": m3, "result": "holds",
+                                            "scope": "general", "description": "re-run",
+                                            "formalization": "forall n in [1, 10], P n",
+                                            "input": _ref("in-9"), "output": _ref("out-9")}}},
+                    actor=t[6])
+    before = w.db.conn.execute("SELECT input_json FROM tasks WHERE handle=?", (tk,)).fetchone()
+    w.db.rebuild()
+    after = w.db.conn.execute("SELECT input_json FROM tasks WHERE handle=?", (tk,)).fetchone()
+    assert tuple(before) == tuple(after)

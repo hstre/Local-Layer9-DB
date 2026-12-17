@@ -1297,30 +1297,29 @@ def deterministic_route(conn: sqlite3.Connection, node: sqlite3.Row, claim: str,
     else:
         indep = {h: check_independence(conn, claim, rows[h]) for h in chains}
         free = [h for h in sorted(chains, key=lambda x: rows[x]["seq"]) if not indep[h]]
-        shared: list[str] = []
+        shared: list[str] = []      # F-19: pairs that are one derivation by a shared artifact
         for i, a in enumerate(free):
             for b in free[i + 1:]:
                 why = shared_derivation(conn, rows[a]["method"], rows[b]["method"])
-                if why:
+                if why and "artifact" in why:
                     shared.append(f"{a}/{b}: {why}")
-                    continue
-                if conflicts.same_principal(conn, rows[a]["author"], rows[b]["author"]):
-                    shared.append(f"{a}/{b}: one principal")
+                if why or conflicts.same_principal(conn, rows[a]["author"], rows[b]["author"]):
                     continue
                 mode, used = "two_derivations", [a, b]
                 break
             if mode:
                 break
         if mode is None and chains:
-            gaps.append("no two independent derivation paths (different method lineages and "
-                        "artifacts, different principals, neither involved before) and no "
-                        "machine-checked formal proof"
-                        + ("; not independent: " + "; ".join(
-                            f"{h}: {', '.join(w)}" for h, w in indep.items() if w)
-                           if any(indep.values()) else "")
-                        + ("; one derivation: " + "; ".join(shared) if shared else "")
-                        + ("" if any(indep.values()) or shared
-                           else "; only one independent verifying derivation path"))
+            # the wording before F-19 is kept byte for byte (journals of generation 10 rebuild
+            # to the same cache); a shared artifact only adds its own clause
+            gaps.append(("no two independent derivation paths (different method lineages, "
+                         "different principals, neither involved before) and no machine-checked "
+                         "formal proof; not independent: " + "; ".join(
+                             f"{h}: {', '.join(w)}" for h, w in indep.items() if w)
+                         if any(indep.values()) else
+                         "only one independent verifying derivation path")
+                        + ("; one derivation (same artifact, F-19): " + "; ".join(shared)
+                           if shared else ""))
     if gaps or mode is None:
         return None, gaps
     fams = sorted({chains[h]["family"] for h in used})

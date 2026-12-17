@@ -29,7 +29,7 @@ Zuletzt aktualisiert: 2026-12-17.
     gegengeprüft hat.
 
 - **ADR-0010 umgesetzt** (Auftrag „Vom Forschungsarchiv zum selbstständig arbeitenden
-  Prüfverfahren“). Engine-Generation 6, seit F-11/F-12 Generation 7, seit F-14 Generation 8, seit F-15b Generation 9, seit ADR-0011 Generation 10 (Regelwerk rs-3, `status_logic` 4).
+  Prüfverfahren“). Engine-Generation 6, seit F-11/F-12 Generation 7, seit F-14 Generation 8, seit F-15b Generation 9, seit ADR-0011 Generation 10 (Regelwerk rs-3, `status_logic` 4), seit F-19/F-20 Generation 11 (457 Tests grün).
   - Commits: `99c7d80` (Schritte 1–3), `e112f7c` (Inventar, Pilotwege), danach Pilotvorschlag,
     Bestandsaufnahme, `WORK_QUEUE.md` (siehe `git log`).
   - Was umgesetzt ist:
@@ -128,8 +128,9 @@ Zuletzt aktualisiert: 2026-12-17.
     Eine Gegenprüfung der Umsetzung durch ChatGPT wäre sinnvoll, vor allem:
     - E2: Reproduzenten gelten als vorbefasst;
     - das Restrisiko „anderer Fingerabdruck, gleiches Modell“.
-    ChatGPT hat `146b0e4` geprüft (F-16 behoben) und F-19 gefunden; F-19 ist behoben. Eine
-    Nachprüfung der F-19-Korrektur steht aus.
+    ChatGPT hat `146b0e4` geprüft (F-16 behoben) und F-19 gefunden; dann `3731d33` geprüft
+    (F-19 behoben) und F-20 gefunden (Abbruch beim Neuaufbau älterer Journale). F-20 ist in
+    Generation 11 behoben. Eine Nachprüfung von F-20 steht aus. Offen: F-21 (Entscheidung).
 13. **C-51 aufgeteilt** in C-53 und C-54. Beide Claims sind von Claude formuliert, Claude ist
     deshalb von ihrer Prüfung ausgeschlossen. Offen bleibt:
     - **Ablösung von C-51:** ein eigener Verwaltungsschritt, sinnvoll erst, wenn C-53 Prüfungen
@@ -163,7 +164,9 @@ Zuletzt aktualisiert: 2026-12-17.
 | F-16: Unabhängigkeit wird je Handle geprüft; dasselbe Modell unter neuem Handle gilt als unabhängig | Prinzipal je Fingerabdruck (`conflicts.principal`), Generation 10. Restrisiko: gleiches Modell mit anderem Fingerabdruck | gelöst, Restrisiko dokumentiert |
 | F-17: Vorbefassung bei Prüfungen unsichtbar; Arbeitsvorrat zeigte die Lücke zu klein | `rules.check_independence`, `prior_exposure`, Kontamination durch Prüfungsarbeit; INDEPENDENT_DERIVATION für C-48 bis C-51 wieder da | gelöst |
 | F-18: keine Aufgabe für `check_formalization` | FORMALIZATION_CHECK | gelöst |
-| F-19 (von ChatGPT „F-17“ genannt): gleiches Skript (gleicher Hash) unter zwei Methoden-Handles galt als zwei unabhängige Herleitungen, ergab `validated` | `rules.shared_derivation`, `avoid_artifacts` in INDEPENDENT_DERIVATION, Hinweis bei Registrierung; 2 Tests, 416 grün. Grenze: nur Hash-Gleichheit | gelöst (ADR-0011 §7) |
+| F-19 (von ChatGPT „F-17“ genannt): gleiches Skript (gleicher Hash) unter zwei Methoden-Handles galt als zwei unabhängige Herleitungen, ergab `validated` | `rules.shared_derivation`, `avoid_artifacts` in INDEPENDENT_DERIVATION, Hinweis bei Registrierung; 2 Tests. Grenze: nur Hash-Gleichheit | gelöst (ADR-0011 §7) |
+| F-20 (ChatGPT, Gegenprüfung `3731d33`): F-19 änderte das Aufgabenpaket ohne Generation; Journale der Generation 7–10 mit übernommener INDEPENDENT_DERIVATION brachen beim Neuaufbau ab (`unknown_handle`) | Generation 11, Schlüssel in der Paketform ihrer Generation (`tasks.key_generations`), F-19 unverändert; 38 historische Journale aus den Testsuiten der Generationen 3–10 als Regressionstest; 457 grün | gelöst (`docs/findings/f20_task_keys_across_generations.md`) |
+| F-21: `status_json` erhält seit `acc69a6` das Feld `contested_reproductions`; Journale aus `ff4e424` (Generation 5) bekommen es beim Neuaufbau zusätzlich. Status, Flags, Gründe gleich | nicht behoben: eine Änderung träfe alle späteren Journale, auch `data/`; Entscheidung offen | offen, dokumentiert |
 | Zu strenger Parser (DESi-Lehre) | Rohantworten, `reparse.py`, Formfehler ≠ Urteil | übernommen (v4) |
 
 ## 5. Relevante frühere Arbeiten
@@ -200,7 +203,7 @@ Zuletzt aktualisiert: 2026-12-17.
 
 ## 7. Nächster konkreter Schritt
 
-ADR-0010 und ADR-0011 sind umgesetzt (Generation 10, rs-3 übernommen). Stand für
+ADR-0010 und ADR-0011 sind umgesetzt (Generation 10, rs-3 übernommen; Korrekturen F-19/F-20 in Generation 11). Stand für
 Kleinflasche:
 - Pilot, Klassifikation, Gegenrechnung von ChatGPT, Aufteilung von C-51 und Regelwechsel sind
   angewandt.
@@ -214,7 +217,7 @@ Für `validated` fehlt C-48 bis C-50 (und C-53) laut `status_json`:
 
 Nächste sinnvolle Schritte, jeweils mit Freigabe:
 
-- Nachprüfung der F-19-Korrektur (offene Aufgabe 12);
+- Nachprüfung der F-20-Korrektur (offene Aufgabe 12), Entscheidung zu F-21;
 - Arbeiten für andere Modelle (`docs/findings/kleinflasche_validierung_C48-C51.md` §6);
 - Reproduktion U-1 bis U-12 durch eine CI-Werkzeugidentität (kostenlos);
 - TESTS-Verknüpfungen der Quellskripte nach Bestätigung der Zuordnungen KF-M* (offene

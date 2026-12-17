@@ -145,6 +145,10 @@ MIVP 2.1.
   principals as the rule, one verifying `formal_proof` as the exception; numerical checks never
   count). A documented rule change (`adopt_ruleset`, human only, with reason) governs every claim
   from its seq on; the evaluation before it is kept in `reevaluations`.
+  Since generation 11 (F-20) a derived task's key — a hash of its pack — is part of the journal
+  contract: a record names it, so any change to a pack needs a new generation and
+  `tasks.derived_tasks(conn, gen)` must still build the older form (`tasks.key_generations`).
+  `tests/test_cross_generation_replay.py` rebuilds journals written by earlier engines.
 - **Honest MIVP.** Hosted chat models get at most `declared` identity; never label it attested.
 
 ## Working rules

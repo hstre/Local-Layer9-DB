@@ -227,7 +227,8 @@ def result_ops(ttype: str, pack: dict[str, Any], gen: int | None = None) -> list
 
 
 def result_mismatch(conn: sqlite3.Connection, ttype: str, pack: dict[str, Any],
-                    target: str | None, rop: str, p: dict[str, Any]) -> tuple[str, str] | None:
+                    target: str | None, rop: str, p: dict[str, Any],
+                    gen: int | None = None) -> tuple[str, str] | None:
     """F-11 / F-12 (generation 7): does a result fulfil exactly what the task asks for?
 
     The claim is checked by the caller (``wrong_target``); this checks everything else the task
@@ -269,8 +270,12 @@ def result_mismatch(conn: sqlite3.Connection, ttype: str, pack: dict[str, Any],
                 return ("wrong_method", f"{got_m} belongs to the lineage {root} the task asks "
                         "to avoid")
             # F-19: the same script under another method handle is no independent derivation
-            same = (rules._artifact_shas(conn, got_m) if isinstance(got_m, str) else set()) \
-                & set(pack.get("avoid_artifacts") or [])
+            # (from generation 11 also for a task whose pack predates the field: the artifacts
+            # of the lineages to avoid are the artifacts of the holding checks)
+            avoid = set(pack.get("avoid_artifacts") or [])
+            if gen is None or gen >= PACK_GEN_ARTIFACTS:
+                avoid |= {a for r in pack["avoid_lineage"] for a in rules._artifact_shas(conn, r)}
+            same = (rules._artifact_shas(conn, got_m) if isinstance(got_m, str) else set()) & avoid
             if same:
                 return ("wrong_method", f"{got_m} runs an artifact the existing checks already "
                         "ran; that shows reproducibility, not an independent derivation")
@@ -315,8 +320,24 @@ def result_mismatch(conn: sqlite3.Connection, ttype: str, pack: dict[str, Any],
     return None
 
 
-def derived_tasks(conn: sqlite3.Connection) -> list[dict[str, Any]]:
-    """Tasks implied by the current state, in deterministic order."""
+# F-20: a derived task is materialised by its key, and the key hashes the task pack. A pack that
+# changes with the code must therefore be built as the generation of the materialising record
+# built it, or an older journal no longer finds the task it took (``unknown_handle``).
+PACK_GEN_ARTIFACTS = 11     # F-19: INDEPENDENT_DERIVATION names the artifacts to avoid
+
+
+def key_generations(gen: int) -> list[int]:
+    """The pack generations a task key in a record of generation ``gen`` may have been built
+    with, in the order to try. Generation-10 records were written both before and after F-19
+    (commit 3731d33 added the artifacts without a new generation), so both forms are tried."""
+    if gen == PACK_GEN_ARTIFACTS - 1:
+        return [gen, PACK_GEN_ARTIFACTS]
+    return [gen]
+
+
+def derived_tasks(conn: sqlite3.Connection, gen: int | None = None) -> list[dict[str, Any]]:
+    """Tasks implied by the current state, in deterministic order. ``gen`` builds the packs as
+    that engine generation did (None: the current form)."""
     from .query import lit_status
 
     out: list[dict[str, Any]] = []
@@ -378,7 +399,7 @@ def derived_tasks(conn: sqlite3.Connection) -> list[dict[str, Any]]:
                             f"({b['claim_a']} vs {b['claim_b']})",
                             {"branch": b["handle"], "claim_a": b["claim_a"],
                              "claim_b": b["claim_b"], "reason": b["reason"]}, priority=1))
-    out += research_tasks(conn, frozen)
+    out += research_tasks(conn, frozen, gen)
     return out
 
 
@@ -413,8 +434,8 @@ def _excl(conn: sqlite3.Connection, claim: str) -> list[str]:
                    for m in conflicts.principal_members(conn, a)})
 
 
-def research_tasks(conn: sqlite3.Connection, frozen: dict[str, int] | None = None
-                   ) -> list[dict[str, Any]]:
+def research_tasks(conn: sqlite3.Connection, frozen: dict[str, int] | None = None,
+                   gen: int | None = None) -> list[dict[str, Any]]:
     """The work queue implied by the inventory (ADR-0010 E3). Pure function of the tables, in
     deterministic order (claims by creation, then a fixed order of situations). Later stages
     appear only once the earlier one is done: no distribution by a person is needed."""
@@ -586,10 +607,12 @@ def research_tasks(conn: sqlite3.Connection, frozen: dict[str, int] | None = Non
             # independent derivations (ADR-0010 §4)
             involved = {m for k in holding if rules.check_independence(conn, h, k)
                         for m in conflicts.principal_members(conn, k["author"])}
-            arts = sorted({a for k in holding for a in rules._artifact_shas(conn, k["method"])})
+            avoid: dict[str, Any] = {"avoid_lineage": sorted(lines)}
+            if gen is None or gen >= PACK_GEN_ARTIFACTS:
+                avoid["avoid_artifacts"] = sorted(
+                    {a for k in holding for a in rules._artifact_shas(conn, k["method"])})
             add("INDEPENDENT_DERIVATION",
-                f"Check {h} independently of {', '.join(sorted(lines))}",
-                {"avoid_lineage": sorted(lines), "avoid_artifacts": arts},
+                f"Check {h} independently of {', '.join(sorted(lines))}", avoid,
                 why=("all holding checks come from one method lineage" if len(lines) == 1
                      else "all holding checks come from one identity" if len(principals) == 1
                      else "no two independent derivation paths: holding checks by principals "
