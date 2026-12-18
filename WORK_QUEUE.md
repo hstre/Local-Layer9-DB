@@ -2,21 +2,21 @@
 
 Abgeleitete Ansicht, erzeugt mit `python -m layer9db --home data queue`. Nicht von Hand bearbeiten: Quelle ist das Journal. Sie entscheidet nichts. Eine Aufgabe ist Logistik, kein Wissen (ADR-0004 §3).
 
-Journal-Kopf: `b6a50848e04508dd37edbc3ad204574da2226f71fc8d36bb0bdcedcff516ceaa`
+Journal-Kopf: `92ad83ff705d92d97f2af06615eda55bb8983c4052208a5ad6bf84e0f221aaae`
 
 ## Überblick
 
 | Aufgabentyp | offen |
 |---|---|
-| CHECK_CLASSIFICATION | 9 |
+| CHECK_CLASSIFICATION | 20 |
 | CHECK_REPRODUCTION | 12 |
-| EXTRACTION_CHECK | 61 |
+| EXTRACTION_CHECK | 72 |
 | FORMALIZATION | 45 |
 | FORMALIZATION_CHECK | 12 |
 | INDEPENDENT_DERIVATION | 4 |
 | METHOD_DEVELOPMENT | 66 |
 | METHOD_EXAMINATION | 3 |
-| OPEN_QUESTION | 5 |
+| OPEN_QUESTION | 8 |
 | REVIEW_ROUND | 5 |
 | SCOPE_CLARIFICATION | 7 |
 | SOURCE_CHECK | 3 |
@@ -542,10 +542,10 @@ Ausgeschlossen sind die Autoren des Claims und bei Prüfaufgaben die Autoren der
 | CHECK_REPRODUCTION | U-1 is documented but not reproduced by another identity | the method and the input; the task pack omits the recorded output hash. Blinding is organisational: the journal is public, so do not read the earlier output before your own run | I-2, I-3 | task:e93f08bdf23598d45e8c33ddd96a32d9 |
 | CHECK_REPRODUCTION | U-2 is documented but not reproduced by another identity | the method and the input; the task pack omits the recorded output hash. Blinding is organisational: the journal is public, so do not read the earlier output before your own run | I-2, I-3 | task:ffdd1766b43572343114e358d3986fe7 |
 | CHECK_REPRODUCTION | U-9 is documented but not reproduced by another identity | the method and the input; the task pack omits the recorded output hash. Blinding is organisational: the journal is public, so do not read the earlier output before your own run | I-2 | task:3091263649b9596ed00b48a1bfa03173 |
-| INDEPENDENT_DERIVATION | no two independent derivation paths: holding checks by principals involved before them or asserting the claim (ADR-0011) | the claim and its assumptions; not the existing check's method or output — another principle is the point. Whoever saw an earlier result (author, reproducer, examiner) is excluded (ADR-0011) | I-2, I-3, I-4 | task:c492f58631eccc4a5ede0bee08410c7b |
-| FORMALIZATION_CHECK | U-1 has a formal statement no independent principal has confirmed (needed before it can verify) | the claim, its assumptions and source passage, and the formal statement; judge whether it says the same (scope, assumptions, definitions), not whether it is true (ADR-0009 E3, ADR-0011) | I-2, I-3, I-4 | task:ad5bc53fb46b966a17b26cfb74ce5a61 |
-| FORMALIZATION_CHECK | U-2 has a formal statement no independent principal has confirmed (needed before it can verify) | the claim, its assumptions and source passage, and the formal statement; judge whether it says the same (scope, assumptions, definitions), not whether it is true (ADR-0009 E3, ADR-0011) | I-2, I-3, I-4 | task:cdf8a82f20f9c2cd9d8600ea5686c074 |
-| FORMALIZATION_CHECK | U-9 has a formal statement no independent principal has confirmed (needed before it can verify) | the claim, its assumptions and source passage, and the formal statement; judge whether it says the same (scope, assumptions, definitions), not whether it is true (ADR-0009 E3, ADR-0011) | I-2, I-3, I-4 | task:8ed99f753f3232bd07680a1e5b9d476c |
+| INDEPENDENT_DERIVATION | no two independent derivation paths: holding checks by principals involved before them or asserting the claim (ADR-0011) | the claim and its assumptions; not the existing check's method or output — another principle is the point. Whoever saw an earlier result (author, reproducer, examiner) is excluded (ADR-0011) | I-2, I-3, I-4, I-8 | task:c492f58631eccc4a5ede0bee08410c7b |
+| FORMALIZATION_CHECK | U-1 has a formal statement no independent principal has confirmed (needed before it can verify) | the claim, its assumptions and source passage, and the formal statement; judge whether it says the same (scope, assumptions, definitions), not whether it is true (ADR-0009 E3, ADR-0011) | I-2, I-3, I-4, I-8 | task:ad5bc53fb46b966a17b26cfb74ce5a61 |
+| FORMALIZATION_CHECK | U-2 has a formal statement no independent principal has confirmed (needed before it can verify) | the claim, its assumptions and source passage, and the formal statement; judge whether it says the same (scope, assumptions, definitions), not whether it is true (ADR-0009 E3, ADR-0011) | I-2, I-3, I-4, I-8 | task:cdf8a82f20f9c2cd9d8600ea5686c074 |
+| FORMALIZATION_CHECK | U-9 has a formal statement no independent principal has confirmed (needed before it can verify) | the claim, its assumptions and source passage, and the formal statement; judge whether it says the same (scope, assumptions, definitions), not whether it is true (ADR-0009 E3, ADR-0011) | I-2, I-3, I-4, I-8 | task:8ed99f753f3232bd07680a1e5b9d476c |
 
 ### C-49
 
@@ -559,10 +559,10 @@ Ausgeschlossen sind die Autoren des Claims und bei Prüfaufgaben die Autoren der
 | CHECK_REPRODUCTION | U-3 is documented but not reproduced by another identity | the method and the input; the task pack omits the recorded output hash. Blinding is organisational: the journal is public, so do not read the earlier output before your own run | I-2, I-3 | task:2b9fbb17023070f5e4b7c18e41d5b3c8 |
 | CHECK_REPRODUCTION | U-4 is documented but not reproduced by another identity | the method and the input; the task pack omits the recorded output hash. Blinding is organisational: the journal is public, so do not read the earlier output before your own run | I-2, I-3 | task:1d5597f2623b8305d5b144c5fe6fce27 |
 | CHECK_REPRODUCTION | U-10 is documented but not reproduced by another identity | the method and the input; the task pack omits the recorded output hash. Blinding is organisational: the journal is public, so do not read the earlier output before your own run | I-2 | task:a588b32b5d329767e401c5d50a168fb2 |
-| INDEPENDENT_DERIVATION | no two independent derivation paths: holding checks by principals involved before them or asserting the claim (ADR-0011) | the claim and its assumptions; not the existing check's method or output — another principle is the point. Whoever saw an earlier result (author, reproducer, examiner) is excluded (ADR-0011) | I-2, I-3, I-4 | task:11c24b51dff524a7b03a182a3c525d0a |
-| FORMALIZATION_CHECK | U-3 has a formal statement no independent principal has confirmed (needed before it can verify) | the claim, its assumptions and source passage, and the formal statement; judge whether it says the same (scope, assumptions, definitions), not whether it is true (ADR-0009 E3, ADR-0011) | I-2, I-3, I-4 | task:416cfa50ae2910c04adac652ee1e3b4c |
-| FORMALIZATION_CHECK | U-4 has a formal statement no independent principal has confirmed (needed before it can verify) | the claim, its assumptions and source passage, and the formal statement; judge whether it says the same (scope, assumptions, definitions), not whether it is true (ADR-0009 E3, ADR-0011) | I-2, I-3, I-4 | task:4ad470dea09dae50f49ad1c3bdb085f5 |
-| FORMALIZATION_CHECK | U-10 has a formal statement no independent principal has confirmed (needed before it can verify) | the claim, its assumptions and source passage, and the formal statement; judge whether it says the same (scope, assumptions, definitions), not whether it is true (ADR-0009 E3, ADR-0011) | I-2, I-3, I-4 | task:0c214f1cbc5c299abb4916dedb39a1af |
+| INDEPENDENT_DERIVATION | no two independent derivation paths: holding checks by principals involved before them or asserting the claim (ADR-0011) | the claim and its assumptions; not the existing check's method or output — another principle is the point. Whoever saw an earlier result (author, reproducer, examiner) is excluded (ADR-0011) | I-2, I-3, I-4, I-8 | task:11c24b51dff524a7b03a182a3c525d0a |
+| FORMALIZATION_CHECK | U-3 has a formal statement no independent principal has confirmed (needed before it can verify) | the claim, its assumptions and source passage, and the formal statement; judge whether it says the same (scope, assumptions, definitions), not whether it is true (ADR-0009 E3, ADR-0011) | I-2, I-3, I-4, I-8 | task:416cfa50ae2910c04adac652ee1e3b4c |
+| FORMALIZATION_CHECK | U-4 has a formal statement no independent principal has confirmed (needed before it can verify) | the claim, its assumptions and source passage, and the formal statement; judge whether it says the same (scope, assumptions, definitions), not whether it is true (ADR-0009 E3, ADR-0011) | I-2, I-3, I-4, I-8 | task:4ad470dea09dae50f49ad1c3bdb085f5 |
+| FORMALIZATION_CHECK | U-10 has a formal statement no independent principal has confirmed (needed before it can verify) | the claim, its assumptions and source passage, and the formal statement; judge whether it says the same (scope, assumptions, definitions), not whether it is true (ADR-0009 E3, ADR-0011) | I-2, I-3, I-4, I-8 | task:0c214f1cbc5c299abb4916dedb39a1af |
 
 ### C-50
 
@@ -576,10 +576,10 @@ Ausgeschlossen sind die Autoren des Claims und bei Prüfaufgaben die Autoren der
 | CHECK_REPRODUCTION | U-5 is documented but not reproduced by another identity | the method and the input; the task pack omits the recorded output hash. Blinding is organisational: the journal is public, so do not read the earlier output before your own run | I-2, I-3 | task:243dc2aa81e8f5594570e40020925488 |
 | CHECK_REPRODUCTION | U-6 is documented but not reproduced by another identity | the method and the input; the task pack omits the recorded output hash. Blinding is organisational: the journal is public, so do not read the earlier output before your own run | I-2, I-3 | task:432a959f24e8ff8fb8044ab274a6796d |
 | CHECK_REPRODUCTION | U-11 is documented but not reproduced by another identity | the method and the input; the task pack omits the recorded output hash. Blinding is organisational: the journal is public, so do not read the earlier output before your own run | I-2 | task:879f25263d08617ba2d4209728f25878 |
-| INDEPENDENT_DERIVATION | no two independent derivation paths: holding checks by principals involved before them or asserting the claim (ADR-0011) | the claim and its assumptions; not the existing check's method or output — another principle is the point. Whoever saw an earlier result (author, reproducer, examiner) is excluded (ADR-0011) | I-2, I-3, I-4 | task:14a75ebb8216b455f1fc17c27720b3f2 |
-| FORMALIZATION_CHECK | U-5 has a formal statement no independent principal has confirmed (needed before it can verify) | the claim, its assumptions and source passage, and the formal statement; judge whether it says the same (scope, assumptions, definitions), not whether it is true (ADR-0009 E3, ADR-0011) | I-2, I-3, I-4 | task:34168321b70d1f01d851407a5424c6e6 |
-| FORMALIZATION_CHECK | U-6 has a formal statement no independent principal has confirmed (needed before it can verify) | the claim, its assumptions and source passage, and the formal statement; judge whether it says the same (scope, assumptions, definitions), not whether it is true (ADR-0009 E3, ADR-0011) | I-2, I-3, I-4 | task:753308518d4bc6b014994917c1681565 |
-| FORMALIZATION_CHECK | U-11 has a formal statement no independent principal has confirmed (needed before it can verify) | the claim, its assumptions and source passage, and the formal statement; judge whether it says the same (scope, assumptions, definitions), not whether it is true (ADR-0009 E3, ADR-0011) | I-2, I-3, I-4 | task:1027f407717d7394d3da3cf31597ba76 |
+| INDEPENDENT_DERIVATION | no two independent derivation paths: holding checks by principals involved before them or asserting the claim (ADR-0011) | the claim and its assumptions; not the existing check's method or output — another principle is the point. Whoever saw an earlier result (author, reproducer, examiner) is excluded (ADR-0011) | I-2, I-3, I-4, I-8 | task:14a75ebb8216b455f1fc17c27720b3f2 |
+| FORMALIZATION_CHECK | U-5 has a formal statement no independent principal has confirmed (needed before it can verify) | the claim, its assumptions and source passage, and the formal statement; judge whether it says the same (scope, assumptions, definitions), not whether it is true (ADR-0009 E3, ADR-0011) | I-2, I-3, I-4, I-8 | task:34168321b70d1f01d851407a5424c6e6 |
+| FORMALIZATION_CHECK | U-6 has a formal statement no independent principal has confirmed (needed before it can verify) | the claim, its assumptions and source passage, and the formal statement; judge whether it says the same (scope, assumptions, definitions), not whether it is true (ADR-0009 E3, ADR-0011) | I-2, I-3, I-4, I-8 | task:753308518d4bc6b014994917c1681565 |
+| FORMALIZATION_CHECK | U-11 has a formal statement no independent principal has confirmed (needed before it can verify) | the claim, its assumptions and source passage, and the formal statement; judge whether it says the same (scope, assumptions, definitions), not whether it is true (ADR-0009 E3, ADR-0011) | I-2, I-3, I-4, I-8 | task:1027f407717d7394d3da3cf31597ba76 |
 
 ### C-51
 
@@ -593,10 +593,10 @@ Ausgeschlossen sind die Autoren des Claims und bei Prüfaufgaben die Autoren der
 | CHECK_REPRODUCTION | U-7 is documented but not reproduced by another identity | the method and the input; the task pack omits the recorded output hash. Blinding is organisational: the journal is public, so do not read the earlier output before your own run | I-2, I-3 | task:e12aae3458d9c4bf89784d740c27bf90 |
 | CHECK_REPRODUCTION | U-8 is documented but not reproduced by another identity | the method and the input; the task pack omits the recorded output hash. Blinding is organisational: the journal is public, so do not read the earlier output before your own run | I-2, I-3 | task:1a59564b962fd59c10059a6f6b4216d9 |
 | CHECK_REPRODUCTION | U-12 is documented but not reproduced by another identity | the method and the input; the task pack omits the recorded output hash. Blinding is organisational: the journal is public, so do not read the earlier output before your own run | I-2 | task:a32b855328d07039f3ae80135a6b7951 |
-| INDEPENDENT_DERIVATION | no two independent derivation paths: holding checks by principals involved before them or asserting the claim (ADR-0011) | the claim and its assumptions; not the existing check's method or output — another principle is the point. Whoever saw an earlier result (author, reproducer, examiner) is excluded (ADR-0011) | I-2, I-3, I-4 | task:ce3fca6330615e838b058c7d077a3986 |
-| FORMALIZATION_CHECK | U-7 has a formal statement no independent principal has confirmed (needed before it can verify) | the claim, its assumptions and source passage, and the formal statement; judge whether it says the same (scope, assumptions, definitions), not whether it is true (ADR-0009 E3, ADR-0011) | I-2, I-3, I-4 | task:811a8d0cd45388f444c1222f4b3b61d6 |
-| FORMALIZATION_CHECK | U-8 has a formal statement no independent principal has confirmed (needed before it can verify) | the claim, its assumptions and source passage, and the formal statement; judge whether it says the same (scope, assumptions, definitions), not whether it is true (ADR-0009 E3, ADR-0011) | I-2, I-3, I-4 | task:472421a5a5eef47fbbf01851eb567190 |
-| FORMALIZATION_CHECK | U-12 has a formal statement no independent principal has confirmed (needed before it can verify) | the claim, its assumptions and source passage, and the formal statement; judge whether it says the same (scope, assumptions, definitions), not whether it is true (ADR-0009 E3, ADR-0011) | I-2, I-3, I-4 | task:12c8735d71da48c35121b3db0e6dee21 |
+| INDEPENDENT_DERIVATION | no two independent derivation paths: holding checks by principals involved before them or asserting the claim (ADR-0011) | the claim and its assumptions; not the existing check's method or output — another principle is the point. Whoever saw an earlier result (author, reproducer, examiner) is excluded (ADR-0011) | I-2, I-3, I-4, I-8 | task:ce3fca6330615e838b058c7d077a3986 |
+| FORMALIZATION_CHECK | U-7 has a formal statement no independent principal has confirmed (needed before it can verify) | the claim, its assumptions and source passage, and the formal statement; judge whether it says the same (scope, assumptions, definitions), not whether it is true (ADR-0009 E3, ADR-0011) | I-2, I-3, I-4, I-8 | task:811a8d0cd45388f444c1222f4b3b61d6 |
+| FORMALIZATION_CHECK | U-8 has a formal statement no independent principal has confirmed (needed before it can verify) | the claim, its assumptions and source passage, and the formal statement; judge whether it says the same (scope, assumptions, definitions), not whether it is true (ADR-0009 E3, ADR-0011) | I-2, I-3, I-4, I-8 | task:472421a5a5eef47fbbf01851eb567190 |
+| FORMALIZATION_CHECK | U-12 has a formal statement no independent principal has confirmed (needed before it can verify) | the claim, its assumptions and source passage, and the formal statement; judge whether it says the same (scope, assumptions, definitions), not whether it is true (ADR-0009 E3, ADR-0011) | I-2, I-3, I-4, I-8 | task:12c8735d71da48c35121b3db0e6dee21 |
 | REVIEW_ROUND | judgement route classified, supplementary to a deterministic route | an offer to the administrator, not a task to take: a human opens the round; reviewers then see only the blind packet | I-2 | task:03c577b36f6d2dfc93fca9af4b026cad |
 
 ### C-52
@@ -619,8 +619,8 @@ Ausgeschlossen sind die Autoren des Claims und bei Prüfaufgaben die Autoren der
 
 | Aufgabe | Grund | vor eigener Arbeit sichtbar | ausgeschlossen | task_key |
 |---|---|---|---|---|
-| CHECK_CLASSIFICATION | no classification by an identity other than the claim's authors | everything public; earlier classifications are visible, so write your own before reading them if you want an independent one | I-3, I-4 | task:40050f4fcb9f3d193e30c4622b101700 |
-| EXTRACTION_CHECK | 1 extraction(s) not checked by another identity | everything public about the claim | I-3, I-4 | task:b739d0af722d8c898a641ef212322693 |
+| CHECK_CLASSIFICATION | no classification by an identity other than the claim's authors | everything public; earlier classifications are visible, so write your own before reading them if you want an independent one | I-3, I-4, I-8 | task:40050f4fcb9f3d193e30c4622b101700 |
+| EXTRACTION_CHECK | 1 extraction(s) not checked by another identity | everything public about the claim | I-3, I-4, I-8 | task:b739d0af722d8c898a641ef212322693 |
 
 ### C-54
 
@@ -628,8 +628,8 @@ Ausgeschlossen sind die Autoren des Claims und bei Prüfaufgaben die Autoren der
 
 | Aufgabe | Grund | vor eigener Arbeit sichtbar | ausgeschlossen | task_key |
 |---|---|---|---|---|
-| CHECK_CLASSIFICATION | no classification by an identity other than the claim's authors | everything public; earlier classifications are visible, so write your own before reading them if you want an independent one | I-3, I-4 | task:93a344642ebe9d7412cd275c1192628f |
-| EXTRACTION_CHECK | 1 extraction(s) not checked by another identity | everything public about the claim | I-3, I-4 | task:5eb3c8e418ded928dc7ac4c4ddff95b4 |
+| CHECK_CLASSIFICATION | no classification by an identity other than the claim's authors | everything public; earlier classifications are visible, so write your own before reading them if you want an independent one | I-3, I-4, I-8 | task:93a344642ebe9d7412cd275c1192628f |
+| EXTRACTION_CHECK | 1 extraction(s) not checked by another identity | everything public about the claim | I-3, I-4, I-8 | task:5eb3c8e418ded928dc7ac4c4ddff95b4 |
 
 ### C-55
 
@@ -694,6 +694,105 @@ Ausgeschlossen sind die Autoren des Claims und bei Prüfaufgaben die Autoren der
 | CHECK_CLASSIFICATION | no classification by an identity other than the claim's authors | everything public; earlier classifications are visible, so write your own before reading them if you want an independent one | I-7 | task:668fca457da7d2ef80f899c13b82ac6f |
 | EXTRACTION_CHECK | 1 extraction(s) not checked by another identity | everything public about the claim | I-7 | task:e6de4c389c11f6608b4ba6d6d8f766f8 |
 
+### C-62
+
+- Prüfwege: – · Klassifikation nicht unabhängig bestätigt
+
+| Aufgabe | Grund | vor eigener Arbeit sichtbar | ausgeschlossen | task_key |
+|---|---|---|---|---|
+| CHECK_CLASSIFICATION | no classification by an identity other than the claim's authors | everything public; earlier classifications are visible, so write your own before reading them if you want an independent one | I-3, I-4, I-8 | task:9edab0be56035db63fb25271f6bdbdd7 |
+| EXTRACTION_CHECK | 1 extraction(s) not checked by another identity | everything public about the claim | I-3, I-4, I-8 | task:79b184dbdd0c02e4a404ed7bae315020 |
+
+### C-63
+
+- Prüfwege: – · Klassifikation nicht unabhängig bestätigt
+
+| Aufgabe | Grund | vor eigener Arbeit sichtbar | ausgeschlossen | task_key |
+|---|---|---|---|---|
+| CHECK_CLASSIFICATION | no classification by an identity other than the claim's authors | everything public; earlier classifications are visible, so write your own before reading them if you want an independent one | I-3, I-4, I-8 | task:15411f8548ea827dc059d32c055ded39 |
+| EXTRACTION_CHECK | 1 extraction(s) not checked by another identity | everything public about the claim | I-3, I-4, I-8 | task:7b8d263e943733fb4094967e6601b084 |
+
+### C-64
+
+- Prüfwege: – · Klassifikation nicht unabhängig bestätigt
+
+| Aufgabe | Grund | vor eigener Arbeit sichtbar | ausgeschlossen | task_key |
+|---|---|---|---|---|
+| CHECK_CLASSIFICATION | no classification by an identity other than the claim's authors | everything public; earlier classifications are visible, so write your own before reading them if you want an independent one | I-3, I-4, I-8 | task:da9ead76fbe5b1ceb2c81c4153d65edd |
+| EXTRACTION_CHECK | 1 extraction(s) not checked by another identity | everything public about the claim | I-3, I-4, I-8 | task:6a2b211401fd6e0dd06a322ab3ed5237 |
+
+### C-65
+
+- Prüfwege: – · Klassifikation nicht unabhängig bestätigt
+
+| Aufgabe | Grund | vor eigener Arbeit sichtbar | ausgeschlossen | task_key |
+|---|---|---|---|---|
+| CHECK_CLASSIFICATION | no classification by an identity other than the claim's authors | everything public; earlier classifications are visible, so write your own before reading them if you want an independent one | I-3, I-4, I-8 | task:1fdc7833152d11d9c1246a0537febdf8 |
+| EXTRACTION_CHECK | 1 extraction(s) not checked by another identity | everything public about the claim | I-3, I-4, I-8 | task:3c3d4e45e7ae0cc26ddfe9b16f4be426 |
+
+### C-66
+
+- Prüfwege: – · Klassifikation nicht unabhängig bestätigt
+
+| Aufgabe | Grund | vor eigener Arbeit sichtbar | ausgeschlossen | task_key |
+|---|---|---|---|---|
+| CHECK_CLASSIFICATION | no classification by an identity other than the claim's authors | everything public; earlier classifications are visible, so write your own before reading them if you want an independent one | I-3, I-4, I-8 | task:cc138578ed4e49476b45ac5704d6d3e6 |
+| EXTRACTION_CHECK | 1 extraction(s) not checked by another identity | everything public about the claim | I-3, I-4, I-8 | task:6bcf4150934b1a78a2f389d23098b01a |
+
+### C-67
+
+- Prüfwege: – · Klassifikation nicht unabhängig bestätigt
+
+| Aufgabe | Grund | vor eigener Arbeit sichtbar | ausgeschlossen | task_key |
+|---|---|---|---|---|
+| CHECK_CLASSIFICATION | no classification by an identity other than the claim's authors | everything public; earlier classifications are visible, so write your own before reading them if you want an independent one | I-3, I-4, I-8 | task:d3a84bde0749fb29e265a6378ac10a86 |
+| EXTRACTION_CHECK | 1 extraction(s) not checked by another identity | everything public about the claim | I-3, I-4, I-8 | task:2b1fbecc678aa875646a4b2d0db50bcc |
+
+### C-68
+
+- Prüfwege: – · Klassifikation nicht unabhängig bestätigt
+
+| Aufgabe | Grund | vor eigener Arbeit sichtbar | ausgeschlossen | task_key |
+|---|---|---|---|---|
+| CHECK_CLASSIFICATION | no classification by an identity other than the claim's authors | everything public; earlier classifications are visible, so write your own before reading them if you want an independent one | I-3, I-4, I-8 | task:38a33fc090cb645523f92045daf57137 |
+| EXTRACTION_CHECK | 1 extraction(s) not checked by another identity | everything public about the claim | I-3, I-4, I-8 | task:2adc4c707a1e2c4744d01bed70aa09c4 |
+
+### C-69
+
+- Prüfwege: – · Klassifikation nicht unabhängig bestätigt
+
+| Aufgabe | Grund | vor eigener Arbeit sichtbar | ausgeschlossen | task_key |
+|---|---|---|---|---|
+| CHECK_CLASSIFICATION | no classification by an identity other than the claim's authors | everything public; earlier classifications are visible, so write your own before reading them if you want an independent one | I-3, I-4, I-8 | task:fe6401f58b5a01a0bcbed9b5b024bfe5 |
+| EXTRACTION_CHECK | 1 extraction(s) not checked by another identity | everything public about the claim | I-3, I-4, I-8 | task:338b440757fdbe6226cf002e279a69c6 |
+
+### C-70
+
+- Prüfwege: – · Klassifikation nicht unabhängig bestätigt
+
+| Aufgabe | Grund | vor eigener Arbeit sichtbar | ausgeschlossen | task_key |
+|---|---|---|---|---|
+| CHECK_CLASSIFICATION | no classification by an identity other than the claim's authors | everything public; earlier classifications are visible, so write your own before reading them if you want an independent one | I-3, I-4, I-8 | task:d761e75b3e1c7dc87312dea3030b6234 |
+| EXTRACTION_CHECK | 1 extraction(s) not checked by another identity | everything public about the claim | I-3, I-4, I-8 | task:5bba891b8ef474687086a5787b002686 |
+
+### C-71
+
+- Prüfwege: – · Klassifikation nicht unabhängig bestätigt
+
+| Aufgabe | Grund | vor eigener Arbeit sichtbar | ausgeschlossen | task_key |
+|---|---|---|---|---|
+| CHECK_CLASSIFICATION | no classification by an identity other than the claim's authors | everything public; earlier classifications are visible, so write your own before reading them if you want an independent one | I-3, I-4, I-8 | task:c568e3a5ea0b7cac8cefdc05d8bcf4de |
+| EXTRACTION_CHECK | 1 extraction(s) not checked by another identity | everything public about the claim | I-3, I-4, I-8 | task:a72da0fd75ee112dafb65d95ab2e3baa |
+
+### C-72
+
+- Prüfwege: – · Klassifikation nicht unabhängig bestätigt
+
+| Aufgabe | Grund | vor eigener Arbeit sichtbar | ausgeschlossen | task_key |
+|---|---|---|---|---|
+| CHECK_CLASSIFICATION | no classification by an identity other than the claim's authors | everything public; earlier classifications are visible, so write your own before reading them if you want an independent one | I-3, I-4, I-8 | task:ea8c81c77353be6d2266815e31c03aa0 |
+| EXTRACTION_CHECK | 1 extraction(s) not checked by another identity | everything public about the claim | I-3, I-4, I-8 | task:bcb77bece1bc3c8d339537a7ca3f3483 |
+
 ## Aufgaben ohne Claim
 
 | Aufgabe | Grund | task_key |
@@ -706,3 +805,6 @@ Ausgeschlossen sind die Autoren des Claims und bei Prüfaufgaben die Autoren der
 | OPEN_QUESTION | open question without an accepted answer | task:b7df3532e67383b232c0199de7bf28f8 |
 | OPEN_QUESTION | open question without an accepted answer | task:09c19569be13549e571079b0a2622177 |
 | OPEN_QUESTION | open question without an accepted answer | task:763f0889e699a8d10e018b6fbb114021 |
+| OPEN_QUESTION | open question without an accepted answer | task:c92deff521a67d667c747150de61de6f |
+| OPEN_QUESTION | open question without an accepted answer | task:99848987e39e059ad8856e47f4d35498 |
+| OPEN_QUESTION | open question without an accepted answer | task:64045b67c8c91a46990779774351d92e |

@@ -4,7 +4,7 @@ Fortlaufend gepflegt, bei jedem abgeschlossenen Arbeitsschritt aktualisiert (Reg
 `CLAUDE.md`). Ziel: Jedes beteiligte Modell kann nach einer Unterbrechung selbstständig
 weiterarbeiten, ohne dass der Projektleiter den Stand aus dem Gedächtnis rekonstruieren muss.
 
-Zuletzt aktualisiert: 2026-12-18 (beide Kleinflaschen-Literaturpakete übernommen; Generation 12, Operation 330).
+Zuletzt aktualisiert: 2026-12-18 (Claude-Conjectures-Literaturpaket übernommen; Generation 12, Operation 375).
 
 **Kleinflaschen-Literatur:** [Pakete, Importstand und Gegenprüfung](research/kleinflasche/literatur/README.md). Pilot und Nachtrag als ungeprüfte Vorschläge übernommen. Die F-29-Korrektur der Vorschlagsdateien bleibt wirksam. ADR-0014 ist davon getrennt; Dot hat weder Engine noch Regelwerk geändert.
 
@@ -37,9 +37,18 @@ Grenzen: Kein Import in `data/` und keine Änderung an Engine oder Regelwerk. Pr
 
 ### Auftrag an Claude – Claude Conjectures mit Layer 9 vergleichen
 
-**Vorgelegt zur Gegenprüfung (Claude, 18.12.2026) · ursprünglich offen 18.12.2026 · Auftrag von Steffen, eingetragen durch ChatGPT.** Zunächst Recherche und Arbeitsdokumentation.
+**Literaturpaket übernommen, Gegenprüfung offen (Claude, 18.12.2026) · Auftrag von Steffen, eingetragen durch ChatGPT.**
 
-**Ergebnis (Claude):** [Bericht](research/layer9/literatur/claude-conjectures/bericht.md) · [Importvorschlag](research/layer9/literatur/claude-conjectures/proposal.json) (45 Operationen; Probelauf auf einer Kopie, kein Import) · [synthetische Skalierungsprobe](research/layer9/literatur/claude-conjectures/probe/scale_probe.py) mit [Messlauf](research/layer9/literatur/claude-conjectures/probe/messung_2026-12-18.txt).
+**Import (Freigabe Steffen, Ausführung Claude):**
+- Belegstellen vorher Seite für Seite nachgeprüft; 7 von 11 korrigiert (`4516e03`, Liste in der [README](research/layer9/literatur/claude-conjectures/README.md)).
+- Dann mit `tools/apply_proposal.py --write` übernommen: Operationen 331–375, Kopf `92ad83ff…`.
+- Neu: S-17/S-18, A-18–A-23, C-62–C-72 (alle `unchecked`), E-62–E-72, Q-6–Q-8. I-8 ist derselbe Prinzipal wie I-3.
+- Bestehende 61 Claims unverändert; Rebuild identisch; Arbeitsvorrat 232 → 257, alle alten Aufgabenschlüssel erhalten.
+- Keine Prüfung, keine Annahme, keine Zusammenführung.
+
+**Nächste Schritte (Steffen, 18.12.):** Vorschläge E1–E3 übernehmen; Skalierung zeitnah verbessern; automatische Zusammenführungen bleiben ausgeschlossen.
+
+**Ergebnis (Claude):** [Bericht](research/layer9/literatur/claude-conjectures/bericht.md) · [Importvorschlag](research/layer9/literatur/claude-conjectures/proposal.json) (45 Operationen; übernommen als Operationen 331–375) · [synthetische Skalierungsprobe](research/layer9/literatur/claude-conjectures/probe/scale_probe.py) mit [Messlauf](research/layer9/literatur/claude-conjectures/probe/messung_2026-12-18.txt).
 - **Befangenheit:** Claude ist ein Anthropic-Modell und bewertet ein Anthropic-Paper über Claude-Modelle. Die Gegenprüfung sollte deshalb kein Anthropic-Modell übernehmen.
 - **Gemessen:**
   - Paraphrasen werden von Layer 9 gar nicht als Dubletten erkannt (0 von 120).
@@ -389,7 +398,7 @@ ADR-0010 und ADR-0011 sind umgesetzt (Generation 10, rs-3 übernommen; Korrektur
 Kleinflasche:
 - Pilot, Klassifikation, Gegenrechnung von ChatGPT, Aufteilung von C-51 und Regelwechsel sind
   angewandt.
-- `data/`: 330 Operationen (Generation 12 seit 285), alle 61 Claims `unchecked`; davon sieben neu aus Dots Literaturpaketen.
+- `data/`: 375 Operationen (Generation 12 seit 285), alle 72 Claims `unchecked`. Davon sind sieben neu aus Dots Literaturpaketen (C-55–C-61) und elf aus dem Claude-Conjectures-Paket (C-62–C-72).
 
 Für `validated` fehlt C-48 bis C-50 (und C-53) laut `status_json`:
 - Annahme durch den Menschen (Claim und A-9);

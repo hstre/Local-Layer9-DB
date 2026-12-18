@@ -24,10 +24,15 @@ def _survey():
     return mod
 
 
+SURVEY_BASE_OPS = 187  # the survey's base journal (survey.py: aadaf52, 187 operations)
+
+
 def _claims():
+    """Claims of the surveyed inventory: those journaled up to the survey's base. Later imports
+    (literature packages) are not part of the 52-claim survey."""
+    ops = (DATA / "journal" / "ops.jsonl").read_text().splitlines()[:SURVEY_BASE_OPS]
     return [f"C-{i}" for i, line in enumerate(
-        (x for x in (DATA / "journal" / "ops.jsonl").read_text().splitlines()
-         if json.loads(x)["op"] == "claim"), start=1)]
+        (x for x in ops if json.loads(x)["op"] == "claim"), start=1)]
 
 
 def test_survey_covers_every_claim_and_respects_route_reach():
