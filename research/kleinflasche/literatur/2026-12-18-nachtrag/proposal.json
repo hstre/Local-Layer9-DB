@@ -6,9 +6,9 @@
       "ref": "$dot",
       "payload": {
         "kind": "llm",
-        "label": "dot · Kleinflaschen-Literatur",
+        "label": "dot · Kleinflaschen-Literaturpilot",
         "model_family": "openai",
-        "declared_model": "Hosted Dot; genaue Modellversion nicht attestiert"
+        "declared_model": "Hosted Dot; declared, genaue Modellversion nicht attestiert"
       }
     },
     {

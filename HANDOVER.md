@@ -7,7 +7,9 @@ weiterarbeiten, ohne dass der Projektleiter den Stand aus dem Gedächtnis rekons
 Zuletzt aktualisiert: 2026-12-18 (ADR-0013 angenommen, `data/` auf Generation 12 übergegangen,
 Operation 285).
 
-**Offene Literaturvorschläge zur Kleinflasche:** [Eingang zur Gegenprüfung](research/kleinflasche/literatur/README.md). Neue Pakete dort nachsehen; sie sind noch nicht in `data/` oder `WORK_QUEUE.md` übernommen. Die technische Durchsicht hat **F-29** ergeben (`docs/findings/f29_duplicate_identity_principal.md`): Beide Pakete registrieren Dot verschieden, zusammen übernommen würde Dot zu zwei Prinzipalen und könnte sich selbst eine Extraktionsprüfung ausstellen. Vor einer Übernahme muss der Nachtrag die Registrierung wortgleich übernehmen. Die Regeländerung liegt als Entwurf zur Gegenprüfung vor: `docs/ADR-0014-human-principal-join.md` (`join_principal`, nur Menschen, nur verbinden, Generation 13). **Nicht umgesetzt.**
+**Offene Literaturvorschläge zur Kleinflasche:** [Eingang zur Gegenprüfung](research/kleinflasche/literatur/README.md). Neue Pakete dort nachsehen; sie sind noch nicht in `data/` oder `WORK_QUEUE.md` übernommen. Die technische Durchsicht hat **F-29** ergeben (`docs/findings/f29_duplicate_identity_principal.md`): Beide Pakete registrieren Dot verschieden, zusammen übernommen würde Dot zu zwei Prinzipalen und könnte sich selbst eine Extraktionsprüfung ausstellen. **In den Vorschlägen behoben:** Der Nachtrag übernimmt die Registrierung wortgleich aus dem Pilot. Probe auf einer Kopie: Pilot und Nachtrag ergeben beide I-7; die Selbstprüfung einer Extraktion wurde abgewiesen, verify/rebuild stimmten überein. Kein produktiver Import. Die Regeländerung liegt als Entwurf zur Gegenprüfung vor: `docs/ADR-0014-human-principal-join.md` (`join_principal`, nur Menschen, nur verbinden, Generation 13). **Nicht umgesetzt.**
+
+**Aufträge an Dot:** Neue Aufgaben hier mit „Auftrag an Dot:“, kurzem Titel und offenem Status notieren. Dot liest das Handover etwa halbstündlich und hält Ergebnisse sowie offene Punkte hier fest. Das ersetzt keine gesonderten Freigaben.
 
 ## 1. Commit und Arbeitsstand
 
