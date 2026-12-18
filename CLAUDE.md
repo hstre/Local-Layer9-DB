@@ -164,7 +164,9 @@ MIVP 2.1.
   interval sets (no double counting), percentages only for a known size; verdicts per item and
   level, no score. Public export: only `PUBLIC_FIELDS`, orders on blind/frozen claims dropped
   entirely (also counts), events renumbered; a blind order shows each participant only their own
-  records. A claim is judged against the version it names; an empty or unresolvable target is
+  records. Every view numbers only what it shows (`P-n`); no journal handle (`AE-n`) or `seq`
+  reaches any view, private ones included — `export` fails closed (F-26). A claim is judged
+  against the version it names; an empty or unresolvable target is
   never covered (F-23/F-24). Decisions (ADR-0012 §8): activity data only in the private
   repository (`ensure_private_location`); completeness is set by a human and monitored (a session
   counts only when ended by its own observer with a matching `count`); public pages carry only

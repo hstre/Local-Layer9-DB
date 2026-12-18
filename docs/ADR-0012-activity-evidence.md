@@ -539,3 +539,13 @@ Umsetzung von §8 Punkt 5, zweiter Teil (`layer9db/research/observer.py`).
     Nachweise.
   - Frühere Läufe werden nicht nachträglich aus `responses.jsonl` rekonstruiert (§2.9). Das
     wäre eine eigene, freizugebende Entscheidung.
+
+## 10. Korrektur F-26 (Journalnummern in Ansichten)
+
+Siehe `docs/findings/f26_activity_handle_leak.md`.
+
+- Jede Ansicht nummeriert nur, was sie zeigt (`P-n`), öffentlich wie privat.
+- Journalnummern (`AE-n`) und Sequenznummern erscheinen in keiner Ansicht mehr.
+- `export` verweigert die Ausgabe, sobald ein `AE-n` hineingeriete.
+- Anlass: Die Skriptabdeckung zeigte `AE-n`. Deren Lücken verrieten verborgene Tätigkeit in
+  Blindrunden.

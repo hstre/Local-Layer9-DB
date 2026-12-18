@@ -193,6 +193,13 @@ Zuletzt aktualisiert: 2026-12-17.
       enthalten noch ein `register_identity` für den Läufer. I-5 existiert jetzt. Vor dem
       Anwenden den Vorschlag neu erzeugen (das Werkzeug erkennt die vorhandene Identität),
       sonst entsteht eine zweite Identität gleichen Namens.
+    - **F-26 behoben** (von ChatGPT gemeldet, reproduziert):
+      - Die Skriptabdeckung zeigte Journalnummern `AE-n`, aus deren Lücken sich verborgene
+        Blindrunden-Tätigkeit ablesen ließ.
+      - Erweitert auf die privaten Ansichten, einschließlich `seq`. Alle Ansichten zeigen nur
+        noch `P-n`.
+      - `export` verweigert die Ausgabe bei jedem `AE-n` („fail closed“).
+      - Befund: `docs/findings/f26_activity_handle_leak.md`.
     - **Forschungs-Harness als zweiter Beobachter** (ADR-0012 §9):
       - `research/observer.py` und `runner --activity-out DIR`; nur für den Standardlauf, nicht
         für den Wirksamkeitstest.

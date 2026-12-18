@@ -17,6 +17,7 @@ from layer9db.activity import (
     export,
     minus,
     norm,
+    view_refs,
 )
 from layer9db.canonical import canonical_json
 from layer9db.journal import JournalError
@@ -102,6 +103,7 @@ class Act:
 
     def verdicts(self, ref=None):
         vs = export(self.a)["verdicts"]
+        ref = view_refs(self.a).get(ref, ref)   # views number only what they show (F-26)
         return [v for v in vs if ref is None or v["ref"] == ref]
 
 
@@ -222,9 +224,10 @@ def test_07_self_correction_keeps_both(act):
         "items": [{"kind": "read", "resource": {"rid": "paper"}, "parts": ["Hauptteil"]}]},
         actor=act.w.gpt).handle
     vs = act.verdicts()
-    orig, corr = one([v for v in vs if v["ref"] == c]), one([v for v in vs if v["ref"] == k])
-    assert orig["verdict"] == REFUTED and orig["corrected_by"] == [k]
-    assert corr["verdict"] == COVERED and corr["corrects"] == c
+    vc, vk = (view_refs(act.a)[h] for h in (c, k))
+    orig, corr = one([v for v in vs if v["ref"] == vc]), one([v for v in vs if v["ref"] == vk])
+    assert orig["verdict"] == REFUTED and orig["corrected_by"] == [vk]
+    assert corr["verdict"] == COVERED and corr["corrects"] == vc
     with pytest.raises(ActivityError, match="own claim"):
         act.a.submit("correct_claim", {"of": c, "reason": "x", "items": [{"kind": "complete"}]},
                      actor=act.w.gemini)
@@ -576,3 +579,53 @@ def test_a_retired_observer_voids_completeness(act):
                      actor=act.w.gpt).handle
     v = one(act.verdicts(c))
     assert v["verdict"] != REFUTED
+
+
+def test_f26_script_runs_reveal_no_hidden_activity_in_any_view(w, tmp_path):
+    """F-26: the script coverage listed its runs by journal handle (AE-n); the gap revealed
+    hidden records of a blind order. Every view now numbers only what it shows."""
+    blind = _blind_round(w)
+
+    def build(root, with_hidden):
+        x = Act(w, root)
+
+        def hidden(op, p, actor):
+            if with_hidden:
+                x.a.submit(op, p, actor=actor)
+            else:
+                x.clock()
+
+        x.admin("revise_scope", {"order": "O-1", "reason": "the script belongs to the task",
+                                 "items": [{"resource": PAPER}, {"resource": SCRIPT}]})
+        hidden("define_order", {"order": "O-B", "claims": [blind],
+                                "participants": {w.gemini: "observed_only"}}, w.human)
+        hidden("define_scope", {"order": "O-B", "items": [{"resource": SCRIPT}]}, w.human)
+        hidden("session_open", {"session": "sb", "participant": w.gemini, "order": "O-B",
+                                "complete": ["executed"]}, x.ci)
+        for _ in range(3):
+            hidden("executed", {"session": "sb", "script": SCRIPT, "exit_code": 0,
+                                "output_sha256": "b" * 64}, x.ci)
+        x.obs("session_open", {"session": "s1", "participant": w.gpt, "order": "O-1",
+                               "complete": ["executed"]}, by=x.ci)
+        x.obs("executed", {"session": "s1", "script": SCRIPT, "exit_code": 0,
+                           "output_sha256": "x" * 64}, by=x.ci)
+        x.claim(w.gpt, [{"kind": "executed", "script": SCRIPT}])
+        return x
+
+    a, b = build(tmp_path / "a", True), build(tmp_path / "b", False)
+    for kw in ({"view": "public"}, {}, {"reader": w.human}, {"reader": w.gpt}):
+        va, vb = export(a.a, **kw), export(b.a, **kw)
+        assert canonical_json(va) == canonical_json(vb), kw
+        assert "AE-" not in canonical_json(va)
+        runs = [c["executed"] for c in va["coverage"] if c.get("executed")]
+        assert runs and all(r.startswith("P-") for rs in runs for r in rs)
+    a.a.close()
+    b.a.close()
+
+
+def test_f26_no_journal_handle_reaches_a_view(act):
+    act.session("s1", act.w.gpt)
+    act.deliver("s1", [[1, 30]])
+    act.claim(act.w.gpt, [{"kind": "complete"}])
+    for kw in ({"view": "public"}, {}, {"reader": act.w.gpt}):
+        assert "AE-" not in canonical_json(export(act.a, **kw))

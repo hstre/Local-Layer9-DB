@@ -38,6 +38,7 @@ ADR-0002 §2).
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
@@ -1199,7 +1200,10 @@ def export(act: Activity, *, view: str = "private", reader: str | None = None) -
                 i: m for i, m in st.orders[oid]["participants"].items()
                 if st.principal(i) == me}
     recs = st.recs
-    ref = {r["handle"]: (f"P-{i}" if public else r["handle"]) for i, r in enumerate(recs, 1)}
+    # F-26: every view numbers only what it shows (P-n). Journal handles (AE-n) would reveal by
+    # their gaps how many hidden records lie between two visible ones — to the public, to a
+    # blind participant and to the administrator alike.
+    ref = {r["handle"]: f"P-{i}" for i, r in enumerate(recs, 1)}
 
     def remap(hs: list[str]) -> list[str]:
         return [ref[h] for h in hs if h in ref]
@@ -1220,6 +1224,7 @@ def export(act: Activity, *, view: str = "private", reader: str | None = None) -
                                          for s in st.scopes.get(oid, [])]})
     for v in vs:
         v["ref"] = ref.get(v["ref"], v["ref"])
+        v.pop("seq", None)  # F-26
         v["evidence"] = remap(v["evidence"])
         v["corrected_by"] = remap(v["corrected_by"])
         v["corrects"] = ref.get(v["corrects"]) if v["corrects"] else None
@@ -1227,11 +1232,14 @@ def export(act: Activity, *, view: str = "private", reader: str | None = None) -
         v["item"] = v.pop("item_text") if public else f"{v['item']}: {v.pop('item_text')}"
     for e in events:
         e["ref"] = ref[e["ref"]]
+        del e["seq"]        # F-26: a journal sequence number has the same gaps as its handle
         e["verdict_refs"] = sorted({v["ref"] for v in vs
                                     if e["ref"] in v["evidence"] or e["ref"] == v["ref"]})
     for c in cov:
         for o in c["other_versions"]:
             o["ref"] = ref.get(o["ref"])
+        if "executed" in c:
+            c["executed"] = remap(c["executed"])
         c["summaries_only"] = remap(c["summaries_only"])
         c["search_only"] = remap(c["search_only"])
         if public:
@@ -1248,11 +1256,24 @@ def export(act: Activity, *, view: str = "private", reader: str | None = None) -
             "last_event_ts": events[-1]["ts"] if events else None}
     if public:
         data = _allow(data)
+    # fail closed: no journal handle may reach any view, whichever field a future change adds
+    leaked = sorted(set(re.findall(r"\bAE-\d+\b", canonical_json(data))))
+    if leaked:
+        raise ActivityError("journal_handle_in_view",
+                            f"{len(leaked)} journal handle(s) would reach the {view} view")
     return data
 
 
+def view_refs(act: Activity, *, view: str = "private",
+              reader: str | None = None) -> dict[str, str]:
+    """The numbering of one view (journal handle → P-n), for whoever already holds the
+    journal (tools, tests). Built from the visible records only, so it names nothing hidden."""
+    keep, _ = _visible(act, public=view == "public", reader=None if view == "public" else reader)
+    st = _State(act, public=view == "public", keep=keep)
+    return {r["handle"]: f"P-{i}" for i, r in enumerate(st.recs, 1)}
+
+
 def _remap_text(text: str, ref: dict[str, str]) -> str:
-    import re
     return re.sub(r"\bAE-\d+\b", lambda m: ref.get(m.group(0), "(nicht sichtbar)"), text)
 
 
