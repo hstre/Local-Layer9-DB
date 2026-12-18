@@ -1,8 +1,8 @@
 {
  "schema": "Local-Layer9-DB tools/apply_proposal.py",
  "status": "Review only. Not applied to the shared journal.",
- "base_commit": "0e23f3249c2745858af864396253d74dae2a0c25",
- "base_journal": "0ba027f7c784a34b14d0a5c8d083f1a4af36bd18d5308778b3c903f6fba197b3",
+ "base_commit": "f749441c7695d96532a62b215bb6f035b4d0fae1",
+ "base_journal": "b6a50848e04508dd37edbc3ad204574da2226f71fc8d36bb0bdcedcff516ceaa",
  "attribution": "I-1 is the authorizing operator in the dry-run copy only; no human review implied. Extraction by Claude (same principal as I-3/I-4 by fingerprint, F-29). Reviewer must be a different principal. Before any authorized application recheck the journal head and the actual operator.",
  "activity_evidence": "Selbstauskunft (ADR-0012); kein technischer Beobachter.",
  "ops": [
@@ -104,7 +104,7 @@
     "statement": "Die Kampagnen der Studie erzeugten nach Angabe der Autoren etwa 2,3 Millionen eindeutige Leads; etwa 331.000 wurden als vielversprechend markiert, etwa 60.000 im Forum gepostet, mit etwa 2.000 befassten sich Menschen, 270 wurden als Conjectures kuratiert.",
     "category": "EMPIRICAL",
     "modality": "suggestion",
-    "scope": "Selbstangabe der Autoren für die drei Hauptkampagnen; 'eindeutig' ist für Genome Gazing eine Schätzung (siehe m_unique).",
+    "scope": "Selbstangabe der Autoren für alle Kampagnen der Studie (nicht nur die drei Hauptkampagnen); 'eindeutig' ist für Genome Gazing eine Schätzung (siehe m_unique).",
     "assumptions": [
      "$a_self",
      "$a_version"
@@ -121,7 +121,7 @@
    "payload": {
     "type": "evidence",
     "source": "$paper",
-    "locator": "S. 2, Abschnitt 'Lead generation from distinct biological data types'",
+    "locator": "S. 2, Abschnitt 'Lead generation from distinct biological data types', zweiter Absatz",
     "evidence_kind": "textual",
     "extraction": "Paraphrase, kein Zitat. Unabhängige Extraktionsprüfung ausstehend."
    },
@@ -169,7 +169,7 @@
    "payload": {
     "type": "evidence",
     "source": "$paper",
-    "locator": "S. 29, Methods 'Genome gazing', letzter Absatz",
+    "locator": "S. 29, Methods 'Genome gazing' (ein Absatz), letzter Satz",
     "evidence_kind": "textual",
     "extraction": "Paraphrase, kein Zitat. Unabhängige Extraktionsprüfung ausstehend."
    },
@@ -262,7 +262,7 @@
    "payload": {
     "type": "evidence",
     "source": "$paper",
-    "locator": "S. 5 (Fig. 2d–e); S. 31, Methods 'Time course of leads and conjectures'",
+    "locator": "S. 5, Abschnitt 'Three months of agentic discovery', erster Absatz (Verweis auf Fig. 2d–e; Abbildung S. 6); S. 31, Methods 'Time course of leads and conjectures', erster und zweiter Absatz",
     "evidence_kind": "textual",
     "extraction": "Paraphrase, kein Zitat. Unabhängige Extraktionsprüfung ausstehend."
    },
@@ -310,7 +310,7 @@
    "payload": {
     "type": "evidence",
     "source": "$paper",
-    "locator": "S. 11 (Fig. 4i–k); S. 37, Methods 'Rederivation test'",
+    "locator": "S. 11, letzter Absatz des Abschnitts zu Fig. 4 ('Finally, we asked …'; Verweis auf Fig. 4i–k; Abbildung S. 12); S. 37, Methods 'Rederivation test', erster und zweiter Absatz",
     "evidence_kind": "textual",
     "extraction": "Paraphrase, kein Zitat. Unabhängige Extraktionsprüfung ausstehend."
    },
@@ -355,7 +355,7 @@
    "payload": {
     "type": "evidence",
     "source": "$paper",
-    "locator": "S. 36, Methods 'Controlled campaigns'",
+    "locator": "S. 36, Methods 'Controlled campaigns', dritter und vierter Absatz; Supplementary Fig. 7g–i (S. 48)",
     "evidence_kind": "textual",
     "extraction": "Paraphrase, kein Zitat. Unabhängige Extraktionsprüfung ausstehend."
    },
@@ -400,7 +400,7 @@
    "payload": {
     "type": "evidence",
     "source": "$paper",
-    "locator": "S. 36, Methods 'Controlled campaigns', vierter Absatz",
+    "locator": "S. 36, Methods 'Controlled campaigns', fünfter Absatz",
     "evidence_kind": "textual",
     "extraction": "Paraphrase, kein Zitat. Unabhängige Extraktionsprüfung ausstehend."
    },
@@ -445,7 +445,7 @@
    "payload": {
     "type": "evidence",
     "source": "$paper",
-    "locator": "S. 2 ('Agents were not isolated'); S. 31, Methods 'Time course'",
+    "locator": "S. 2, Abschnitt 'Lead generation from distinct biological data types', zweiter Absatz ('Agents were not isolated'); S. 31, Methods 'Time course of leads and conjectures', erster Absatz",
     "evidence_kind": "textual",
     "extraction": "Paraphrase, kein Zitat. Unabhängige Extraktionsprüfung ausstehend."
    },
@@ -491,7 +491,7 @@
    "payload": {
     "type": "evidence",
     "source": "$paper",
-    "locator": "S. 7–9 (Fig. 3); Katalog-Index: IDs 31–34 mit status 'finding'",
+    "locator": "S. 7–9, Abschnitt 'Conjecture verification by experimentation' (Fig. 3, Abbildung S. 10); Katalog-Index revision 1797526935: IDs 31–34 mit status 'finding', die übrigen 266 mit 'conjecture'",
     "evidence_kind": "textual",
     "extraction": "Paraphrase, kein Zitat. Unabhängige Extraktionsprüfung ausstehend."
    },
@@ -519,7 +519,7 @@
     "statement": "Im Katalog wird ein Lead zur Conjecture, sobald mindestens ein Wissenschaftler des Teams ihn für testwürdig hält, und eine Conjecture wird nur dann zum Finding, wenn direkte experimentelle Evidenz sie stützt.",
     "category": "NORMATIVE",
     "modality": "suggestion",
-    "scope": "Regel des Katalogs nach seiner eigenen Beschreibung; Statuswerte im Code: conjecture, finding, refuted, withdrawn, dazu 'being tested'.",
+    "scope": "Regel des Katalogs nach seiner eigenen Beschreibung; Statuswerte im Code: conjecture, finding, refuted, withdrawn. 'Being tested' ist kein eigener Status, sondern die Anzeige für eine Conjecture mit laufender Laborarbeit (is_work_active).",
     "assumptions": [
      "$a_catalog"
     ]
@@ -535,7 +535,7 @@
    "payload": {
     "type": "evidence",
     "source": "$catalog",
-    "locator": "Website-Code, Abschnitt 'The life cycle of a conjecture'; Statuswerte in der Anzeigefunktion",
+    "locator": "Website-Code (Script-Bundle der Katalogseite), Abschnitt 'The life cycle of a conjecture'; Statusabfragen in den Anzeigefunktionen",
     "evidence_kind": "textual",
     "extraction": "Paraphrase, kein Zitat. Unabhängige Extraktionsprüfung ausstehend."
    },
@@ -580,7 +580,7 @@
    "payload": {
     "type": "evidence",
     "source": "$paper",
-    "locator": "S. 32 (Genetic system benchmark), S. 34 (FRIDGE target-site prediction), S. 39–40 (Wolbachia code; ring swarms)",
+    "locator": "S. 32, Methods 'Genetic system classification benchmark'; S. 34, Methods 'FRIDGE target-site prediction', erster Absatz; S. 40, Methods 'Inference of the Wolbachia repeat code' und 'Detection of ring swarms'",
     "evidence_kind": "textual",
     "extraction": "Paraphrase, kein Zitat. Unabhängige Extraktionsprüfung ausstehend."
    },
@@ -673,5 +673,6 @@
     "$claude"
    ]
   }
- ]
+ ],
+ "locator_revision": "2026-12-18: Belegstellen gegen den PDF-Text (sha256 ebfa569e…) Seite für Seite nachgeprüft und korrigiert; Liste der Änderungen in README.md."
 }

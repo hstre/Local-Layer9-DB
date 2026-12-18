@@ -157,7 +157,8 @@ Ich gebe es in §2 wieder.
      zu reproduzieren.
    - **Conjecture:** sobald mindestens ein Wissenschaftler des Teams sie für testwürdig hält.
    - **Finding:** nur bei direkter experimenteller Evidenz.
-   - Weitere Statuswerte: `refuted`, `withdrawn`, dazu „Being tested“.
+   - Weitere Statuswerte: `refuted`, `withdrawn`. „Being tested“ ist kein eigener Status, sondern
+     die Anzeige für eine Conjecture mit laufender Laborarbeit (`is_work_active`).
    - Versionen: `first`, `minor` (in der Anzeige mit der vorigen Version zusammengelegt),
      `withdrawal`.
    - Die vier Findings hat Anthropic selbst getestet.
