@@ -1,7 +1,8 @@
 # ADR-0013 — Zweifel entlang des ganzen Ableitungszweigs
 
-Status: **umgesetzt als Entwurf zur Gegenprüfung, Engine-Generation 12.** Das produktive
-Journal `data/` ist unverändert.
+Status: **umgesetzt als Entwurf zur Gegenprüfung, Engine-Generation 12, korrigiert nach F-28.**
+Das produktive Journal `data/` ist unverändert. Der Übergang dort ist auf Wunsch des
+Projektleiters zurückgestellt.
 Datum: 2026-12-18.
 Anlass: [Auftrag #1](https://github.com/hstre/Local-Layer9-DB/issues/1) von Steffen,
 „Offene Widersprüche über den gesamten Ableitungszweig weitergeben“.
@@ -93,6 +94,8 @@ Claim selbst. Daraus folgt:
 - Ein getragener Claim behält seinen eigenen Status. Die bezweifelte Route bleibt in
   `status_json.branch` und in den Gründen gekennzeichnet (`carried_by`).
 - Eine nur unbezweifelte, aber ungeprüfte Route trägt nicht.
+- **F-28:** Eine Route trägt nur, wenn ihr vollständiger Ableitungsgraph weder den getragenen
+  Knoten noch den zu bewertenden Claim enthält. Eine zirkuläre Route ist nie unabhängig.
 
 **R6 · Neuberechnung ohne stillen Abbruch.**
 - Jeder betroffene Claim und alles darunter wird neu abgeleitet. Ändert sich ein eigener
@@ -162,3 +165,15 @@ Claim selbst. Daraus folgt:
 
 Auf dem Gen-11-Engine scheitern 13 der 15 Tests. Dazu kommen die Fixtures in
 `tests/test_cross_generation_replay.py`.
+
+## 6. Korrektur F-28 (Zirkelschluss)
+
+Siehe `docs/findings/f28_circular_route.md`.
+
+- Fehler in `a4e75df`: Beim Prüfen einer tragenden Route wurde der zu bewertende Claim aus
+  ihrem Ableitungsgraphen ausgelassen. Eine Route über G, das auf dem Claim selbst beruht,
+  galt so als unabhängig.
+- Jetzt trägt eine Route nur, wenn ihr Graph weder den getragenen Knoten noch den bewerteten
+  Claim enthält.
+- Die Korrektur bleibt in Generation 12, weil kein gespeichertes Journal Records dieser
+  Generation enthält.

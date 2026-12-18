@@ -613,12 +613,13 @@ def branch_doubt(conn: sqlite3.Connection, claim: str
 
     A node of the branch is *doubtful* if its own status is in :data:`BRANCH_DOUBT`, or if one
     of its premises is doubtful and none of its routes *carries* it. A route carries a node if
-    every premise of the route is validated on its own and no node above the route has a
-    doubtful own status — an independent valid derivation. The set of doubtful nodes is the
-    least fixed point of this rule, computed over the branch above ``claim`` with ``claim``
-    itself left out: a cycle without a doubtful own status stays sound, and a claim's own doubt
-    never returns to it through a cycle. The result depends only on the graph and the own
-    statuses, not on the order of evaluation.
+    every premise of the route is validated on its own, no node above the route has a doubtful
+    own status, and the route's graph contains neither that node nor the claim being judged
+    (F-28: a circular route is never independent) — an independent valid derivation. The set of
+    doubtful nodes is the least fixed point of this rule, computed over the branch above
+    ``claim`` with ``claim`` itself left out: a cycle without a doubtful own status stays sound,
+    and a claim's own doubt never returns to it through a cycle. The result depends only on the
+    graph and the own statuses, not on the order of evaluation.
 
     Returns (doubted, info for ``status_json.branch``, reasons)."""
     premises: dict[str, list[tuple[str, str]]] = {}
@@ -635,11 +636,13 @@ def branch_doubt(conn: sqlite3.Connection, claim: str
     rooted = {n for n, st in own.items() if st in BRANCH_DOUBT}
 
     def above(starts: list[str]) -> set[str]:
+        """The whole derivation graph of ``starts``, the claim included if it is reached
+        (F-28: leaving it out made a circular route look independent)."""
         seen: set[str] = set()
         stack = list(starts)
         while stack:
             n = stack.pop()
-            if n in seen or n == claim:
+            if n in seen:
                 continue
             seen.add(n)
             stack += [p for p, _ in premises.get(n, [])]
@@ -651,9 +654,13 @@ def branch_doubt(conn: sqlite3.Connection, claim: str
             out.setdefault(r, []).append(p)
         return out
 
-    def carries(ps: list[str]) -> bool:
+    def carries(node: str, ps: list[str]) -> bool:
+        """An independent valid route of ``node``: every premise validated on its own, no
+        doubt above, and — F-28 — neither ``node`` nor the claim being judged in its graph (a
+        route that rests on what it is to carry is circular, never independent)."""
+        graph = above(ps)
         return (all(own.get(p) == "validated" for p in ps)
-                and not (above(ps) & rooted))
+                and not (graph & rooted) and node not in graph and claim not in graph)
 
     doubtful = set(rooted)
     changed = True
@@ -662,7 +669,7 @@ def branch_doubt(conn: sqlite3.Connection, claim: str
         for n in sorted(set(premises) - {claim} - doubtful):
             rs = routes(n)
             if any(p in doubtful for ps in rs.values() for p in ps) and not any(
-                    carries(ps) for ps in rs.values()):
+                    carries(n, ps) for ps in rs.values()):
                 doubtful.add(n)
                 changed = True
 
@@ -671,7 +678,7 @@ def branch_doubt(conn: sqlite3.Connection, claim: str
     hit = {r: ps for r, ps in hit.items() if ps}
     if not hit:
         return False, {}, []
-    carried = sorted(r for r, ps in rs.items() if r not in hit and carries(ps))
+    carried = sorted(r for r, ps in rs.items() if r not in hit and carries(claim, ps))
 
     def name(r: str) -> str:
         return repr(r) if r else "(default)"

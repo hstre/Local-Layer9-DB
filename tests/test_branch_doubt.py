@@ -261,3 +261,52 @@ def test_branch_doubt_is_a_function_of_graph_and_own_statuses(w):
     doubt(w, c["A"])
     assert rules.branch_doubt(w.db.conn, c["E"]) == (False, {}, [])
     assert rules.branch_doubt(w.db.conn, c["C"])[0] is True
+
+
+# ── F-28: a route that rests on what it is to carry is circular, never independent ─────────
+
+
+def _circular(w, hops):
+    """B rests on A; G is validated and rests on B through ``hops`` intermediate claims; B gets
+    G as a second, supposedly independent derivation route."""
+    a = w.claim("A").handle
+    b = _validated(w, "B validated")
+    link(w, b, a)
+    below = b
+    for i in range(hops):
+        h = w.claim(f"H{i} from B").handle
+        link(w, h, below)
+        below = h
+    g = _validated(w, "G validated, resting on B")
+    link(w, g, below)
+    link(w, b, g, derivation="via G")
+    return a, b, g
+
+
+@pytest.mark.parametrize("hops", [0, 2])
+def test_f28_a_circular_route_never_carries_its_own_claim(w, hops):
+    a, b, g = _circular(w, hops)
+    doubt(w, a)
+    assert (w.status(a), w.status(b), w.status(g)) == (
+        "contested", "needs_rereview", "needs_rereview")
+    assert "carried_by" not in info(w, b)["branch"]
+    w.db.rebuild()
+    assert w.status(b) == "needs_rereview"
+
+
+def test_f28_a_circular_route_carries_no_intermediate_claim_either(w):
+    a, b, g = _circular(w, 0)
+    c = w.claim("C from B").handle
+    link(w, c, b)
+    doubt(w, a)
+    assert w.status(c) == "needs_rereview"
+    assert {x["root"] for x in info(w, c)["branch"]["roots"]} == {a}
+
+
+def test_f28_a_really_independent_route_still_carries(w):
+    a, b, _ = _circular(w, 0)
+    g2 = _validated(w, "G2 independent")
+    link(w, b, g2, derivation="via G2")
+    doubt(w, a)
+    assert w.status(b) == "validated"
+    assert info(w, b)["branch"]["carried_by"] == ["via G2"]

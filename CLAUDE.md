@@ -162,7 +162,9 @@ MIVP 2.1.
   superseded win. Doubt is a least fixed point over active, visible links with the claim left
   out, so cycles never hold themselves in doubt. Alternative routes: link field `derivation`;
   premises of one route are a conjunction; a route carries only if every premise is validated
-  on its own and nothing above it is in doubt (the doubted route stays marked). `_recompute`
+  on its own, nothing above it is in doubt, and its whole derivation graph contains neither the
+  carried node nor the claim being judged (F-28: a circular route is never independent; the
+  doubted route stays marked). `_recompute`
   re-derives the whole branch below and refuses (`propagation_limit`) instead of stopping
   silently. Before gen 12 the old form (direct premises, silent stop) is kept; the first gen-12
   record re-evaluates every claim once (`reevaluations`).

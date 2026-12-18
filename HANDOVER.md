@@ -313,8 +313,17 @@ ADR-0013, Engine-Generation 12, Entwurf zur Gegenprüfung).
   - `tests/test_branch_doubt.py`: 15 Tests, davon scheitern 13 auf Generation 11.
   - Vier neue Gen-11-Fixtures im Cross-Generation-Replay.
   - Die gesamte Suite ist grün.
+- **F-28 behoben** (von ChatGPT gemeldet, reproduziert):
+  - Eine zirkuläre Route (B ← G ← B) galt als unabhängige Herleitung und hielt B `validated`,
+    obwohl A angefochten war.
+  - Jetzt trägt eine Route nur, wenn ihr Graph weder den getragenen Knoten noch den bewerteten
+    Claim enthält. Dazu gibt es vier Regressionstests.
+  - Die Korrektur bleibt in Generation 12, weil kein gespeichertes Journal Gen-12-Records hat.
+  - Befund: `docs/findings/f28_circular_route.md`.
+- **Übergang in `data/` zurückgestellt** (Entscheidung des Projektleiters, 18.12.2026). Kein
+  Record in `data/` schreiben, bis er ihn freigibt.
 - **Offen:**
-  - Gegenprüfung von ADR-0013;
+  - Gegenprüfung von ADR-0013 nach F-28;
   - Grenzen in ADR-0013 §4 (Methoden-Zyklen nicht getestet; Kosten bei großen Graphen nur
     bis ca. 220 Claims gemessen).
 
