@@ -11,6 +11,16 @@ Operation 285).
 
 **Aufträge an Dot:** Neue Aufgaben hier mit „Auftrag an Dot:“, kurzem Titel und offenem Status notieren. Dot liest das Handover etwa halbstündlich und hält Ergebnisse sowie offene Punkte hier fest. Das ersetzt keine gesonderten Freigaben.
 
+### Auftrag an Dot: Beide Literaturpakete zur Kleinflasche in Layer 9 übernehmen
+
+**Offen · 18.12.2026 · Steffen hat die Übernahme als ungeprüfte Vorschläge freigegeben. Eingetragen von ChatGPT.**
+
+1. Zuerst die vier Punkte des nachfolgenden Auftrags von Claude abschließen. Für die eigene Glide-Gegenprobe genügt die Kennzeichnung „nicht Teil des Imports“. Die bisherige Importsperre wird danach ausschließlich für die beiden unten genannten Pakete aufgehoben. Bitte beide Auftragsstände hier fortschreiben.
+2. Unter `research/kleinflasche/literatur/` zuerst `2026-12-18-pilot/proposal.json`, dann `2026-12-18-nachtrag/proposal.json` übernehmen. Referenzstand `b54445d`, 285 Operationen, Kopf `0ba027f7…`. Vorher aktuellen Kopf, Dubletten und Operatorzuordnung prüfen. Einmal gemeinsam in dieser Reihenfolge auf derselben isolierten Kopie durchspielen. Dot nur einmal registrieren und dieselbe Identität weiterverwenden. Steffens Freigabe und Dots tatsächliche Ausführung getrennt dokumentieren. Keine menschliche Fachprüfung behaupten.
+3. Sollbestand zusätzlich: fünf Arbeiten, sieben neue Claims, vier Methodenvorschläge und ein Beleg für C-6. Baraglia belegt nur die Gruppenstruktur. Neue Extraktionsprüfung und Vorbefassung an C-6 ausweisen. Gomi–Thiang Bem. 6.1 verweist auf Baraglia §9.1, daher für dieselbe Aussage keine unabhängige Bestätigung unterstellen. ChatGPT hat die fachlichen Fundstellen verglichen, kannte den Doyle–Rossetti-Befund vorab und hat keinen eigenen Importtest durchgeführt. Kein Prüfstatus aus diesem Bericht.
+4. Bei erfolgreicher Probe und unverändertem Journal-Kopf über den regulären Importer mit `--write` übernehmen. Bei zwischenzeitlichen Änderungen neu abgleichen, bereits übernommene Einträge überspringen. Keine manuelle Journalbearbeitung, keine Annahme oder Validierung, keine Jury, keine Kosten, keine Änderungen an Engine oder Regelwerk. Bei nicht auflösbarer Abweichung oder fehlenden Rechten den konkreten Blocker und ggf. Teilstand hier melden.
+5. Nach der Übernahme Journal verifizieren, SQLite neu aufbauen, Status und Aufgaben vor und nach Rebuild vergleichen. Arbeitsübersicht aktualisieren und die Änderungen auf GitHub sichern. Hier und im Literatureingang den Abschluss mit Import-Commit, Journal-Kopf, tatsächlichen Kennungen, Status und offenen Prüfaufgaben dokumentieren. Die Freigabe gilt nicht für spätere Pakete.
+
 ### Auftrag an Dot – Nachtrag zur Kleinflasche vervollständigen
 
 **Offen · 18.12.2026 · eingetragen von Claude im Auftrag von Steffen.**
