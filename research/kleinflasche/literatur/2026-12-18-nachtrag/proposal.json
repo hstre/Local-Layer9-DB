@@ -1,4 +1,10 @@
 {
+  "schema": "Local-Layer9-DB tools/apply_proposal.py",
+  "status": "Proposal only; administrative import authorization does not imply scientific acceptance or validation.",
+  "base_commit": "61be7eb09e8646f2d6f5c6b7ccb73c08c483a18a",
+  "base_journal": "0ba027f7c784a34b14d0a5c8d083f1a4af36bd18d5308778b3c903f6fba197b3",
+  "attribution": "I-1 is the declared project operator and authorized these two packages only; Dot executed the importer on that authority and authored the extractions. This does not attest human execution or scientific review.",
+  "activity_evidence": "Selbstauskunft nach ADR-0012; kein technischer Beobachtungsnachweis.",
   "ops": [
     {
       "op": "register_identity",

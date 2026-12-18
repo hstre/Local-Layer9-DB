@@ -2,21 +2,21 @@
 
 Abgeleitete Ansicht, erzeugt mit `python -m layer9db --home data queue`. Nicht von Hand bearbeiten: Quelle ist das Journal. Sie entscheidet nichts. Eine Aufgabe ist Logistik, kein Wissen (ADR-0004 §3).
 
-Journal-Kopf: `0ba027f7c784a34b14d0a5c8d083f1a4af36bd18d5308778b3c903f6fba197b3`
+Journal-Kopf: `b6a50848e04508dd37edbc3ad204574da2226f71fc8d36bb0bdcedcff516ceaa`
 
 ## Überblick
 
 | Aufgabentyp | offen |
 |---|---|
-| CHECK_CLASSIFICATION | 2 |
+| CHECK_CLASSIFICATION | 9 |
 | CHECK_REPRODUCTION | 12 |
-| EXTRACTION_CHECK | 54 |
+| EXTRACTION_CHECK | 61 |
 | FORMALIZATION | 45 |
 | FORMALIZATION_CHECK | 12 |
 | INDEPENDENT_DERIVATION | 4 |
 | METHOD_DEVELOPMENT | 66 |
 | METHOD_EXAMINATION | 3 |
-| OPEN_QUESTION | 4 |
+| OPEN_QUESTION | 5 |
 | REVIEW_ROUND | 5 |
 | SCOPE_CLARIFICATION | 7 |
 | SOURCE_CHECK | 3 |
@@ -97,7 +97,7 @@ Ausgeschlossen sind die Autoren des Claims und bei Prüfaufgaben die Autoren der
 | FORMALIZATION | a formal route is classified but no formal statement exists | everything public about the claim | – | task:7ff186592cd58ca407955d70a98d8bab |
 | METHOD_DEVELOPMENT | route formal_proof classified, no formal_proof method linked with TESTS | everything public about the claim | – | task:7038728a11e6cda58cc4a783987b534a |
 | METHOD_DEVELOPMENT | route symbolic_derivation classified, no symbolic method linked with TESTS | everything public about the claim | – | task:6a371dee5ffab74e1d24815ea11d7e2e |
-| EXTRACTION_CHECK | 1 extraction(s) not checked by another identity | everything public about the claim | I-2 | task:04afe0e60fe6ac6707380b9eef2576d3 |
+| EXTRACTION_CHECK | 2 extraction(s) not checked by another identity | everything public about the claim | I-2, I-7 | task:0779d87aa0e5f03afdaf1dc64b4a019b |
 
 ### C-7
 
@@ -631,6 +631,69 @@ Ausgeschlossen sind die Autoren des Claims und bei Prüfaufgaben die Autoren der
 | CHECK_CLASSIFICATION | no classification by an identity other than the claim's authors | everything public; earlier classifications are visible, so write your own before reading them if you want an independent one | I-3, I-4 | task:93a344642ebe9d7412cd275c1192628f |
 | EXTRACTION_CHECK | 1 extraction(s) not checked by another identity | everything public about the claim | I-3, I-4 | task:5eb3c8e418ded928dc7ac4c4ddff95b4 |
 
+### C-55
+
+- Prüfwege: – · Klassifikation nicht unabhängig bestätigt
+
+| Aufgabe | Grund | vor eigener Arbeit sichtbar | ausgeschlossen | task_key |
+|---|---|---|---|---|
+| CHECK_CLASSIFICATION | no classification by an identity other than the claim's authors | everything public; earlier classifications are visible, so write your own before reading them if you want an independent one | I-7 | task:c731f4825b4a68b2dd025369554d4571 |
+| EXTRACTION_CHECK | 1 extraction(s) not checked by another identity | everything public about the claim | I-7 | task:141337b41a9f79716e329c419feeef4a |
+
+### C-56
+
+- Prüfwege: – · Klassifikation nicht unabhängig bestätigt
+
+| Aufgabe | Grund | vor eigener Arbeit sichtbar | ausgeschlossen | task_key |
+|---|---|---|---|---|
+| CHECK_CLASSIFICATION | no classification by an identity other than the claim's authors | everything public; earlier classifications are visible, so write your own before reading them if you want an independent one | I-7 | task:6d58f1baf44c4060ddb6e44423ff9316 |
+| EXTRACTION_CHECK | 1 extraction(s) not checked by another identity | everything public about the claim | I-7 | task:3280552af1cd88e9fab13c9d7cf6d586 |
+
+### C-57
+
+- Prüfwege: – · Klassifikation nicht unabhängig bestätigt
+
+| Aufgabe | Grund | vor eigener Arbeit sichtbar | ausgeschlossen | task_key |
+|---|---|---|---|---|
+| CHECK_CLASSIFICATION | no classification by an identity other than the claim's authors | everything public; earlier classifications are visible, so write your own before reading them if you want an independent one | I-7 | task:4128db5d75cc80d1a9317c0026e5d420 |
+| EXTRACTION_CHECK | 1 extraction(s) not checked by another identity | everything public about the claim | I-7 | task:c39cdc06c0d4ecaf436d111c81954ae1 |
+
+### C-58
+
+- Prüfwege: – · Klassifikation nicht unabhängig bestätigt
+
+| Aufgabe | Grund | vor eigener Arbeit sichtbar | ausgeschlossen | task_key |
+|---|---|---|---|---|
+| CHECK_CLASSIFICATION | no classification by an identity other than the claim's authors | everything public; earlier classifications are visible, so write your own before reading them if you want an independent one | I-7 | task:1cc1e723552e178e3beccda688a4c75b |
+| EXTRACTION_CHECK | 1 extraction(s) not checked by another identity | everything public about the claim | I-7 | task:790c004d5ec9e2621adce98c5fcfab02 |
+
+### C-59
+
+- Prüfwege: – · Klassifikation nicht unabhängig bestätigt
+
+| Aufgabe | Grund | vor eigener Arbeit sichtbar | ausgeschlossen | task_key |
+|---|---|---|---|---|
+| CHECK_CLASSIFICATION | no classification by an identity other than the claim's authors | everything public; earlier classifications are visible, so write your own before reading them if you want an independent one | I-7 | task:07a9c8330d104d160be0b9aad942ce1e |
+| EXTRACTION_CHECK | 1 extraction(s) not checked by another identity | everything public about the claim | I-7 | task:fda8d1d361fbd6ec54dcb7e30a92289f |
+
+### C-60
+
+- Prüfwege: – · Klassifikation nicht unabhängig bestätigt
+
+| Aufgabe | Grund | vor eigener Arbeit sichtbar | ausgeschlossen | task_key |
+|---|---|---|---|---|
+| CHECK_CLASSIFICATION | no classification by an identity other than the claim's authors | everything public; earlier classifications are visible, so write your own before reading them if you want an independent one | I-7 | task:e12bf9c090cfe9de3ce7664b6b46f419 |
+| EXTRACTION_CHECK | 1 extraction(s) not checked by another identity | everything public about the claim | I-7 | task:9cbe9c1ab6b5b95cb580132f194de42d |
+
+### C-61
+
+- Prüfwege: – · Klassifikation nicht unabhängig bestätigt
+
+| Aufgabe | Grund | vor eigener Arbeit sichtbar | ausgeschlossen | task_key |
+|---|---|---|---|---|
+| CHECK_CLASSIFICATION | no classification by an identity other than the claim's authors | everything public; earlier classifications are visible, so write your own before reading them if you want an independent one | I-7 | task:668fca457da7d2ef80f899c13b82ac6f |
+| EXTRACTION_CHECK | 1 extraction(s) not checked by another identity | everything public about the claim | I-7 | task:e6de4c389c11f6608b4ba6d6d8f766f8 |
+
 ## Aufgaben ohne Claim
 
 | Aufgabe | Grund | task_key |
@@ -642,3 +705,4 @@ Ausgeschlossen sind die Autoren des Claims und bei Prüfaufgaben die Autoren der
 | OPEN_QUESTION | open question without an accepted answer | task:f4375c14310401042e01977232240366 |
 | OPEN_QUESTION | open question without an accepted answer | task:b7df3532e67383b232c0199de7bf28f8 |
 | OPEN_QUESTION | open question without an accepted answer | task:09c19569be13549e571079b0a2622177 |
+| OPEN_QUESTION | open question without an accepted answer | task:763f0889e699a8d10e018b6fbb114021 |
