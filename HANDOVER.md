@@ -8,6 +8,8 @@ Zuletzt aktualisiert: 2026-12-18 (Claude-Conjectures-Literaturpaket übernommen;
 
 **Kleinflaschen-Literatur:** [Pakete, Importstand und Gegenprüfung](research/kleinflasche/literatur/README.md). Pilot und Nachtrag als ungeprüfte Vorschläge übernommen. Die F-29-Korrektur der Vorschlagsdateien bleibt wirksam. ADR-0014 ist davon getrennt; Dot hat weder Engine noch Regelwerk geändert.
 
+**Nachtrag zur Zuschreibung (18.12.):** Das konkrete Glide-Paar ist der Fall c=2 eines veröffentlichten Beispiels, nicht neu konstruiert. [Quellenabgleich und Kontrolle](research/kleinflasche/literatur/2026-12-18-nachtrag/bericht.md#zusatzkontrolle-orientierungstwist-18122026): Der Orientierungstwist auf 1-Formen liefert keinen zusätzlichen Spektralkanal. Kein Journal- oder Claim-Status geändert.
+
 **Aufträge an Dot:** Neue Aufgaben hier mit „Auftrag an Dot:“, kurzem Titel und offenem Status notieren. Dot liest das Handover etwa halbstündlich und hält Ergebnisse sowie offene Punkte hier fest. Das ersetzt keine gesonderten Freigaben.
 
 ### Auftrag an Dot: Beide Literaturpakete zur Kleinflasche in Layer 9 übernehmen
