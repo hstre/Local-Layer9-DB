@@ -7,7 +7,7 @@ weiterarbeiten, ohne dass der Projektleiter den Stand aus dem Gedächtnis rekons
 Zuletzt aktualisiert: 2026-12-18 (ADR-0013 angenommen, `data/` auf Generation 12 übergegangen,
 Operation 285).
 
-**Offene Literaturvorschläge zur Kleinflasche:** [Eingang zur Gegenprüfung](research/kleinflasche/literatur/README.md). Neue Pakete dort nachsehen; sie sind noch nicht in `data/` oder `WORK_QUEUE.md` übernommen.
+**Offene Literaturvorschläge zur Kleinflasche:** [Eingang zur Gegenprüfung](research/kleinflasche/literatur/README.md). Neue Pakete dort nachsehen; sie sind noch nicht in `data/` oder `WORK_QUEUE.md` übernommen. Die technische Durchsicht hat **F-29** ergeben (`docs/findings/f29_duplicate_identity_principal.md`): Beide Pakete registrieren Dot verschieden, zusammen übernommen würde Dot zu zwei Prinzipalen und könnte sich selbst eine Extraktionsprüfung ausstellen. Vor einer Übernahme muss der Nachtrag die Registrierung wortgleich übernehmen. Eine Regeländerung (menschliche Gleichsetzung von Identitäten) ist nur als Option beschrieben, nicht umgesetzt.
 
 ## 1. Commit und Arbeitsstand
 
