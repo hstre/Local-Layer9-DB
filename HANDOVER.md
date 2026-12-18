@@ -4,7 +4,7 @@ Fortlaufend gepflegt, bei jedem abgeschlossenen Arbeitsschritt aktualisiert (Reg
 `CLAUDE.md`). Ziel: Jedes beteiligte Modell kann nach einer Unterbrechung selbstständig
 weiterarbeiten, ohne dass der Projektleiter den Stand aus dem Gedächtnis rekonstruieren muss.
 
-Zuletzt aktualisiert: 2026-12-17.
+Zuletzt aktualisiert: 2026-12-18 (Arbeitsauftrag, Implementierungsstand unverändert).
 
 ## 1. Commit und Arbeitsstand
 
@@ -291,6 +291,15 @@ Zuletzt aktualisiert: 2026-12-17.
   `vars.L9_PAID_APIS == 'enabled'`.
 
 ## 7. Nächster konkreter Schritt
+
+**Zuerst für Claude · 18.12.2026 · [Auftrag #1](https://github.com/hstre/Local-Layer9-DB/issues/1)**
+Steffen beauftragt die Korrektur der Weitergabe offener Widersprüche entlang aktiver
+`DERIVED_FROM`-Beziehungen. In `_lost_foundation` fehlt `contested`. Bitte zuerst den
+Fehler reproduzieren, dann den gesamten abhängigen Zweig zur Prüfung markieren,
+unabhängige Begründungen erhalten und die Auflösung sowie den historischen Replay testen.
+Begründung und Abnahmekriterien stehen im Issue. Das produktive Journal bleibt unverändert.
+
+### Bisheriger Arbeitsstand und weitere Schritte
 
 ADR-0010 und ADR-0011 sind umgesetzt (Generation 10, rs-3 übernommen; Korrekturen F-19/F-20 in Generation 11). Stand für
 Kleinflasche:
