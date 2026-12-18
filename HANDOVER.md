@@ -4,7 +4,8 @@ Fortlaufend gepflegt, bei jedem abgeschlossenen Arbeitsschritt aktualisiert (Reg
 `CLAUDE.md`). Ziel: Jedes beteiligte Modell kann nach einer Unterbrechung selbstständig
 weiterarbeiten, ohne dass der Projektleiter den Stand aus dem Gedächtnis rekonstruieren muss.
 
-Zuletzt aktualisiert: 2026-12-18 (Auftrag #1 umgesetzt, ADR-0013, Generation 12).
+Zuletzt aktualisiert: 2026-12-18 (ADR-0013 angenommen, `data/` auf Generation 12 übergegangen,
+Operation 285).
 
 ## 1. Commit und Arbeitsstand
 
@@ -293,7 +294,7 @@ Zuletzt aktualisiert: 2026-12-18 (Auftrag #1 umgesetzt, ADR-0013, Generation 12)
 ## 7. Nächster konkreter Schritt
 
 **[Auftrag #1](https://github.com/hstre/Local-Layer9-DB/issues/1) umgesetzt** (18.12.2026,
-ADR-0013, Engine-Generation 12, Entwurf zur Gegenprüfung).
+ADR-0013, Engine-Generation 12; nach F-28 angenommen und in `data/` übernommen).
 - **Reproduziert auf Generation 11:**
   - `contested` wurde nicht weitergegeben. Im Zweig A → B → C, A → D blieben B, C und D
     `unchecked`.
@@ -307,8 +308,7 @@ ADR-0013, Engine-Generation 12, Entwurf zur Gegenprüfung).
   - Neuberechnung des ganzen Zweigs; abgewiesen wird statt still abgebrochen.
 - **Übergang:** Der erste Gen-12-Record bewertet alle Claims einmal neu und bewahrt die alte
   Bewertung in `reevaluations`. Geprüft auf einer Kopie von `data/`: kein Statuswechsel, keine
-  Aufgabenänderung. **`data/` ist unverändert.** Der Übergang dort geschieht mit dem nächsten
-  Record.
+  Aufgabenänderung. In `data/` vollzogen mit Operation 285 (siehe unten).
 - **Tests:**
   - `tests/test_branch_doubt.py`: 15 Tests, davon scheitern 13 auf Generation 11.
   - Vier neue Gen-11-Fixtures im Cross-Generation-Replay.
@@ -320,10 +320,16 @@ ADR-0013, Engine-Generation 12, Entwurf zur Gegenprüfung).
     Claim enthält. Dazu gibt es vier Regressionstests.
   - Die Korrektur bleibt in Generation 12, weil kein gespeichertes Journal Gen-12-Records hat.
   - Befund: `docs/findings/f28_circular_route.md`.
-- **Übergang in `data/` zurückgestellt** (Entscheidung des Projektleiters, 18.12.2026). Kein
-  Record in `data/` schreiben, bis er ihn freigibt.
+- **Übergang in `data/` vollzogen** (Freigabe des Projektleiters, 18.12.2026, nachdem ChatGPT
+  F-28 unabhängig bestätigt hatte):
+  - Operation 285 ist eine Annotation von I-1 auf L-124 (X-3), ohne fachliche Aussage.
+  - Kopf `0ba027f7…`.
+  - Vorher/nachher: 54 Claims, 0 Status- und 0 Flag-Wechsel, nur `own_status` neu in
+    `status_json`. 217 Aufgaben identisch. `WORK_QUEUE.md` ändert nur den Kopf.
+  - Der vollständige SQLite-Neuaufbau ist identisch mit dem Live-Stand.
+  - Kein Claim angenommen oder validiert. L-124 bleibt `proposed`.
+  - Bericht: `docs/findings/transition_gen12_data.md`.
 - **Offen:**
-  - Gegenprüfung von ADR-0013 nach F-28;
   - Grenzen in ADR-0013 §4 (Methoden-Zyklen nicht getestet; Kosten bei großen Graphen nur
     bis ca. 220 Claims gemessen).
 
@@ -333,7 +339,7 @@ ADR-0010 und ADR-0011 sind umgesetzt (Generation 10, rs-3 übernommen; Korrektur
 Kleinflasche:
 - Pilot, Klassifikation, Gegenrechnung von ChatGPT, Aufteilung von C-51 und Regelwechsel sind
   angewandt.
-- `data/`: 282 Operationen, alle 54 Claims `unchecked`.
+- `data/`: 285 Operationen (Generation 12 seit 285), alle 54 Claims `unchecked`.
 
 Für `validated` fehlt C-48 bis C-50 (und C-53) laut `status_json`:
 - Annahme durch den Menschen (Claim und A-9);

@@ -1,8 +1,9 @@
 # ADR-0013 — Zweifel entlang des ganzen Ableitungszweigs
 
-Status: **umgesetzt als Entwurf zur Gegenprüfung, Engine-Generation 12, korrigiert nach F-28.**
-Das produktive Journal `data/` ist unverändert. Der Übergang dort ist auf Wunsch des
-Projektleiters zurückgestellt.
+Status: **angenommen und in `data/` übernommen**, Engine-Generation 12, korrigiert nach F-28.
+F-28 wurde von ChatGPT unabhängig nachgeprüft. Den Übergang hat der Projektleiter am
+2026-12-18 freigegeben; er erfolgte mit Operation 285
+(`docs/findings/transition_gen12_data.md`).
 Datum: 2026-12-18.
 Anlass: [Auftrag #1](https://github.com/hstre/Local-Layer9-DB/issues/1) von Steffen,
 „Offene Widersprüche über den gesamten Ableitungszweig weitergeben“.
@@ -126,8 +127,11 @@ Claim selbst. Daraus folgt:
     Änderung abgeleiteter Aufgaben;
   - der Grund: der einzige DERIVED_FROM-Link (C-54 → C-53) verbindet zwei `unchecked` Claims;
   - neu ist nur `own_status` in `status_json`.
-  - Der Übergang geschieht erst mit dem nächsten Record in `data/`. Das ist eine Entscheidung
-    des Projektleiters.
+  - **Übergang vollzogen** (Freigabe des Projektleiters, 2026-12-18):
+    - Operation 285 ist eine Annotation von I-1 auf L-124, ohne fachliche Aussage.
+    - Kein Statuswechsel, keine Aufgabenänderung.
+    - Der Neuaufbau ist identisch mit dem Live-Stand.
+    - Bericht: `docs/findings/transition_gen12_data.md`.
 - **Lesewerkzeuge** ohne Generationsangabe (`tools/reevaluate_runs.py`) bewerten jetzt nach
   Generation 12.
 

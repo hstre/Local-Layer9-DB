@@ -155,7 +155,7 @@ MIVP 2.1.
   engine states the journal cannot tell apart; the default is acc69a6 / 146b0e4, the other
   (`rules.HISTORICAL_VARIANTS`) only via the read-only `Layer9(home, variants=[…])`, which
   keeps its own cache and never writes. Never rewrite a journal to settle such a question.
-- **Branch doubt (ADR-0013, generation 12, draft for cross-review).** A claim's `own_status`
+- **Branch doubt (ADR-0013, generation 12, adopted; `data/` transitioned at op 285).** A claim's `own_status`
   is derived without its DERIVED_FROM premises; `rules.branch_doubt` adds doubt inherited from
   the whole branch above (any ancestor whose *own* status is refuted, superseded, withdrawn,
   needs_rereview or contested) as `needs_rereview`, never as refutation; own refuted/withdrawn/
