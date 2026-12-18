@@ -435,10 +435,14 @@ nimmt keine echten Daten und ruft kein Modell auf.
 **und alle ihre Nachkommen** neu, 402 Ableitungen. Das passiert, obwohl sich der eigene Status
 der Wurzel nicht ändert. Der Aufbau wächst damit quadratisch.
 
-- **Hypothese** (nicht umgesetzt, nicht geprüft): Nachkommen nur dann neu zu bewerten, wenn
-  sich der eigene Status eines berührten Claims ändert, würde das linear machen.
-- Ob die Ausgaben dabei byte-gleich bleiben, müsste der Replay-Test zeigen. Erst danach wäre
-  es eine reine Leistungsänderung ohne neue Generation.
+- **Nachtrag 18.12.2026: umgesetzt** (ADR-0013 §7, `_settle`). Nachkommen werden nur neu
+  bewertet, wenn sich über ihnen die Ableitungsstruktur oder der eigene Status eines Vorfahren
+  ändert. Die Ergebnisse sind byte-gleich zur bisherigen Form: `data/`, Fixtures, Experimente und
+  48 Zufallsjournale.
+- 2.000 Ableitungen: 4,0 s statt 212 s Aufbau, letzter Link 2,1 ms
+  ([Messung](probe/messung_2026-12-18_nach_settle.txt)).
+- Nächste Engstelle ist eine tiefe Kette: Ein Einwand oben kostet O(d²), 11,8 s bei d = 600.
+  Sie ist nicht behoben.
 
 **Reihenfolge, in der etwas klemmt** (aus den Messungen):
 

@@ -1,0 +1,29 @@
+Messung nach der Skalierungskorrektur (_settle, ADR-0013 Nachtrag), 2026-12-18
+Gleiche Maschine und gleiches Skript wie messung_2026-12-18.txt; Basis e3c408b + Korrektur.
+Synthetisch, keine Forschungsdaten. Einzelläufe: Zeiten schwanken, keine Fehlerbalken.
+
+Hub (n Ableitungen von einer Wurzel), `scale_probe.py fan`:
+                     vorher                            nachher
+  width  100   build   0.6 s  last link   8.7 ms    build 0.2 s  last link 1.4 ms
+  width  300   build   5.0 s  last link  26.9 ms    build 0.5 s  last link 1.9 ms
+  width 1000   build  53.9 s  last link 104.9 ms    build 1.8 s  last link 1.7 ms
+  width 2000   build 212   s  last link 227.8 ms    build 4.0 s  last link 2.1 ms
+  Einwand an der Wurzel: 0.26 s bei 2000 (vorher <= 0.27 s), alle 2000 markiert.
+  Das bleibt linear: Jeder Claim darunter muss neu bewertet werden.
+
+Kette (Tiefe d, jeder Claim leitet sich vom vorigen ab), `scale_probe.py chain`
+(nur nachher gemessen):
+  depth 100   build 0.3 s   last link  3.8 ms   Einwand oben  0.14 s
+  depth 300   build 1.5 s   last link  8.3 ms   Einwand oben  1.58 s
+  depth 600   build 5.5 s   last link 14.2 ms   Einwand oben 11.75 s
+  Nächste Engstelle: rules.branch_doubt läuft für jeden Claim den ganzen Zweig über ihm
+  ab. Ein neuer Link unten kostet O(d), ein Einwand oben O(d^2). Nicht behoben.
+
+Gleichheit (Ergebnis byte-identisch zur Referenzform _settle_eager, alle Tabellen in
+Zeilenreihenfolge):
+  data/ (375 Ops), 46 Generationen-Fixtures, 6 Experiment-Journale: gleich.
+  48 synthetische Zufallsjournale (Graphen, Routen, Zyklen, vorgeschlagene und
+  angenommene Links, Einwände, Zurückweisungen, Rückzüge, zurückgezogene Links): gleich.
+  Mutationsprobe: Ohne die Strukturbedingung schlägt der Test fehl (2 von 8 Seeds).
+  Ohne die Erhaltung der Reihenfolge schlägt er nicht fehl. Reihenfolge-Effekte kommen in
+  diesen Journalen nicht vor; die Reihenfolge ist trotzdem erhalten (Begründung im Code).

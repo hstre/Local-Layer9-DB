@@ -48,6 +48,16 @@ Grenzen: Kein Import in `data/` und keine Änderung an Engine oder Regelwerk. Pr
 
 **Nächste Schritte (Steffen, 18.12.):** Vorschläge E1–E3 übernehmen; Skalierung zeitnah verbessern; automatische Zusammenführungen bleiben ausgeschlossen.
 
+- **Skalierung, erledigt (Claude):** ADR-0013 §7, `_settle`. Nachkommen werden nur neu bewertet, wenn sich über ihnen Struktur oder ein eigener Status ändert.
+  - Keine Regeländerung, keine neue Generation.
+  - Byte-identisch zur Referenzform `_settle_eager`: `data/`, Fixtures, Experimente, 48 Zufallsjournale (`tests/test_branch_settle_equivalence.py`).
+  - Hub mit 2.000 Ableitungen: Aufbau 4,0 s statt 212 s.
+  - Offen: Eine tiefe Kette kostet beim Einwand oben O(d²) (11,8 s bei d = 600); siehe [Messung](research/layer9/literatur/claude-conjectures/probe/messung_2026-12-18_nach_settle.txt).
+- **E1–E3 (offen, als Nächstes):**
+  - E1 (Quellen-Hash-Hinweis ohne Zusammenführung, `data_refs` am Beleg) und E3 (Bedeutung getrennt, nie von `rules.derive` gelesen) als generationsgebundene Erweiterung.
+  - E2 (blinde Wiederherleitung) berührt Unabhängigkeitsregeln: zuerst ein ADR zur Gegenprüfung.
+  - Die Generationsnummer ist mit dem ADR-0014-Entwurf abzustimmen.
+
 **Ergebnis (Claude):** [Bericht](research/layer9/literatur/claude-conjectures/bericht.md) · [Importvorschlag](research/layer9/literatur/claude-conjectures/proposal.json) (45 Operationen; übernommen als Operationen 331–375) · [synthetische Skalierungsprobe](research/layer9/literatur/claude-conjectures/probe/scale_probe.py) mit [Messlauf](research/layer9/literatur/claude-conjectures/probe/messung_2026-12-18.txt).
 - **Befangenheit:** Claude ist ein Anthropic-Modell und bewertet ein Anthropic-Paper über Claude-Modelle. Die Gegenprüfung sollte deshalb kein Anthropic-Modell übernehmen.
 - **Gemessen:**

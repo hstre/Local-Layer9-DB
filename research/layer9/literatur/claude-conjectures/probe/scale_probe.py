@@ -153,6 +153,32 @@ def probe_fanout(base: Path, widths=(100, 300, 1000, 2000)) -> list[dict]:
     return out
 
 
+def probe_chain(base: Path, depths=(100, 300, 600)) -> list[dict]:
+    """A chain C1 <- C2 <- ... : every claim inherits from the whole branch above it."""
+    out = []
+    for depth in depths:
+        node = Node(base / f"chain{depth}")
+        top = prev = node.claim("chain top").handle
+        t = time.perf_counter()
+        last = []
+        for i in range(depth):
+            t1 = time.perf_counter()
+            h = node.claim(f"chain step {i}").handle
+            node.op("link", {"src": h, "rel": "DERIVED_FROM", "dst": prev})
+            last.append(time.perf_counter() - t1)
+            prev = h
+        build = time.perf_counter() - t
+        t = time.perf_counter()
+        node.op("raise_objection", {"target": top, "kind": "other", "severity": "major",
+                                    "text": "synthetic doubt"}, via=[node.llm])
+        out.append({"depth": depth, "build_s": round(build, 1),
+                    "last_link_ms": round(statistics.median(last[-20:]) * 1e3, 1),
+                    "objection_at_top_s": round(time.perf_counter() - t, 2)})
+        print(json.dumps(out[-1]), flush=True)
+        node.db.close()
+    return out
+
+
 def main() -> int:
     only = sys.argv[1:] or ["dup", "cost", "fan"]
     with tempfile.TemporaryDirectory() as tmp:
@@ -166,6 +192,9 @@ def main() -> int:
         if "fan" in only:
             print("# fan-out", flush=True)
             probe_fanout(tmp)
+        if "chain" in only:
+            print("# chain", flush=True)
+            probe_chain(tmp)
     return 0
 
 

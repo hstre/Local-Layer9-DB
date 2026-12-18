@@ -181,3 +181,49 @@ Siehe `docs/findings/f28_circular_route.md`.
   Claim enthält.
 - Die Korrektur bleibt in Generation 12, weil kein gespeichertes Journal Records dieser
   Generation enthält.
+
+## 7. Nachtrag: Neuberechnung nur, wo sich Eingaben ändern (18.12.2026)
+
+**Anlass.** Vergleich mit Claude Conjectures (`research/layer9/literatur/claude-conjectures/`).
+Eine Wurzel mit n Ableitungen machte jeden neuen Link O(n) teuer: 2.000 Ableitungen brauchten
+212 s Aufbau. `_recompute_branch` bewertete jedes Mal die ganze Nachkommenschaft beider
+Linkenden neu, obwohl sich bei der Wurzel nichts geändert hatte.
+
+**Änderung (keine Regeländerung, keine neue Generation).** Die Reihenfolge der Neuberechnung
+bleibt die der bisherigen Form (`_settle_eager`, als Referenz erhalten). `_settle` lässt nur
+Neuberechnungen weg, die nichts ändern können. Ein Claim unterhalb wird nur neu bewertet,
+1. wenn der Record einen Claim über ihm anders als über einen Link berührt hat (wie bisher),
+2. wenn er unter der **Quelle** eines DERIVED_FROM-Links liegt, den der Record angelegt,
+   angenommen oder zurückgezogen hat (nur dort enthält der Zweig diesen Link), oder
+3. wenn sich der eigene Status eines Vorfahren ändert (wie bisher).
+
+Begründung: Der abgeleitete Zustand eines Claims hängt ab von
+- seinen eigenen Eingaben und
+- dem Zweig über ihm, also den aktiven, sichtbaren DERIVED_FROM-Links dort und den eigenen
+  Status der Knoten dort (`rules.branch_doubt`).
+
+Ein Link unterhalb ändert davon nichts. Damit das Engine-seitig unterscheidbar ist, merkt sich ein
+Record Links in `_Ctx.links` statt ihre Enden in `touched`. Für den Startsatz und den
+Embargo-Hinweis zählen sie wie bisher mit beiden Enden (`_all_touched`).
+
+**Nachweis.** Byte-identisch zur Referenzform (alle Tabellen, Zeilenreihenfolge,
+`status_history`):
+- `data/`, alle Fixtures in `tests/fixtures/cross_generation`, die Experiment-Journale;
+- 48 synthetische Zufallsjournale (`tests/test_branch_settle_equivalence.py`, 8 davon im CI).
+
+Eine Mutationsprobe zeigt:
+- Ohne Bedingung 2 schlägt der Test fehl.
+- Ohne die Erhaltung der Reihenfolge schlägt er nicht fehl. Solche Fälle (mehrere
+  Eigenstatuswechsel in einem Record) kommen in den Journalen nicht vor. Die Reihenfolge ist
+  dennoch erhalten.
+
+Messung: `probe/messung_2026-12-18_nach_settle.txt`. 2.000 Ableitungen: Aufbau 4,0 s statt
+212 s, letzter Link 2,1 ms statt 228 ms.
+
+**Grenze, nicht behoben.** `branch_doubt` läuft für jeden Claim den ganzen Zweig über ihm ab.
+In einer Kette der Tiefe d kostet deshalb
+- ein neuer Link unten O(d),
+- ein Einwand oben O(d²): 11,8 s bei d = 600.
+
+Abhilfe wäre, den Zweifelssatz innerhalb eines Records zwischen Claims zu teilen. Das ändert die
+Auswertung nicht, ist aber ein eigener Schritt mit eigenem Gleichheitsnachweis.

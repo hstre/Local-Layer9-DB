@@ -7,9 +7,11 @@ journal, so the materialised state is a deterministic function of the journal.
 
 from __future__ import annotations
 
+import heapq
 import json
 import re
 import sqlite3
+from collections import deque
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -82,6 +84,9 @@ class _Ctx:
     handles: list[str] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
     touched: set[str] = field(default_factory=set)
+    # links created or activated by this record: their ends count as touched, but only the
+    # branch below the link's source changed its structure (see _recompute_branch)
+    links: set[str] = field(default_factory=set)
     reveal: bool = False        # a sealed review being disclosed by disclose_round
 
     @property
@@ -134,6 +139,9 @@ def _require(p: dict[str, Any], key: str, kind: type = str) -> Any:
 
 class Layer9:
     """A local Layer-9 node rooted at a directory holding ``journal/ops.jsonl``."""
+
+    # tests only: settle every claim below an affected claim (the reference form, ADR-0013)
+    _eager_branch = False
 
     def __init__(self, root: str | Path, *, clock: Callable[[], str] | None = None,
                  variants: Iterable[str] = ()):
@@ -358,7 +366,7 @@ class Layer9:
         if not basis:
             return
         hit: set[str] = set()
-        for h in ctx.touched:
+        for h in self._all_touched(ctx):
             if h.startswith(vocab.LINK_PREFIX + "-"):
                 row = self.conn.execute("SELECT src, dst FROM links WHERE handle=?",
                                         (h,)).fetchone()
@@ -521,7 +529,7 @@ class Layer9:
             self._recompute_branch(ctx)
             return
         queue: list[str] = []
-        for h in sorted(ctx.touched):
+        for h in sorted(self._all_touched(ctx)):
             queue += sorted(self._claims_affected_by(h))
         seen_changes = 0
         limit = 50 * (len(queue) + 1)
@@ -606,60 +614,172 @@ class Layer9:
                     f"generation {rules.BRANCH_GEN} (ADR-0013): every claim re-evaluated once "
                     f"({len(claims)}); doubt is now inherited along the whole derivation "
                     "branch; the previous evaluation is kept")
-        start: list[str] = []
-        for h in sorted(ctx.touched):
-            start += sorted(self._claims_affected_by(h))
-        start = sorted(set(start))
+        start = sorted({c for h in self._all_touched(ctx) for c in self._claims_affected_by(h)})
+        if self._eager_branch:
+            self._settle_eager(ctx, start)
+        else:
+            self._settle(ctx, start)
+
+    def _all_touched(self, ctx: _Ctx) -> set[str]:
+        """Every handle the record touched: a link counts with both its ends, as it always has
+        (the old ``touched |= {src, dst}``)."""
+        out = set(ctx.touched)
+        for h in ctx.links:
+            row = self.conn.execute("SELECT src, dst FROM links WHERE handle=?", (h,)).fetchone()
+            out |= {row["src"], row["dst"]}
+        return out
+
+    def _rederive(self, ctx: _Ctx, claim: str) -> tuple[list[str], int]:
+        """Re-derive one claim and store the result. Returns the claims to put back on the list
+        and the number of changes (own status, status) it made."""
+        node = self.conn.execute(
+            "SELECT epistemic_status, flags, status_json FROM nodes WHERE handle=?", (claim,)
+        ).fetchone()
+        old_own = rules.own_status(self.conn, claim) if node["status_json"] else None
+        d = rules.derive(self.conn, claim, gen=ctx.gen, variants=self._variants)
+        if node["flags"] != d.flags or node["status_json"] != d.as_json():
+            self.conn.execute(
+                "UPDATE nodes SET flags=?, status_json=? WHERE handle=?",
+                (d.flags, d.as_json(), claim),
+            )
+        nxt: list[str] = []
+        changes = 0
+        if old_own != d.own_status:
+            changes += 1
+            nxt += self._descendants([claim])
+        if node["epistemic_status"] != d.status:
+            changes += 1
+            self.conn.execute(
+                "UPDATE nodes SET epistemic_status=?, updated_seq=? WHERE handle=?",
+                (d.status, ctx.seq, claim),
+            )
+            self.conn.execute(
+                "INSERT INTO status_history (handle, field, old, new, seq, reason) "
+                "VALUES (?, 'epistemic_status', ?, ?, ?, ?)",
+                (claim, node["epistemic_status"], d.status, ctx.seq,
+                 "; ".join(d.reasons) or None),
+            )
+            # ADR-0009 rule 6: the status of a claim about a method decides whether checks
+            # with that method count; their claims are re-derived
+            nxt += sorted({
+                r[0] for r in self.conn.execute(
+                    "SELECT DISTINCT k.claim FROM links l JOIN checks k ON k.method=l.dst "
+                    "WHERE l.src=? AND l.rel='CONCERNS_METHOD'", (claim,))
+            } - {claim})
+        return nxt, changes
+
+    def _propagation_limit(self) -> int:
+        n = self.conn.execute("SELECT COUNT(*) FROM nodes WHERE type='claim'").fetchone()[0]
+        return 50 * (n + 1)
+
+    @staticmethod
+    def _refuse_propagation(changes: int) -> None:
+        raise OpError(
+            "propagation_limit",
+            f"status propagation did not settle after {changes} changes; refused rather "
+            "than leaving stale statuses (ADR-0013)")
+
+    def _settle_eager(self, ctx: _Ctx, start: list[str]) -> None:
+        """The reference form: every claim below an affected claim is re-derived. Kept to test
+        :meth:`_settle` against (``Layer9._eager_branch``); not used otherwise."""
         queue = [*start, *[c for c in self._descendants(start) if c not in start]]
         queued = set(queue)
-        n_claims = self.conn.execute("SELECT COUNT(*) FROM nodes WHERE type='claim'").fetchone()[0]
-        limit = 50 * (n_claims + 1)
+        limit = self._propagation_limit()
         changes = 0
         while queue:
             claim = queue.pop(0)
             queued.discard(claim)
-            node = self.conn.execute(
-                "SELECT epistemic_status, flags, status_json FROM nodes WHERE handle=?", (claim,)
-            ).fetchone()
-            old_own = rules.own_status(self.conn, claim) if node["status_json"] else None
-            d = rules.derive(self.conn, claim, gen=ctx.gen, variants=self._variants)
-            if node["flags"] != d.flags or node["status_json"] != d.as_json():
-                self.conn.execute(
-                    "UPDATE nodes SET flags=?, status_json=? WHERE handle=?",
-                    (d.flags, d.as_json(), claim),
-                )
-            nxt: list[str] = []
-            if old_own != d.own_status:
-                changes += 1
-                nxt += self._descendants([claim])
-            if node["epistemic_status"] != d.status:
-                changes += 1
-                self.conn.execute(
-                    "UPDATE nodes SET epistemic_status=?, updated_seq=? WHERE handle=?",
-                    (d.status, ctx.seq, claim),
-                )
-                self.conn.execute(
-                    "INSERT INTO status_history (handle, field, old, new, seq, reason) "
-                    "VALUES (?, 'epistemic_status', ?, ?, ?, ?)",
-                    (claim, node["epistemic_status"], d.status, ctx.seq,
-                     "; ".join(d.reasons) or None),
-                )
-                # ADR-0009 rule 6: the status of a claim about a method decides whether checks
-                # with that method count; their claims are re-derived
-                nxt += sorted({
-                    r[0] for r in self.conn.execute(
-                        "SELECT DISTINCT k.claim FROM links l JOIN checks k ON k.method=l.dst "
-                        "WHERE l.src=? AND l.rel='CONCERNS_METHOD'", (claim,))
-                } - {claim})
+            nxt, n = self._rederive(ctx, claim)
+            changes += n
             if changes > limit:
-                raise OpError(
-                    "propagation_limit",
-                    f"status propagation did not settle after {changes} changes; refused rather "
-                    "than leaving stale statuses (ADR-0013)")
+                self._refuse_propagation(changes)
             for c in nxt:
                 if c not in queued:
                     queue.append(c)
                     queued.add(c)
+
+    def _settle(self, ctx: _Ctx, start: list[str]) -> None:
+        """The same evaluation as :meth:`_settle_eager`, in the same order, without re-deriving
+        the claims below whose inputs did not change.
+
+        A claim's derived state rests on its own inputs and on the branch above it: the active,
+        visible DERIVED_FROM links there and the own statuses of the nodes there
+        (:func:`rules.branch_doubt`). The reference form re-derives everything below an affected
+        claim. For a claim below that the record did not touch, that is a no-op unless the
+        structure above it changed or an ancestor's own status changed before it came up. So
+        only these are re-derived at their place in the reference order:
+        - everything below a claim the record touched other than through a link (any change);
+        - everything below the *source* of a DERIVED_FROM link the record created or activated
+          (only that branch contains the link; the target's branch is unchanged);
+        - everything below a claim whose own status changed (as before).
+        A link handle the record changed otherwise (retired, ``_set``) is treated the same way.
+        The work list keeps the reference order exactly: start claims, then the claims below
+        them in sorted order, then everything put back after its place had passed, first in
+        first out. The result, ``status_history`` included, is the same; only the no-ops are
+        left out (a hub with n derived claims no longer costs n derivations per new link)."""
+        start_set = set(start)
+        roots: set[str] = set()
+        for h in sorted(ctx.touched):
+            if h.startswith(vocab.LINK_PREFIX + "-"):
+                roots |= self._structural_roots(h)
+            else:
+                roots |= self._claims_affected_by(h)
+        for h in sorted(ctx.links):
+            roots |= self._structural_roots(h)
+        heap = sorted(set(self._descendants(sorted(roots))) - start_set) if roots else []
+        queued = set(start) | set(heap)
+        tail: set[str] | None = None        # the reference tail, computed when first needed
+        fifo: deque[str] = deque()
+        pending = deque(start)
+        pointer: str | None = None          # last claim taken from the tail
+        phase = 1
+        limit = self._propagation_limit()
+        changes = 0
+
+        def in_tail(c: str) -> bool:
+            nonlocal tail
+            if tail is None:
+                tail = set(self._descendants(start)) - start_set
+            return c in tail
+
+        while pending or heap or fifo:
+            if pending:
+                claim, phase = pending.popleft(), 1
+            elif heap:
+                claim, phase = heapq.heappop(heap), 2
+                pointer = claim
+            else:
+                claim, phase = fifo.popleft(), 3
+            queued.discard(claim)
+            nxt, n = self._rederive(ctx, claim)
+            changes += n
+            if changes > limit:
+                self._refuse_propagation(changes)
+            for c in nxt:
+                if c in queued:
+                    continue
+                queued.add(c)
+                # in the reference a claim of the tail whose place has not passed is still
+                # queued there; anything else goes to the end
+                ahead = phase == 1 or (phase == 2 and pointer is not None and c > pointer)
+                if ahead and c not in start_set and in_tail(c):
+                    heapq.heappush(heap, c)
+                else:
+                    fifo.append(c)
+
+    def _structural_roots(self, link: str) -> set[str]:
+        """Where a link changes the derivation structure: below its source if it is a
+        DERIVED_FROM link from a claim; nowhere for any other relation. A DERIVED_FROM link from
+        a node that is not a claim is treated as touching both ends (the reference form)."""
+        row = self.conn.execute("SELECT src, rel, dst FROM links WHERE handle=?",
+                                (link,)).fetchone()
+        if row is None:
+            return set()
+        if row["rel"] != "DERIVED_FROM":
+            return set()
+        if self._claims_affected_by(row["src"]) == {row["src"]}:
+            return {row["src"]}
+        return self._claims_affected_by(row["src"]) | self._claims_affected_by(row["dst"])
 
     def _insert_node(self, ctx: _Ctx, ntype: str, text: str, **cols: Any) -> str:
         handle = self._next(vocab.NODE_PREFIX[ntype])
@@ -1174,7 +1294,7 @@ class Layer9:
             (h, src, rel, dst, state, canonical_json(data or {}), ctx.seq, ctx.seq),
         )
         self._prov(ctx, h, "link")
-        ctx.touched |= {src, dst}
+        ctx.links.add(h)
         ctx.handles.append(h)
         if state == "active":
             self._on_link_active(ctx, h)
@@ -1183,7 +1303,7 @@ class Layer9:
     def _on_link_active(self, ctx: _Ctx, link: str) -> None:
         row = self._link_row(link)
         rel, src, dst = row["rel"], row["src"], row["dst"]
-        ctx.touched |= {src, dst}
+        ctx.links.add(link)
         if rel == "CONTRADICTS":
             reason = json.loads(row["data_json"]).get("reason") or "CONTRADICTS"
             ctx.handles.append(
@@ -1443,9 +1563,8 @@ class Layer9:
                           "version of the claim")
         if row["state"] == "retired":
             raise OpError("bad_state", f"{link} is already retired")
-        self._set(ctx, link, "state", "retired", reason)
+        self._set(ctx, link, "state", "retired", reason)   # touches the link: both ends
         self._prov(ctx, link, "unlink")
-        ctx.touched |= {row["src"], row["dst"]}
 
     def _branch(self, handle: str) -> sqlite3.Row:
         row = self.conn.execute("SELECT * FROM branches WHERE handle=?", (handle,)).fetchone()
@@ -1895,6 +2014,7 @@ class Layer9:
                               "status_seq=? WHERE handle=?", (v, ctx.seq, c["handle"]))
             ctx.handles += sub.handles
             ctx.touched |= sub.touched
+            ctx.links |= sub.links
         self.conn.execute(
             "UPDATE rounds SET phase='anti_delphi', blind_closed_seq=?, blind_complete=? "
             "WHERE handle=?", (ctx.seq, int(regular), r["handle"]))
@@ -1994,6 +2114,7 @@ class Layer9:
         self._op_advance_review(sub)
         ctx.handles += [r["handle"], *sub.handles]
         ctx.touched |= sub.touched
+        ctx.links |= sub.links
         ctx.notes += sub.notes
 
     def _phase_history(self, ctx: _Ctx, r: sqlite3.Row, to: str, reason: Any) -> None:
@@ -3103,6 +3224,7 @@ class Layer9:
                    chain=ctx.chain)
         getattr(self, f"_op_{rop}")(sub)
         ctx.touched |= sub.touched
+        ctx.links |= sub.links
         ctx.notes += sub.notes
         if stripped:
             ctx.notes.append("controlled fields stripped from the result: " + ", ".join(stripped))

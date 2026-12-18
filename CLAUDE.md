@@ -166,7 +166,11 @@ MIVP 2.1.
   carried node nor the claim being judged (F-28: a circular route is never independent; the
   doubted route stays marked). `_recompute`
   re-derives the whole branch below and refuses (`propagation_limit`) instead of stopping
-  silently. Before gen 12 the old form (direct premises, silent stop) is kept; the first gen-12
+  silently. It skips only no-op re-derivations (`_settle`, ADR-0013 §7): below a claim touched
+  other than by a link, below the *source* of a changed DERIVED_FROM link, below a changed own
+  status — in the reference order. Links go into `_Ctx.links`, not their ends into `touched`;
+  `_settle_eager` is the reference, and `tests/test_branch_settle_equivalence.py` must keep
+  both byte-identical. Before gen 12 the old form (direct premises, silent stop) is kept; the first gen-12
   record re-evaluates every claim once (`reevaluations`).
 - **Activity evidence (ADR-0012, draft, synthetic only).** `layer9db/activity.py` is a second
   journal beside the main one; it reads the main journal, never writes it, and never changes a
