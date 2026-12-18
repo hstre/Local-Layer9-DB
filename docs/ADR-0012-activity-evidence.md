@@ -549,3 +549,14 @@ Siehe `docs/findings/f26_activity_handle_leak.md`.
 - `export` verweigert die Ausgabe, sobald ein `AE-n` hineingeriete.
 - Anlass: Die Skriptabdeckung zeigte `AE-n`. Deren Lücken verrieten verborgene Tätigkeit in
   Blindrunden.
+
+## 11. Korrektur F-27 (Wiederholungsversuche und Kostenquelle)
+
+Siehe `docs/findings/f27_observer_hides_retries.md`.
+
+- Einheit der Beobachtung ist der einzelne Versuch, nicht der Aufruf.
+- Kosten werden nur aufgezeichnet, wenn der Anbieter sie gemeldet hat.
+- Der Kostenkanal einer Sitzung gilt nur als vollständig, wenn jeder Versuch gemeldete Kosten
+  hat.
+- Ein Client, der seine Versuche nicht auflistet, beansprucht keinen vollständigen Kanal.
+- Die Angaben in §9 zu „je Aufruf“ gelten seitdem je Versuch.

@@ -193,6 +193,14 @@ Zuletzt aktualisiert: 2026-12-17.
       enthalten noch ein `register_identity` für den Läufer. I-5 existiert jetzt. Vor dem
       Anwenden den Vorschlag neu erzeugen (das Werkzeug erkennt die vorhandene Identität),
       sonst entsteht eine zweite Identität gleichen Namens.
+    - **F-27 behoben** (von ChatGPT gemeldet, reproduziert):
+      - Der Harness-Beobachter sah nur den Gesamtaufruf. Wiederholungsversuche des Clients
+        und ihre Kosten fehlten.
+      - Zusätzlich galt jeder gebuchte Betrag als „laut API“, auch Schätzungen und
+        Sicherheitsbuchungen.
+      - Jetzt wird jeder Versuch aufgezeichnet, mit `Call.cost_source`. Der Kostenkanal ist nur
+        vollständig, wenn alle Kosten gemeldet sind.
+      - Befund: `docs/findings/f27_observer_hides_retries.md`.
     - **F-26 behoben** (von ChatGPT gemeldet, reproduziert):
       - Die Skriptabdeckung zeigte Journalnummern `AE-n`, aus deren Lücken sich verborgene
         Blindrunden-Tätigkeit ablesen ließ.

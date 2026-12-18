@@ -173,7 +173,10 @@ MIVP 2.1.
   synthetic data (`site.PUBLIC_REAL_DATA`); the CI reproduction run is the first observer (proposal
   only); the research harness is the second (`research/observer.py`, standard runs only, never
   the efficacy test; prompt hashes and sizes, never prompt text; a failed call is never
-  `delivered`). The dashboard (`site.py`) is a derived, periodic view; no Pages deploy.
+  `delivered`; the unit is the attempt — every retry inside the client is recorded, a cost only
+  when the provider reported it (`Call.cost_source`), and a session's cost channel is complete
+  only if every attempt's cost was reported (F-27)). The dashboard (`site.py`) is a derived,
+  periodic view; no Pages deploy.
 - **Honest MIVP.** Hosted chat models get at most `declared` identity; never label it attested.
 
 ## Working rules

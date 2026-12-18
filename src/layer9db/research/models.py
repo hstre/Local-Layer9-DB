@@ -64,6 +64,10 @@ class Call:
     finish_reason: str | None = None    # as reported by the provider ("stop", "length", …)
     reasoning_tokens: int = 0           # hidden reasoning, billed as output
     provider: str | None = None         # serving provider as reported by OpenRouter (ADR-0008 v5)
+    # where cost_usd comes from (F-27): "api_response" (reported by the provider), "listed_price"
+    # (tokens × listed price, no reported cost), "reserved_worst_case" (no answer seen: the
+    # reservation is booked so the cap holds), None (unknown, e.g. an HTTP error), "simulated"
+    cost_source: str | None = None
 
 
 @dataclass
@@ -112,6 +116,9 @@ class Budget:
 class Completion:
     text: str
     call: Call
+    # every attempt of this request, the returned one last (F-27): retries inside ``complete``
+    # are activity too and must not be hidden behind the successful one
+    attempts: list[Call] = field(default_factory=list)
 
 
 class Client:
@@ -137,15 +144,25 @@ class SimulatedClient(Client):
 
     def complete(self, model, messages, max_tokens, purpose):
         chars = sum(len(m["content"]) for m in messages)
-        reserved = self.budget.reserve(model, chars, max_tokens)
+        try:
+            reserved = self.budget.reserve(model, chars, max_tokens)
+        except BudgetExceeded as exc:
+            exc.attempts = []                       # refused before any attempt (F-27)
+            raise
         self.seen.append((model, purpose, messages))
-        text = self.responder(model, messages, purpose)
+        try:
+            text = self.responder(model, messages, purpose)
+        except Exception as exc:
+            # the simulated model failed this one attempt; no answer came back
+            exc.attempts = [Call(model, purpose, 0, 0, 0.0, 0.0, 1, False,  # type: ignore
+                                 f"{type(exc).__name__}: {exc}")]
+            raise
         pt, ct = int(chars / 4), int(len(text) / 4)
         pin, pout = self.budget.prices[model]
-        call = Call(model, purpose, pt, ct, 0.0, 0.0, 1, True)
+        call = Call(model, purpose, pt, ct, 0.0, 0.0, 1, True, cost_source="simulated")
         call.cost_usd = 0.0 if pin == pout == 0 else pt * pin + ct * pout
         self.budget.settle(reserved, call)
-        return Completion(text, call)
+        return Completion(text, call, [call])
 
 
 def fetch_prices(models: list[str], *, url: str = OPENROUTER + "/models"
@@ -187,6 +204,20 @@ class OpenRouterClient(Client):
             return json.load(r)
 
     def complete(self, model, messages, max_tokens, purpose):
+        """One request with its retries. Every attempt is booked and listed: on the returned
+        ``Completion.attempts``, or on the raised exception's ``attempts`` (F-27)."""
+        attempts: list[Call] = []
+        try:
+            return self._complete(model, messages, max_tokens, purpose, attempts)
+        except Exception as exc:
+            exc.attempts = attempts  # type: ignore[attr-defined]
+            raise
+
+    def _settle(self, reserved: float, call: Call, attempts: list[Call]) -> None:
+        self.budget.settle(reserved, call)
+        attempts.append(call)
+
+    def _complete(self, model, messages, max_tokens, purpose, attempts):
         chars = sum(len(m["content"]) for m in messages)
         pin, pout = self.budget.prices.get(model, (0.0, 0.0))
         body = {"model": model, "messages": messages, "max_tokens": max_tokens,
@@ -201,9 +232,9 @@ class OpenRouterClient(Client):
             try:
                 resp = self._post(dict(body))
             except urllib.error.HTTPError as exc:
-                self.budget.settle(reserved, Call(model, purpose, 0, 0, 0.0,
-                                                  time.monotonic() - t0, attempt, False,
-                                                  f"HTTP {exc.code}"))
+                self._settle(reserved, Call(model, purpose, 0, 0, 0.0,
+                                            time.monotonic() - t0, attempt, False,
+                                            f"HTTP {exc.code}"), attempts)
                 last_err = f"HTTP {exc.code}"
                 if exc.code in (408, 429) or exc.code >= 500:
                     self._sleep(2.0 * attempt)
@@ -212,15 +243,17 @@ class OpenRouterClient(Client):
             except (urllib.error.URLError, TimeoutError, OSError) as exc:
                 # the provider may have billed a call we never saw an answer to: book the
                 # reserved worst case, so that the cap still holds
-                self.budget.settle(reserved, Call(model, purpose, 0, 0, reserved,
-                                                  time.monotonic() - t0, attempt, False,
-                                                  type(exc).__name__))
+                self._settle(reserved, Call(model, purpose, 0, 0, reserved,
+                                            time.monotonic() - t0, attempt, False,
+                                            type(exc).__name__,
+                                            cost_source="reserved_worst_case"), attempts)
                 last_err = type(exc).__name__
                 self._sleep(2.0 * attempt)
                 continue
             usage = resp.get("usage") or {}
             pt, ct = int(usage.get("prompt_tokens") or 0), int(usage.get("completion_tokens") or 0)
             cost = usage.get("cost")
+            source = "api_response" if cost is not None else "listed_price"
             cost = float(cost) if cost is not None else pt * pin + ct * pout
             text, finish = "", None
             with contextlib.suppress(KeyError, IndexError, TypeError, AttributeError):
@@ -238,10 +271,11 @@ class OpenRouterClient(Client):
             provider = resp.get("provider")
             call = Call(model, purpose, pt, ct, cost, time.monotonic() - t0, attempt,
                         not empty, err, finish, rt,
-                        str(provider) if isinstance(provider, str) and provider else None)
-            self.budget.settle(reserved, call)
+                        str(provider) if isinstance(provider, str) and provider else None,
+                        cost_source=source)
+            self._settle(reserved, call, attempts)
             if not empty:
-                return Completion(text, call)
+                return Completion(text, call, list(attempts))
             if finish == "content_filter":
                 # the provider refused this content; repeating the same request changes nothing
                 raise ModelError(f"{model}: {err}")

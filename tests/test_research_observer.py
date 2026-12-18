@@ -3,14 +3,27 @@ Simulated models only; no network, no cost."""
 
 from __future__ import annotations
 
+import contextlib
+import io
 import json
 import sys
+import urllib.error
 from pathlib import Path
+
+import pytest
 
 from layer9db import Layer9
 from layer9db.activity import COVERED, REFUTED, UNDECIDABLE, Activity, export
 from layer9db.research import observer, runner, simulate
-from layer9db.research.models import Budget, ModelError, SimulatedClient
+from layer9db.research.models import (
+    Budget,
+    Call,
+    Client,
+    Completion,
+    ModelError,
+    OpenRouterClient,
+    SimulatedClient,
+)
 from layer9db.research.orchestrator import ResearchRun, RunConfig
 
 from .conftest import make_clock
@@ -126,3 +139,105 @@ def test_the_runner_refuses_an_activity_output_inside_the_public_repository(tmp_
                       str(tmp_path / "r.md")])
     assert rc == 2 and not (ROOT / "activity-test").exists()
     assert not (tmp_path / "n").exists()
+
+
+# ── F-27: every attempt, not only the call ─────────────────────────────────────────────────
+
+
+class _Fake(OpenRouterClient):
+    def __init__(self, budget, answers):
+        super().__init__(budget, key="sk-or-TESTKEY-never-shown", sleep=lambda s: None)
+        self.answers = list(answers)
+
+    def _post(self, body):
+        a = self.answers.pop(0)
+        if isinstance(a, Exception):
+            raise a
+        return a
+
+
+def _http(code):
+    return urllib.error.HTTPError("u", code, "x", {}, io.BytesIO(b""))
+
+
+def _resp(text, cost, finish="stop"):
+    usage = {"prompt_tokens": 100, "completion_tokens": 50}
+    if cost is not None:
+        usage["cost"] = cost
+    return {"choices": [{"message": {"content": text}, "finish_reason": finish}], "usage": usage}
+
+
+def _observe(tmp_path, answers, name="n"):
+    budget = Budget(1.0, {"m/a": (1e-6, 1e-6)})
+    client = observer.ObservingClient(_Fake(budget, answers))
+    with contextlib.suppress(ModelError):
+        client.complete("m/a", [{"role": "user", "content": "prüfe C"}], 100, "K1 Erstbeitrag")
+    db = Layer9(tmp_path / name, clock=make_clock())
+    op = db.submit("register_identity", {"kind": "human", "label": "operator"}, actor=None)
+    h = db.submit("register_identity", {"kind": "tool", "label": "harness"},
+                  actor=op.handle).handle
+    m = db.submit("register_identity", {"kind": "llm", "label": "openrouter:m/a",
+                                           "model_family": "m"},
+                  actor=op.handle).handle
+    prop = observer.proposal(client.calls, db.conn, run_id="f27", question="F-27",
+                             operator=op.handle, harness=h, models={"m/a": m}, real=True)
+    apply_activity_proposal.apply(db, tmp_path / f"act-{name}", prop)   # valid, counts match
+    db.close()
+    return budget, prop
+
+
+def test_f27_a_retry_after_the_output_limit_is_recorded_with_its_cost(tmp_path):
+    budget, prop = _observe(tmp_path, [_resp("", 0.01, "length"), _resp("{}", 0.02)])
+    assert prop["calls"] == 1 and prop["attempts"] == 2
+    assert [o["payload"]["attempt"] for o in _ops(prop, "delivered")] == [1, 2]
+    assert [o["payload"]["attempt"] for o in _ops(prop, "failed")] == [1]
+    assert [o["payload"]["attempt"] for o in _ops(prop, "processed")] == [2]
+    costs = [o["payload"]["amount"] for o in _ops(prop, "cost")]
+    assert costs == [0.01, 0.02] and sum(costs) == pytest.approx(budget.spent_usd)
+    assert "cost" in _ops(prop, "session_open")[0]["payload"]["complete"]
+    assert _ops(prop, "session_close")[0]["payload"]["count"] == 6   # 2+1+1+2 events
+
+
+def test_f27_cost_not_reported_by_the_provider_is_no_cost_event_and_not_complete(tmp_path):
+    for answers in ([_resp("{}", None)],                                    # listed price
+                    [_http(503), _resp("{}", 0.02)],                        # billing unknown
+                    [urllib.error.URLError("reset"), _resp("{}", 0.02)]):   # worst case booked
+        _, prop = _observe(tmp_path, answers, name=str(len(answers)) + str(type(answers[0])))
+        assert "cost" not in _ops(prop, "session_open")[0]["payload"]["complete"]
+        assert prop["sessions_without_complete_cost"] == 1
+        assert all(o["payload"]["source"] == "api_response" for o in _ops(prop, "cost"))
+        assert len(_ops(prop, "cost")) == (0 if len(answers) == 1 else 1)
+
+
+def test_f27_a_failed_attempt_without_response_is_never_delivered(tmp_path):
+    _, prop = _observe(tmp_path, [_http(503), _resp("{}", 0.02)])
+    assert [o["payload"]["attempt"] for o in _ops(prop, "delivered")] == [2]
+    assert [o["payload"]["attempt"] for o in _ops(prop, "failed")] == [1]
+
+
+def test_f27_a_call_that_fails_in_every_attempt_lists_every_attempt(tmp_path):
+    _, prop = _observe(tmp_path, [_http(503)] * 5)
+    assert prop["attempts"] == len(_ops(prop, "failed")) >= 2
+    assert not _ops(prop, "delivered") and not _ops(prop, "processed")
+
+
+def test_f27_a_client_that_lists_no_attempts_claims_no_complete_channel(tmp_path):
+    class Opaque(Client):
+        name = "opaque"
+
+        def complete(self, model, messages, max_tokens, purpose):
+            return Completion("{}", Call(model, purpose, 1, 1, 0.5, 0.0, 3, True))
+
+    db = Layer9(tmp_path / "o", clock=make_clock())
+    op = db.submit("register_identity", {"kind": "human", "label": "operator"}, actor=None)
+    h = db.submit("register_identity", {"kind": "tool", "label": "harness"},
+                  actor=op.handle).handle
+    m = db.submit("register_identity", {"kind": "llm", "label": "x", "model_family": "m"},
+                  actor=op.handle).handle
+    client = observer.ObservingClient(Opaque())
+    client.complete("m/a", [{"role": "user", "content": "x"}], 10, "p")
+    prop = observer.proposal(client.calls, db.conn, run_id="o", question="o", operator=op.handle,
+                             harness=h, models={"m/a": m}, real=True)
+    assert _ops(prop, "session_open")[0]["payload"]["complete"] == []
+    assert not _ops(prop, "cost")
+    db.close()
