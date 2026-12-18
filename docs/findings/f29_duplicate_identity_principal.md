@@ -88,5 +88,5 @@ Identitäten derselben Familie ansehen.
 3. **Kanonischer Modellname.** `declared_model` wird vom erläuternden Text getrennt, etwa
    `declared_model: "dot"` und `note: "Version nicht attestiert"`.
 
-Option 1 wäre die einzige, die das Problem grundsätzlich schließt. Jede dieser Optionen ändert
+Option 1 wäre die einzige, die das Problem grundsätzlich schließt. Sie liegt als Entwurf vor: [ADR-0014](../ADR-0014-human-principal-join.md). Der Entwurf verbindet Option 1 mit dem Hinweis aus Option 2. Jede dieser Optionen ändert
 abgeleitete Ausgaben oder Operationen und bräuchte daher eine neue Generation (F-20/F-21).
