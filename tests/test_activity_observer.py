@@ -56,3 +56,23 @@ def test_a_claimed_output_the_run_did_not_produce_is_refuted(run):
     p["report"][0]["recorded_output_sha256"] = "0" * 64  # claim an output never produced
     vs = _apply(tmp, reproduction_proposal.activity_proposal(p), "bad")
     assert [v["verdict"] for v in vs] == [REFUTED, COVERED, COVERED]
+
+
+def test_a_script_is_shown_as_executed_not_as_unread(run):
+    tmp, p = run
+    a = reproduction_proposal.activity_proposal(p)
+    home = tmp / "cov" / "main"
+    shutil.copytree(ROOT / "data" / "journal", home / "journal")
+    db = Layer9(home)
+    try:
+        apply_activity_proposal.apply(db, tmp / "cov" / "act", a)
+        from layer9db.activity import Activity, export
+        act = Activity(tmp / "cov" / "act", db)
+        cov = export(act)["coverage"]
+        act.close()
+    finally:
+        db.close()
+    assert len(cov) == 3
+    for c in cov:
+        assert c["percent"] is None and c["executed"]
+        assert [s["display"]["word"] for s in c["segments"]] == ["ausgeführt"]

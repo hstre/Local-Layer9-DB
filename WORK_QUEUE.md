@@ -2,7 +2,7 @@
 
 Abgeleitete Ansicht, erzeugt mit `python -m layer9db --home data queue`. Nicht von Hand bearbeiten: Quelle ist das Journal. Sie entscheidet nichts. Eine Aufgabe ist Logistik, kein Wissen (ADR-0004 §3).
 
-Journal-Kopf: `65bbf945b8e6f4c0a90a32e0d84f6b9d9b313abc6b69fc7a3e605483bb10d5d1`
+Journal-Kopf: `2f48b40d55b8323702f8d3d3ad68f6a44a94a048d4d2366927bc877be8683214`
 
 ## Überblick
 

@@ -177,11 +177,23 @@ Zuletzt aktualisiert: 2026-12-17.
       - öffentlich nur synthetische Daten;
       - CI-Reproduktion als erster Beobachter (Vorschlag und Trockenlauf).
       - Prüfstand: 501 Tests grün.
-    - **Offen:**
-      - privates Tätigkeits-Repository anlegen (nur durch den Projektleiter);
-      - danach mit Freigabe den ersten Tätigkeitsvorschlag anwenden (ändert `data/`:
-        zwei Werkzeug-Identitäten);
-      - Forschungs-Harness als zweiter Beobachter.
+    - **Privates Repository** `hstre/Layer9-Activity`: angelegt vom Projektleiter am 2026-12-18,
+      Branch `claude/sleepy-galileo-91n3x2` (Default).
+    - **Erster Tätigkeitsvorschlag angewandt** (Freigabe des Projektleiters, 2026-12-18):
+      - Quelle: CI-Lauf 50213163716.
+      - `data/`: 284 Operationen (Kopf `2f48b40d…`).
+        - 283: I-5 „GitHub Actions · Reproduktion“, der Läufer;
+        - 284: I-6 „GitHub Actions · Beobachter der Reproduktion“.
+      - Tätigkeitsjournal im privaten Repo: AE-1 bis AE-15. Die Behauptung des Läufers ist
+        dreimal „gedeckt“.
+      - Der Lauf hat außerdem den Reproduktionsvorschlag
+        `research/kleinflasche/validation/reproduction/run-50213163716/` committet. Er ist nicht
+        angewandt.
+    - **Achtung:** Die beiden offenen Reproduktionsvorschläge (run-50156923217, run-50213163716)
+      enthalten noch ein `register_identity` für den Läufer. I-5 existiert jetzt. Vor dem
+      Anwenden den Vorschlag neu erzeugen (das Werkzeug erkennt die vorhandene Identität),
+      sonst entsteht eine zweite Identität gleichen Namens.
+    - **Offen:** Forschungs-Harness als zweiter Beobachter.
     - **Offen:**
       - Gegenreview durch ChatGPT;
       - Entscheidungen zu ADR-0012 §5 (Speicherort, Lesart „gelesen“, Vollständigkeit,

@@ -75,6 +75,8 @@ STATES = {
     "partial": {"colour": "yellow", "symbol": "◐", "word": "teilweise"},
     "missing": {"colour": "grey", "symbol": "○", "word": "nicht abgerufen"},
     "failed": {"colour": "red", "symbol": "✕", "word": "fehlgeschlagen"},
+    # a script is run, not read: its coverage is its execution, never a reading percentage
+    "executed": {"colour": "blue", "symbol": "▶", "word": "ausgeführt"},
 }
 
 HIDDEN_LABEL = "nicht freigegebene Ressource"
@@ -87,7 +89,7 @@ PUBLIC_FIELDS: dict[str, frozenset[str]] = {
     "order": frozenset({"order", "question", "claims", "scope_version", "scope_reason"}),
     "coverage": frozenset({"order", "scope_version", "resource", "version", "unit", "size",
                            "parts", "segments",
-                           "participants", "union", "percent", "other_versions",
+                           "participants", "union", "percent", "other_versions", "executed",
                            "summaries_only", "search_only", "failed"}),
     "verdict": frozenset({"ref", "order", "participant", "family", "item", "level", "verdict",
                           "reasons", "evidence", "corrected_by", "corrects"}),
@@ -1049,6 +1051,25 @@ def coverage(act: Activity, st: _State | None = None) -> list[dict[str, Any]]:
                     search_only.append(r["handle"])
             union_d = norm(r for d in per.values() for r in d["delivered"])
             union_p = norm(r for d in per.values() for r in d["processed"])
+            runs = [r["handle"] for r in st.recs if r["order_id"] == order
+                    and r["op"] == "executed" and r["p"]["script"] == {"rid": rid, "sha256": sha}]
+            if res["kind"] == "script":
+                out.append({
+                    "order": order, "scope_version": scope["version"], "resource": rid,
+                    "version": sha, "label": res["label"], "public_label": res["public_label"],
+                    "unit": res["unit"], "size": res["size"], "executed": runs,
+                    "parts": [{"name": "Skript", "ranges": req_all,
+                               "state": "executed" if runs else "missing",
+                               "display": STATES["executed" if runs else "missing"],
+                               "covered": [], "missing": []}],
+                    "segments": [{"from": req_all[0][0], "to": req_all[-1][1],
+                                  "state": "executed" if runs else "missing",
+                                  "display": STATES["executed" if runs else "missing"]}],
+                    "participants": {}, "union": [], "percent": None,
+                    "other_versions": other, "summaries_only": [], "search_only": [],
+                    "failed": failed,
+                })
+                continue
             parts = []
             for name, rr in required:
                 got = meet(rr, union_d)

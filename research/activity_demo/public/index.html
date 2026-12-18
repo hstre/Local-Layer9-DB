@@ -37,7 +37,7 @@ select, button { font:inherit; padding:6px 8px; border-radius:8px; border:1px so
   white-space:nowrap; overflow:hidden; }
 .s-processed { background:var(--blue); } .s-delivered { background:var(--green); }
 .s-partial { background:var(--yellow); color:#000; } .s-missing { background:var(--grey); }
-.s-failed { background:var(--red); }
+.s-failed { background:var(--red); } .s-executed { background:var(--blue); }
 .v { font-weight:700; white-space:nowrap; }
 .v-gedeckt { color:var(--green); } .v-teilweise { color:var(--yellow); }
 .v-widerlegt { color:var(--red); } .v-nicht { color:var(--mute); }
@@ -662,6 +662,11 @@ let D = {
     "symbol": "●",
     "word": "vollständig ausgeliefert"
    },
+   "executed": {
+    "colour": "blue",
+    "symbol": "▶",
+    "word": "ausgeführt"
+   },
    "failed": {
     "colour": "red",
     "symbol": "✕",
@@ -983,7 +988,8 @@ function renderCoverage(A) {
     box.append(el("div", {class: "card", style: "margin:10px 0"},
       el("b", {style: "font-size:16px"}, (c.label || c.resource) + (c.version ? " @" + String(c.version).slice(0, 12) : "")),
       el("div", {class: "meta"}, "Auftrag " + c.order + " · Umfang v" + (c.scope_version ?? "") +
-        " · Einheit " + c.unit + " · " + (c.percent == null ? "Größe unbekannt, keine Prozentangabe"
+        " · Einheit " + c.unit + " · " + (c.executed ? (c.executed.length ? "Skript, ausgeführt: " + c.executed.join(", ")
+        : "Skript, nicht ausgeführt") : c.percent == null ? "Größe unbekannt, keine Prozentangabe"
         : c.percent + " % von " + c.size + " (vereinigt, ohne Doppelzählung)")),
       bar, parts, ...who, ...notes.map(n => el("div", {class: "meta"}, n))));
   }

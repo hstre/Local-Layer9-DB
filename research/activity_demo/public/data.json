@@ -574,6 +574,11 @@
     "symbol": "●",
     "word": "vollständig ausgeliefert"
    },
+   "executed": {
+    "colour": "blue",
+    "symbol": "▶",
+    "word": "ausgeführt"
+   },
    "failed": {
     "colour": "red",
     "symbol": "✕",
