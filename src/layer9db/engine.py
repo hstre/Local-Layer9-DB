@@ -1139,6 +1139,8 @@ class Layer9:
             # merged (ADR-0003)
             sim = similarity_key(str(text))
             self._note_lookalikes(ctx, ntype, sim)
+        if ntype == "source":
+            self._note_same_source_file(ctx, p)
         art = p.get("artifact") if ntype == "method" else None
         if isinstance(art, dict) and art.get("sha256"):
             same = [r[0] for r in self.conn.execute(
@@ -1155,6 +1157,26 @@ class Layer9:
                               similarity_key=sim, data_json=canonical_json(data))
         self._prov(ctx, h, "create")
         ctx.handles.append(h)
+
+    def _note_same_source_file(self, ctx: _Ctx, p: dict[str, Any]) -> None:
+        """A source without DOI or arXiv id is never deduplicated. If another source names the
+        same file hash or URL, say so: possibly the same document (ADR-0015 E1). A hint only,
+        returned to the submitter and never stored. Nothing is merged: two records are
+        preferable to a wrong merge (ADR-0003), and the same URL may serve another version."""
+        for fld, what in (("sha256", "file hash"), ("url", "URL")):
+            val = p.get(fld)
+            if not isinstance(val, str) or not val.strip():
+                continue
+            val = val.strip().lower() if fld == "sha256" else val.strip()
+            same = [r[0] for r in self.conn.execute(
+                "SELECT handle FROM nodes WHERE type='source' AND "
+                f"{'lower(' if fld == 'sha256' else '('}trim(json_extract(data_json, '$.{fld}')))"
+                "=? ORDER BY created_seq", (val,))]
+            if same:
+                ctx.notes.append(
+                    f"possible duplicate source: the same {what} is recorded on "
+                    + ", ".join(same) + " (NOT merged; link them or deprecate one by hand if "
+                    "they are the same document)")
 
     def _check_method_fields(self, ctx: _Ctx, p: dict[str, Any]) -> dict[str, Any]:
         """ADR-0009 E1 / rule 5: a method meant for checks states its kind, preconditions,

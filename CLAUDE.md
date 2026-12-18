@@ -43,7 +43,8 @@ MIVP 2.1.
   definitions, conditions; premises are immutable (new version instead). Identity is case-,
   symbol- and parenthesis-preserving (`l9-claim-2`); only typography is normalised. Similarity
   (`similarity_key`) may *suggest* duplicates, never merge them — two separate claims are
-  preferable to a wrong merge. Any change of the identity function is a new version stamped on
+  preferable to a wrong merge. Sources dedupe only by DOI/arXiv; a source naming the file hash
+  or URL of another only gets a hint, never stored, never merged (ADR-0015 E1a). Any change of the identity function is a new version stamped on
   the record (`idv`); behaviour that refuses or reshapes ops is gated on `gen`, so old journals
   replay unchanged.
 - **Open research initiative (ADR-0003 §3).** Any participant, human or model, may propose

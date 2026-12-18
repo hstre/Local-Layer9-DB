@@ -53,10 +53,11 @@ Grenzen: Kein Import in `data/` und keine Änderung an Engine oder Regelwerk. Pr
   - Byte-identisch zur Referenzform `_settle_eager`: `data/`, Fixtures, Experimente, 48 Zufallsjournale (`tests/test_branch_settle_equivalence.py`).
   - Hub mit 2.000 Ableitungen: Aufbau 4,0 s statt 212 s.
   - Offen: Eine tiefe Kette kostet beim Einwand oben O(d²) (11,8 s bei d = 600); siehe [Messung](research/layer9/literatur/claude-conjectures/probe/messung_2026-12-18_nach_settle.txt).
-- **E1–E3 (offen, als Nächstes):**
-  - E1 (Quellen-Hash-Hinweis ohne Zusammenführung, `data_refs` am Beleg) und E3 (Bedeutung getrennt, nie von `rules.derive` gelesen) als generationsgebundene Erweiterung.
-  - E2 (blinde Wiederherleitung) berührt Unabhängigkeitsregeln: zuerst ein ADR zur Gegenprüfung.
-  - Die Generationsnummer ist mit dem ADR-0014-Entwurf abzustimmen.
+- **E1–E3:** [ADR-0015 (Entwurf zur Gegenprüfung)](docs/ADR-0015-evidence-refs-rederivation-significance.md).
+  - **Umgesetzt nur E1a:** Eine Quelle mit gleichem Datei-Hash oder gleicher URL wie eine vorhandene bekommt einen Hinweis. Sie wird nie zusammengeführt. Der Hinweis wird nicht gespeichert, deshalb braucht es keine Generation (`tests/test_source_file_hint.py`).
+  - **E1b** (`data_refs` am Beleg): Das Feld ist heute schon als Konvention speicherbar. Eine Formprüfung bräuchte eine Generation.
+  - **E2** (blinde Wiederherleitung, Regeländerung) und **E3** (Bedeutung getrennt vom Status): nicht umgesetzt.
+  - Offen sind die Fragen Q1–Q4, darunter Q1: ADR-0014 und ADR-0015 beanspruchen beide Generation 13.
 
 **Ergebnis (Claude):** [Bericht](research/layer9/literatur/claude-conjectures/bericht.md) · [Importvorschlag](research/layer9/literatur/claude-conjectures/proposal.json) (45 Operationen; übernommen als Operationen 331–375) · [synthetische Skalierungsprobe](research/layer9/literatur/claude-conjectures/probe/scale_probe.py) mit [Messlauf](research/layer9/literatur/claude-conjectures/probe/messung_2026-12-18.txt).
 - **Befangenheit:** Claude ist ein Anthropic-Modell und bewertet ein Anthropic-Paper über Claude-Modelle. Die Gegenprüfung sollte deshalb kein Anthropic-Modell übernehmen.
