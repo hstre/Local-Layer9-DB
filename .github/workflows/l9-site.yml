@@ -2,17 +2,11 @@ name: l9-site
 
 # ADR-0012 §2.8: builds the dashboard as a downloadable artifact. Manual only.
 # It never deploys to GitHub Pages and never commits: publishing needs the project lead's approval.
-# Default is the synthetic demo; "main" builds the public view of data/ (no activity journal yet).
+# Public pages carry only synthetic demonstration data for now (decision on ADR-0012 §5,
+# question 4; site.PUBLIC_REAL_DATA). Real activity data lives in the private repository.
 
 on:
   workflow_dispatch:
-    inputs:
-      source:
-        description: "demo (synthetic) or main (public view of data/, no activity data)"
-        required: true
-        default: demo
-        type: choice
-        options: [demo, main]
 
 permissions:
   contents: read
@@ -26,17 +20,12 @@ jobs:
         with:
           python-version: "3.13"
       - run: pip install -e .
-      - name: Build
+      - name: Build the synthetic demo
         run: |
-          if [ "${{ inputs.source }}" = "demo" ]; then
-            python -m layer9db site --demo --out site/public
-            python -m layer9db site --demo --view private --out site/private
-          else
-            python -m layer9db --home data verify
-            python -m layer9db --home data site --view public --out site/public
-          fi
+          python -m layer9db site --demo --view public --out site/public
+          python -m layer9db site --demo --view private --out site/private
       - uses: actions/upload-artifact@v4
         with:
-          name: l9-site-${{ inputs.source }}-${{ github.run_id }}
+          name: l9-site-demo-${{ github.run_id }}
           path: site/
           retention-days: 14

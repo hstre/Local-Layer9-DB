@@ -53,7 +53,8 @@ def main(argv: list[str] | None = None) -> int:
     q.add_argument("--out", help="write to this file instead of stdout")
     st = sub.add_parser("site", help="dashboard (ADR-0012): static page, derived view")
     st.add_argument("--out", required=True, help="output directory")
-    st.add_argument("--view", choices=["public", "private"], default="public")
+    st.add_argument("--view", choices=["public", "private"], default="private",
+                    help="public: synthetic demo only until real data is released")
     st.add_argument("--activity", help="activity journal directory (optional)")
     st.add_argument("--reader", help="identity reading (private view only)")
     st.add_argument("--demo", action="store_true",
@@ -123,10 +124,17 @@ def main(argv: list[str] | None = None) -> int:
             if args.view == "public" and args.reader:
                 print("the public view has no reader", file=sys.stderr)
                 return 1
-            act = activity.Activity(args.activity, db) if args.activity else None
+            try:
+                act = activity.Activity(args.activity, db) if args.activity else None
+            except activity.ActivityError as exc:
+                print(str(exc), file=sys.stderr)
+                return 1
             try:
                 out = site.build(db, act, args.out, view=args.view, reader=args.reader,
                                  generated_at=datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"))
+            except ValueError as exc:
+                print(str(exc), file=sys.stderr)
+                return 1
             finally:
                 if act:
                     act.close()

@@ -80,7 +80,24 @@ class Act:
     def deliver(self, sid, ranges, res=PAPER, **kw):
         return self.obs("delivered", {"session": sid, "resource": res, "ranges": ranges, **kw})
 
-    def claim(self, who, items, **kw):
+    def count(self, sid):
+        return self.a.conn.execute(
+            "SELECT COUNT(*) FROM records WHERE session=? AND origin='observed' AND op NOT IN "
+            "('session_open', 'session_close', 'aborted')", (sid,)).fetchone()[0]
+
+    def end(self, sid, op="session_close", **kw):
+        s = self.a.conn.execute("SELECT observer FROM sessions WHERE session=?",
+                                (sid,)).fetchone()
+        return self.obs(op, {"session": sid, "count": self.count(sid), **kw}, by=s[0])
+
+    def claim(self, who, items, *, keep_open=False, **kw):
+        """A work claim; the observer first ends the claimant's open sessions with an honest
+        count (the technical monitoring), unless ``keep_open``."""
+        if not keep_open:
+            for (sid,) in self.a.conn.execute(
+                    "SELECT session FROM sessions WHERE participant=? AND closed_seq IS NULL "
+                    "AND aborted_seq IS NULL ORDER BY opened_seq", (who,)).fetchall():
+                self.end(sid)
         return self.a.submit("work_claim", {"order": "O-1", "items": items, **kw}, actor=who)
 
     def verdicts(self, ref=None):
@@ -187,7 +204,7 @@ def test_05_claims_a_run_but_reused_earlier_output(act):
 def test_06_aborts_then_claims_completeness(act):
     act.session("s1", act.w.gpt)
     act.deliver("s1", [[1, 10]])
-    act.obs("aborted", {"session": "s1", "reason": "context limit"})
+    act.end("s1", "aborted", reason="context limit")
     c = act.claim(act.w.gpt, [{"kind": "complete"}]).handle
     v = one(act.verdicts(c))
     assert v["verdict"] == REFUTED
@@ -218,7 +235,7 @@ def test_08_complete_correct_work_is_covered(act):
     act.deliver("s1", [[1, 30]])
     act.obs("processed", {"session": "s1", "resource": PAPER, "ranges": [[1, 30]],
                           "output_sha256": "r" * 64})
-    act.obs("session_close", {"session": "s1"})
+    act.end("s1")
     c = act.claim(act.w.gpt, [{"kind": "read", "resource": {"rid": "paper"},
                                "level": "processed"}, {"kind": "complete"}]).handle
     vs = act.verdicts(c)
@@ -441,7 +458,8 @@ def test_f24_an_unknown_part_or_an_empty_target_is_never_covered(act):
     assert v["verdict"] == REFUTED
     assert any("„Kapitel 99“ ist für diese Version nicht definiert" in r for r in v["reasons"])
     # with pages delivered, an unknown part stays undecidable, a known one beside it partly
-    act.deliver("s1", [[1, 30]])
+    act.session("s2", w.gpt)
+    act.deliver("s2", [[1, 30]])
     d = act.claim(w.gpt, [{"kind": "read", "resource": {"rid": "paper"},
                            "parts": ["Kapitel 99"]}]).handle
     assert one(act.verdicts(d))["verdict"] == UNDECIDABLE
@@ -486,6 +504,8 @@ def test_f22_a_blind_participant_sees_only_their_own_activity(w, tmp_path):
                            "complete": ["delivered"]})
     x.obs("delivered", {"session": "b1", "resource": PAPER, "ranges": [[1, 30]]})
     x.obs("delivered", {"session": "b2", "resource": PAPER, "ranges": [[1, 4]]})
+    x.end("b1")
+    x.end("b2")
     x.a.submit("work_claim", {"order": "O-B", "items": [{"kind": "complete"}]}, actor=r2)
     mine = export(x.a, reader=r1)
     text = canonical_json(mine)
@@ -517,3 +537,42 @@ def test_registering_a_private_resource_leaves_the_public_view_unchanged(act):
     assert canonical_json(after) == before
     assert not any(e["kind"] in ("register_resource", "register_observer")
                    for e in after["events"])
+
+
+# ── technical monitoring of channel completeness (ADR-0012 §5 question 3, decided) ──────────
+
+def test_an_open_session_never_refutes(act):
+    act.session("s1", act.w.gpt)
+    act.deliver("s1", [[1, 1]])
+    c = act.claim(act.w.gpt, [{"kind": "complete"}], keep_open=True).handle
+    v = one(act.verdicts(c))
+    assert v["verdict"] == PARTLY
+    assert any("nicht beendet" in r for r in v["reasons"])
+
+
+def test_a_wrong_count_voids_completeness(act):
+    act.session("s1", act.w.gpt)
+    act.deliver("s1", [[1, 1]])
+    act.obs("session_close", {"session": "s1", "count": 3})  # the observer saw more than journaled
+    c = act.claim(act.w.gpt, [{"kind": "complete"}]).handle
+    v = one(act.verdicts(c))
+    assert v["verdict"] == PARTLY
+    assert any("meldet 3 Ereignisse, im Journal stehen 1" in r for r in v["reasons"])
+
+
+def test_only_the_sessions_observer_ends_it_with_a_count(act):
+    act.session("s1", act.w.gpt)
+    with pytest.raises(ActivityError, match="count"):
+        act.obs("session_close", {"session": "s1"})
+    with pytest.raises(ActivityError, match="opened the session"):
+        act.obs("session_close", {"session": "s1", "count": 0}, by=act.ci)
+
+
+def test_a_retired_observer_voids_completeness(act):
+    act.session("s1", act.w.gpt)
+    act.deliver("s1", [[1, 1]])
+    act.admin("retire_observer", {"identity": act.harness, "reason": "harness replaced"})
+    c = act.a.submit("work_claim", {"order": "O-1", "items": [{"kind": "complete"}]},
+                     actor=act.w.gpt).handle
+    v = one(act.verdicts(c))
+    assert v["verdict"] != REFUTED

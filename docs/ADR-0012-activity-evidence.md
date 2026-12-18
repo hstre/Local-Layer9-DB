@@ -420,7 +420,7 @@ Siehe `docs/findings/f22_f24_activity_overclaim.md`.
 
 **Öffentliche Ansicht:** nur Ereignisse eines Arbeitsauftrags, keine Registrierungen.
 
-**Empfehlungen der Gegenprüfung zu §5:** Sie sind noch keine Entscheidung des Projektleiters.
+**Empfehlungen der Gegenprüfung zu §5:** Der Projektleiter hat sie übernommen; siehe §8.
 
 | Frage | Empfehlung |
 |---|---|
@@ -431,3 +431,57 @@ Siehe `docs/findings/f22_f24_activity_overclaim.md`.
 | 5. Erster Beobachter | der CI-Reproduktionsworkflow, danach der Forschungs-Harness |
 
 Zu Frage 3: Die technische Überwachung ist noch nicht gebaut.
+
+## 8. Entscheidung des Projektleiters zu §5 und Umsetzung
+
+Datum: 2026-12-18. Der Projektleiter hat die fünf Empfehlungen der Gegenprüfung übernommen
+(„Ich will, dass du ChatGPTs Empfehlungen umsetzt“).
+
+1. **Speicherort: privates Repository.**
+   - `activity.ensure_private_location` verweigert ein Tätigkeitsjournal innerhalb des
+     öffentlichen Repositorys.
+   - `.gitignore` schließt `/activity/` und `events.jsonl` aus.
+   - Das private Repository legt der Projektleiter selbst an. Bis dahin gibt es keine
+     produktiven Tätigkeitsdaten.
+2. **„Gelesen“ heißt höchstens nachweislich ausgeliefert.** Das war schon so umgesetzt
+   (§2.6, Posten „gelesen (höchstens: ausgeliefert)“) und ist jetzt entschieden.
+3. **Vollständigkeit eines Kanals: von einem Menschen festgelegt und technisch überwacht.**
+   - *Festgelegt* durch zwei Erklärungen eines Menschen: die Kanäle bei `register_observer`
+     und den Teilnehmermodus `observed_only` im Auftrag.
+   - *Überwacht* (neu, `activity._monitoring`):
+     - Eine Sitzung beendet nur ihr eigener Beobachter, mit `count`, der Zahl der
+       beobachteten Ereignisse.
+     - Vollständig gilt eine Sitzung nur, wenn sie vor der Behauptung beendet war.
+     - Der Beobachter darf nicht vorher abgemeldet worden sein.
+     - Die Zählung muss mit dem Journal übereinstimmen.
+     - Sonst gibt es kein „widerlegt“, und der Grund steht beim Urteil.
+   - Die Zählung deckt *verlorene* Ereignisse auf: Der Beobachter zählt mehr, als im Journal
+     steht. Ein Beobachter, der selbst falsch zählt *und* falsch journalisiert, wird so nicht
+     erkannt. Das bleibt die Grenze der erklärten Identität (§2.2).
+4. **Öffentliche Daten: zunächst nur synthetische Demonstrationsdaten.**
+   - `site.PUBLIC_REAL_DATA = False`: Die öffentliche Ansicht wird nur für die Demo erzeugt.
+     Die CLI verweigert sie sonst, und die Standardansicht ist privat.
+   - Der Workflow `l9-site` baut nur noch die Demo.
+   - Eine Änderung braucht eine ausdrückliche Freigabe.
+5. **Erster Beobachter: der CI-Reproduktionsworkflow, danach der Forschungs-Harness.**
+   - `tools/reproduction_proposal.py --activity-out` schreibt einen Tätigkeitsvorschlag:
+     - Beobachter- und Läufer-Identität (Werkzeuge);
+     - Skriptversionen als Ressourcen;
+     - Auftrag und Umfang;
+     - Sitzung mit `fetched`/`executed` je Prüfung und überwachter Zählung;
+     - dazu die erklärte Arbeitsbehauptung des Läufers („die aufgezeichneten Ausgaben
+       reproduziert“).
+   - `tools/apply_activity_proposal.py` wendet ihn an, standardmäßig als Trockenlauf. `--write`
+     braucht die Freigabe, denn es ändert `data/` (Identitäten) und schreibt in das private
+     Journal.
+   - Der Workflow `kleinflasche-reproduce` legt den Vorschlag als Artefakt ab (7 Tage), nicht
+     als Commit.
+     - Das Repository ist öffentlich, also ist das Artefakt für angemeldete GitHub-Nutzer
+       abrufbar.
+     - Es enthält nur, was der committete Reproduktionsvorschlag ohnehin zeigt: Skriptpfade,
+       Hashes, Exit-Codes, Laufzeit.
+   - Trockenlauf auf C-48: alle drei Ausführungen „gedeckt“. Ein Test zeigt: Eine behauptete
+     Ausgabe, die der Lauf nicht erzeugte, wird „widerlegt“.
+   - **Grenze:** Beobachter und Läufer sind zwei Werkzeug-Identitäten desselben Workflow-Laufs.
+     Der Nachweis ist so stark wie der GitHub-Runner, nicht stärker.
+   - Der Forschungs-Harness folgt als zweiter Beobachter, nicht in diesem Schritt.

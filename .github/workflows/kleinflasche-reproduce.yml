@@ -5,6 +5,8 @@ name: kleinflasche-reproduce
 # paid service. Nothing is written to data/: the proposal is applied only after the project
 # lead's approval (tools/apply_proposal.py ... --write). A reproduction shows reproducibility,
 # never a derivation or mathematical correctness (ADR-0009 rule 2).
+# The run is also the first activity observer (ADR-0012 §7): its activity proposal is kept as a
+# short-lived workflow artifact, not committed, and applied in the private activity repository.
 on:
   workflow_dispatch:
     inputs:
@@ -36,9 +38,19 @@ jobs:
         run: |
           out="research/kleinflasche/validation/reproduction/run-${GITHUB_RUN_ID}"
           # shellcheck disable=SC2086
-          python tools/reproduction_proposal.py data $CLAIMS --out "$out"
+          python tools/reproduction_proposal.py data $CLAIMS --out "$out" \
+            --activity-out "$RUNNER_TEMP/activity"
           python tools/apply_proposal.py data "$out/proposal.json" > "$out/dry_run.txt" 2>&1
           cat "$out/dry_run.txt"
+          # first observer (ADR-0012 §7): dry run of the activity record, never committed here
+          python tools/apply_activity_proposal.py data "$RUNNER_TEMP/activity/journal" \
+            "$RUNNER_TEMP/activity/activity_proposal.json" | tee "$RUNNER_TEMP/activity/dry_run.txt"
+      - name: Keep the activity proposal (for the private activity repository)
+        uses: actions/upload-artifact@v4
+        with:
+          name: activity-proposal-${{ github.run_id }}
+          path: ${{ runner.temp }}/activity/*.*
+          retention-days: 7
       - name: Commit the proposal
         run: |
           git config user.name "l9-reproduce"

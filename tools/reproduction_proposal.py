@@ -14,6 +14,14 @@ output hash. The result is a *proposal* in the format of ``tools/apply_proposal.
 A reproduction shows reproducibility only: the same artifact gives the same output on another
 machine. It is no second derivation and says nothing about mathematical correctness.
 
+With ``--activity-out`` the run is also the first real *observer* (ADR-0012 §7, decision on
+§5 question 5): it writes an activity proposal (``activity_proposal.json``) recording, as
+technical evidence, which script versions it fetched and ran with which exit code and output
+hash, ended with the monitored event count, plus the runner's own declared work claim ("the
+recorded outputs were reproduced"), which the overclaim control then judges. Activity data
+belongs in the private repository: the file is not committed here; it is applied there with
+``tools/apply_activity_proposal.py`` after approval.
+
 Nothing is written to a journal. The proposal is applied only after the project lead's approval:
 
     python tools/reproduction_proposal.py data C-48 --out research/kleinflasche/validation/...
@@ -35,6 +43,7 @@ from layer9db import Layer9
 
 ROOT = Path(__file__).resolve().parent.parent
 RUNNER_LABEL = "GitHub Actions · Reproduktion (Werkzeug, kein Modell)"
+OBSERVER_LABEL = "GitHub Actions · Beobachter der Reproduktion (Werkzeug, kein Modell)"
 
 
 def _sha(data: bytes) -> str:
@@ -131,13 +140,94 @@ def build(home: Path, claims: list[str], out_dir: Path, *,
     return proposal
 
 
+def activity_proposal(proposal: dict[str, Any], *, label: str = RUNNER_LABEL,
+                      observer_label: str = OBSERVER_LABEL) -> dict[str, Any]:
+    """The activity record of one reproduction run, as a proposal for the private activity
+    journal. Observer and participant are two tool identities of the same workflow run: the
+    evidence is as strong as the GitHub runner, no stronger (identity declared, not signed)."""
+    env = proposal["environment"]
+    run = env.get("run", "").rsplit("/", 1)[-1] or "local"
+    order, session = f"REPRO-{run}", f"repro-{run}"
+    main_ops = [
+        {"ref": "$runner", "op": "register_identity", "actor": "I-1",
+         "payload": {"kind": "tool", "label": label}},
+        {"ref": "$observer", "op": "register_identity", "actor": "I-1",
+         "payload": {"kind": "tool", "label": observer_label}},
+    ]
+    ops: list[dict[str, Any]] = [
+        {"op": "register_observer", "actor": "I-1", "if_absent": True,
+         "payload": {"identity": "$observer",
+                     "channels": {"fetched": "complete", "executed": "complete"}}},
+    ]
+    resources: dict[tuple[str, str], dict[str, Any]] = {}
+    for e in proposal["report"]:
+        if e.get("artifact") and "returncode" in e:
+            path = ROOT / e["artifact"]
+            res = {"rid": e["artifact"], "sha256": _sha(path.read_bytes())}
+            if (res["rid"], res["sha256"]) not in resources:
+                resources[(res["rid"], res["sha256"])] = res
+                ops.append({"op": "register_resource", "actor": "$observer", "if_absent": True,
+                            "payload": {**res, "kind": "script", "unit": "line",
+                                        "size": max(1, len(path.read_text().splitlines())),
+                                        "label": e["artifact"], "public_label": e["artifact"]}})
+            e["_res"] = res
+    ops += [
+        {"op": "define_order", "actor": "I-1",
+         "payload": {"order": order, "claims": proposal["claims"],
+                     "question": "Reproduktion der aufgezeichneten Prüfungen "
+                                 + ", ".join(proposal["claims"]),
+                     "participants": {"$runner": "observed_only"}}},
+        {"op": "define_scope", "actor": "I-1",
+         "payload": {"order": order, "items": [{"resource": r} for r in resources.values()]}},
+        {"op": "session_open", "actor": "$observer",
+         "payload": {"session": session, "participant": "$runner", "order": order,
+                     "complete": ["executed", "fetched"]}},
+    ]
+    events, claims = 0, []
+    for e in proposal["report"]:
+        if "_res" not in e:
+            ops.append({"op": "failed", "actor": "$observer",
+                        "payload": {"session": session, "step": f"re-run {e['check']}",
+                                    "error": e.get("skipped", "not run")}})
+            events += 1
+            continue
+        res = e.pop("_res")
+        ops.append({"op": "fetched", "actor": "$observer",
+                    "payload": {"session": session, "resource": res}})
+        ops.append({"op": "executed", "actor": "$observer",
+                    "payload": {"session": session, "script": res, "check": e["check"],
+                                "exit_code": e["returncode"],
+                                "output_sha256": e["output_sha256"]}})
+        events += 2
+        claims.append({"kind": "executed", "script": res,
+                       "output_sha256": e["recorded_output_sha256"]})
+    ops.append({"op": "session_close", "actor": "$observer",
+                "payload": {"session": session, "count": events}})
+    if claims:
+        ops.append({"op": "work_claim", "actor": "$runner",
+                    "payload": {"order": order, "items": claims}})
+    return {
+        "about": ("Tätigkeitsvorschlag (ADR-0012): technische Nachweise des Reproduktionslaufs "
+                  "durch den CI-Beobachter und die erklärte Arbeitsbehauptung des Läufers. "
+                  "Gehört in das private Tätigkeitsjournal; anwenden nur nach Freigabe."),
+        "base_journal": proposal["base_journal"], "environment": env,
+        "main_ops": main_ops, "activity_ops": ops,
+    }
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("home", type=Path)
     ap.add_argument("claims", nargs="+")
     ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--activity-out", type=Path,
+                    help="also write activity_proposal.json here (not into the public repo)")
     a = ap.parse_args(argv)
     p = build(a.home, a.claims, a.out.resolve())
+    if a.activity_out:
+        a.activity_out.mkdir(parents=True, exist_ok=True)
+        (a.activity_out / "activity_proposal.json").write_text(
+            json.dumps(activity_proposal(p), indent=1, ensure_ascii=False) + "\n")
     for e in p["report"]:
         print(f"{e['check']:6} {e.get('skipped') or ('match' if e['matches'] else 'DIFFERS')}")
     return 0

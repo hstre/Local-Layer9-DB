@@ -169,8 +169,19 @@ Zuletzt aktualisiert: 2026-12-17.
       - Zeitstempel-Leck durch Registrierungen behoben.
       - Bericht: `docs/findings/f22_f24_activity_overclaim.md`.
     - **Prüfstand:** 493 Tests grün, `ruff` sauber, `data/` unverändert (282 Operationen).
-    - **Empfehlungen der Gegenprüfung zu ADR-0012 §5** stehen in ADR-0012 §7. Sie warten auf
-      die Entscheidung des Projektleiters.
+    - **Entscheidung zu ADR-0012 §5:** Der Projektleiter hat die Empfehlungen übernommen;
+      umgesetzt in ADR-0012 §8.
+      - privates Repository (Schutz im Code);
+      - „gelesen“ heißt höchstens ausgeliefert;
+      - Vollständigkeit festgelegt und überwacht (`count` beim Sitzungsende);
+      - öffentlich nur synthetische Daten;
+      - CI-Reproduktion als erster Beobachter (Vorschlag und Trockenlauf).
+      - Prüfstand: 501 Tests grün.
+    - **Offen:**
+      - privates Tätigkeits-Repository anlegen (nur durch den Projektleiter);
+      - danach mit Freigabe den ersten Tätigkeitsvorschlag anwenden (ändert `data/`:
+        zwei Werkzeug-Identitäten);
+      - Forschungs-Harness als zweiter Beobachter.
     - **Offen:**
       - Gegenreview durch ChatGPT;
       - Entscheidungen zu ADR-0012 §5 (Speicherort, Lesart „gelesen“, Vollständigkeit,

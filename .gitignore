@@ -10,3 +10,6 @@ data/.cache/
 *.sqlite
 *.sqlite-wal
 *.sqlite-shm
+# activity journals hold productive activity data: private repository only (ADR-0012 §7)
+/activity/
+**/events.jsonl

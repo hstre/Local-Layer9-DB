@@ -23,6 +23,10 @@ from . import access, activity, query
 
 SITE_VERSION = 1
 
+#: decision on ADR-0012 §5 question 4: public pages carry only synthetic demonstration data for
+#: now. Changing this needs the project lead's explicit release.
+PUBLIC_REAL_DATA = False
+
 
 def science(conn: sqlite3.Connection) -> dict[str, Any]:
     """The scientific state as derived by the engine, through the regular read paths."""
@@ -93,6 +97,9 @@ def build(main: Any, act: activity.Activity | None, out_dir: str | Path, *,
           synthetic: bool = False) -> Path:
     if view == "public" and reader is not None:
         raise ValueError("the public view has no reader")
+    if view == "public" and not synthetic and not PUBLIC_REAL_DATA:
+        raise ValueError("public view: only synthetic demonstration data until the project "
+                         "lead releases real data (ADR-0012 §7, decision on §5 question 4)")
     d = data(main, act, view=view, reader=reader, generated_at=generated_at,
              synthetic=synthetic)
     out = Path(out_dir)
@@ -186,7 +193,7 @@ def demo(work: str | Path, out_dir: str | Path, *, view: str = "public") -> Path
     obs("delivered", {"session": "s-a1", "resource": paper, "ranges": [[1, 12]]})
     obs("delivered", {"session": "s-a1", "resource": paper, "ranges": [[10, 24]],
                       "truncated": True})
-    obs("session_close", {"session": "s-a1"})
+    obs("session_close", {"session": "s-a1", "count": 3})
     w1 = say(gpt, "work_claim", {"order": "O-1", "items": [{"kind": "complete"}]})
     say(gpt, "correct_claim", {"of": w1, "reason": "Anhang lag nicht im Kontext",
                                "items": [{"kind": "read", "resource": {"rid": "paper"},
@@ -199,7 +206,7 @@ def demo(work: str | Path, out_dir: str | Path, *, view: str = "public") -> Path
                       "output_sha256": "d" * 64})
     obs("executed", {"session": "s-b1", "script": script, "exit_code": 0,
                      "output_sha256": "e" * 64}, by=harness)
-    obs("session_close", {"session": "s-b1"})
+    obs("session_close", {"session": "s-b1", "count": 3})
     say(gem, "work_claim", {"order": "O-1", "items": [
         {"kind": "read", "resource": {"rid": "paper"}, "level": "processed"},
         {"kind": "executed", "script": script, "output_sha256": "e" * 64}]})
@@ -210,7 +217,7 @@ def demo(work: str | Path, out_dir: str | Path, *, view: str = "public") -> Path
     obs("delivered", {"session": "s-a2", "resource": old, "ranges": [[1, 5]]})
     obs("failed", {"session": "s-a2", "step": "fetch appendix", "error": "timeout",
                    "resource": paper, "ranges": [[25, 30]]})
-    obs("aborted", {"session": "s-a2", "reason": "Kontextgrenze"})
+    obs("aborted", {"session": "s-a2", "reason": "Kontextgrenze", "count": 3})
     say(gpt, "work_claim", {"order": "O-1", "items": [
         {"kind": "executed", "script": script, "output_sha256": "e" * 64}]})
     # Modell C: works outside any observed channel

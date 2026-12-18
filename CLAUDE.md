@@ -163,8 +163,13 @@ MIVP 2.1.
   `observed_only` and the channel is complete; "processed" is never complete. Coverage is
   interval sets (no double counting), percentages only for a known size; verdicts per item and
   level, no score. Public export: only `PUBLIC_FIELDS`, orders on blind/frozen claims dropped
-  entirely (also counts), events renumbered. The dashboard (`site.py`) is a derived, periodic
-  view; no Pages deploy and no production activity data without the user's approval.
+  entirely (also counts), events renumbered; a blind order shows each participant only their own
+  records. A claim is judged against the version it names; an empty or unresolvable target is
+  never covered (F-23/F-24). Decisions (ADR-0012 §8): activity data only in the private
+  repository (`ensure_private_location`); completeness is set by a human and monitored (a session
+  counts only when ended by its own observer with a matching `count`); public pages carry only
+  synthetic data (`site.PUBLIC_REAL_DATA`); the CI reproduction run is the first observer (proposal
+  only). The dashboard (`site.py`) is a derived, periodic view; no Pages deploy.
 - **Honest MIVP.** Hosted chat models get at most `declared` identity; never label it attested.
 
 ## Working rules

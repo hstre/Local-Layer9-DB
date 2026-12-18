@@ -199,6 +199,7 @@ class Activity:
     def __init__(self, root: str | Path, main: Any, *,
                  clock: Callable[[], str] | None = None):
         self.root = Path(root)
+        ensure_private_location(self.root)
         self.main = main
         self.journal = Journal(self.root / "events.jsonl")
         self.db_path = self.root / ".cache" / "activity.sqlite"
@@ -470,7 +471,16 @@ class Activity:
                                     "covers completely")
 
     def _check_session_close(self, rec: dict[str, Any]) -> None:
-        self._open_session(rec)
+        """Only the observer who opened a session ends it, stating how many observed events it
+        recorded in it (``count``). The count is the technical monitoring of completeness: a
+        session whose count differs from the journal never counts as completely observed."""
+        s = self._open_session(rec)
+        if rec["actor"] != s["observer"]:
+            raise ActivityError("forbidden", "only the observer who opened the session ends it")
+        n = rec["payload"].get("count")
+        if not isinstance(n, int) or isinstance(n, bool) or n < 0:
+            raise ActivityError("missing_field", "count: the number of observed events the "
+                                "observer recorded in this session")
 
     _check_aborted = _check_session_close
 
@@ -624,6 +634,23 @@ class Activity:
         return self.conn.execute("SELECT * FROM records ORDER BY seq").fetchall()
 
 
+#: the public repository this package lives in (src/layer9db → repository root)
+PUBLIC_REPO = Path(__file__).resolve().parents[2]
+
+
+def ensure_private_location(root: Path) -> None:
+    """Productive activity data belongs in a private repository (decision on ADR-0012 §5,
+    question 1), never in the public one this code ships in. A journal inside it is refused."""
+    if not (PUBLIC_REPO / ".git").exists():
+        return
+    r = Path(root).resolve()
+    if r == PUBLIC_REPO or PUBLIC_REPO in r.parents:
+        raise ActivityError(
+            "public_location",
+            f"an activity journal may not live inside the public repository ({PUBLIC_REPO}); "
+            "use the private activity repository (ADR-0012 §7)")
+
+
 def _origin(op: str) -> str:
     if op in ADMIN_OPS:
         return "administrative"
@@ -725,20 +752,46 @@ def _evidence(st: _State, order: str, principal: str, before: int, op: str,
     return rs, refs
 
 
+def _monitoring(st: _State, s: dict[str, Any], before: int) -> str | None:
+    """Why session ``s`` is *not* verified as completely observed before ``before``, or None.
+
+    Completeness is set by a human (observer channels, participant ``observed_only``) and
+    monitored technically: the session must have been ended by its own observer before the
+    claim, the observer must not have been retired before that, and the count the observer
+    stated must equal the observed events journaled in the session."""
+    end = s["closed_seq"] or s["aborted_seq"]
+    if end is None or end >= before:
+        return f"Sitzung {s['session']} war zur Zeit der Behauptung nicht beendet"
+    obs = next((o for o in st.observers if o["identity"] == s["observer"]), None)
+    if obs is None or (obs["retired_seq"] is not None and obs["retired_seq"] < end):
+        return f"Beobachter der Sitzung {s['session']} vor ihrem Ende abgemeldet"
+    term = next(r for r in st.recs if r["seq"] == end)
+    got = sum(1 for r in st.recs if r["session"] == s["session"] and r["origin"] == "observed"
+              and r["op"] not in ("session_open", "session_close", "aborted"))
+    if term["p"].get("count") != got:
+        return (f"Überwachung: Sitzung {s['session']} meldet {term['p'].get('count')} "
+                f"Ereignisse, im Journal stehen {got}")
+    return None
+
+
 def _channel_complete(st: _State, order: str, principal: str, before: int,
-                      channel: str) -> tuple[bool, list[str]]:
-    """True if the principal works on the order only in observed sessions (declared by a human
-    in the order) and every one of them covers ``channel`` completely."""
+                      channel: str) -> tuple[bool, list[str], list[str]]:
+    """True if a human declared that the principal works on the order only in observed sessions,
+    every one of them covers ``channel`` completely (set by a human at the observer's
+    registration), and the technical monitoring of every one of them holds (``_monitoring``).
+    Returns (complete, session handles, reasons it is not)."""
     o = st.orders[order]
     modes = {st.principal(i): m for i, m in o["participants"].items()}
     if modes.get(principal) != "observed_only" or channel in NEVER_COMPLETE:
-        return False, []
+        return False, [], []
     ss = [s for s in st.sessions.values() if s["order_id"] == order
           and s["opened_seq"] < before and st.principal(s["participant"]) == principal]
     if not ss:
-        return False, []
-    ok = all(channel in json.loads(s["complete_json"]) for s in ss)
-    return ok, [f"AE-{s['opened_seq']}" for s in ss]
+        return False, [], []
+    problems = [p for s in ss if (p := _monitoring(st, s, before))]
+    problems += [f"Kanal {channel} in Sitzung {s['session']} nicht vollständig erfasst"
+                 for s in ss if channel not in json.loads(s["complete_json"])]
+    return not problems, [f"AE-{s['opened_seq']}" for s in ss], problems
 
 
 def _judge(missing: Ranges, seen: Ranges, complete: bool) -> str:
@@ -801,7 +854,8 @@ def _read_items(st: _State, claim: dict[str, Any], item: dict[str, Any]) -> list
         else:
             unresolved.append("Umfang unbekannt: Größe der Version unbekannt")
         seen, refs = _evidence(st, order, principal, before, lv, rid, sha) if sha else ([], [])
-        complete, sess = _channel_complete(st, order, principal, before, lv)
+        complete, sess, unmonitored = _channel_complete(st, order, principal, before, lv)
+        reasons += unmonitored
         missing = minus(target, seen)
         if nonexistent:
             verdict = REFUTED
@@ -854,8 +908,8 @@ def _executed_item(st: _State, claim: dict[str, Any], item: dict[str, Any]) -> l
             and r["p"]["script"]["sha256"] == sha]
     want = item.get("output_sha256")
     match = [r for r in mine if want is None or r["p"]["output_sha256"] == want]
-    complete, sess = _channel_complete(st, order, principal, before, "executed")
-    reasons: list[str] = []
+    complete, sess, unmonitored = _channel_complete(st, order, principal, before, "executed")
+    reasons: list[str] = [] if match else list(unmonitored)
     reused = [r["handle"] for r in st.recs if r["seq"] < before and r["op"] == "reused"
               and r["order_id"] == order and st.principal(st.participant(r)) == principal
               and (want is None or r["p"]["output_sha256"] == want)]
