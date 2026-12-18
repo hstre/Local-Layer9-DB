@@ -1,0 +1,627 @@
+{
+  "schema": "Local-Layer9-DB tools/apply_proposal.py",
+  "status": "Review only. Not applied to the shared journal.",
+  "base_commit": "6faf492999d374fe4bc20c091ab96e43b176498c",
+  "base_journal": "65bbf945b8e6f4c0a90a32e0d84f6b9d9b313abc6b69fc7a3e605483bb10d5d1",
+  "attribution": "I-1 is the authorizing operator in the dry-run copy only. No human review is implied. Authors' results are extracted by the declared Dot identity; reviewer must be a different principal. Before any authorized application recheck journal head and replace actor with actual approving operator if different.",
+  "activity_evidence": "Selbstauskunft (ADR-0012), no technical observer or observed records.",
+  "ops": [
+    {
+      "op": "register_identity",
+      "actor": "I-1",
+      "payload": {
+        "kind": "llm",
+        "label": "dot · Kleinflaschen-Literaturpilot",
+        "model_family": "openai",
+        "declared_model": "Hosted Dot; declared, genaue Modellversion nicht attestiert"
+      },
+      "ref": "$dot"
+    },
+    {
+      "op": "create",
+      "actor": "I-1",
+      "payload": {
+        "type": "source",
+        "title": "Web of dualities on non-orientable surfaces",
+        "authors": [
+          "Ippo Orii",
+          "Keita Tsuji"
+        ],
+        "arxiv": "2601.09067",
+        "arxiv_version": "v1",
+        "arxiv_version_date": "2026-01-14",
+        "url": "https://doi.org/10.1007/JHEP05(2026)256",
+        "doi": "10.1007/JHEP05(2026)256",
+        "journal": "JHEP 05 (2026) 256",
+        "published": "2026-05-22",
+        "full_text": "https://arxiv.org/pdf/2601.09067v1",
+        "sha256": "8594bd8b49809db9c709d1f1cf0b3f5ddb1f8144b3689b0c9d212b336a2b48c4",
+        "hash_scope": "bytes of cited arXiv PDF only; not a reading or verification attestation",
+        "kind": "paper",
+        "publication_status": "peer_reviewed",
+        "sections_inspected": "Titelseite und §4.1, arXiv S. 15–17, Gl. (4.4)–(4.11); Rest nicht geprüft.",
+        "relevance": "Paritätseinsetzung und mod-2-Cup-Produkt als Gegenprobe für Q-3 und Vergleich zu C-6.",
+        "version_note": "One research work; DOI identifies journal edition, all locators and digest refer to the specified PDF. No full comparison with journal version."
+      },
+      "via": [
+        "$dot"
+      ],
+      "ref": "$orii"
+    },
+    {
+      "op": "create",
+      "actor": "I-1",
+      "payload": {
+        "type": "source",
+        "title": "Crystallographic T-duality",
+        "authors": [
+          "Kiyonori Gomi",
+          "Guo Chuan Thiang"
+        ],
+        "arxiv": "1806.11385",
+        "arxiv_version": "v2",
+        "arxiv_version_date": "2019-01-31",
+        "url": "https://doi.org/10.1016/j.geomphys.2019.01.002",
+        "doi": "10.1016/j.geomphys.2019.01.002",
+        "journal": "Journal of Geometry and Physics 139, 50–77",
+        "published": "2019-05",
+        "full_text": "https://arxiv.org/pdf/1806.11385v2",
+        "sha256": "112f5da04262200baa88a822ed63ac550011726b5aee693b91cf6ff11f283c9c",
+        "hash_scope": "bytes of cited arXiv PDF only; not a reading or verification attestation",
+        "kind": "paper",
+        "publication_status": "peer_reviewed",
+        "sections_inspected": "Titelseite, §6.2.2 pp. 30–31, Gl. (30), Bemerkungen 6.1–6.2 und Bibliografie [4], [22].",
+        "relevance": "Abgleich von Grad, Koeffizientensystem und Orientierung für C-6/C-7; keine physikalische AOA-Identifikation.",
+        "version_note": "One research work; DOI identifies journal edition, all locators and digest refer to the specified PDF. No full comparison with journal version."
+      },
+      "via": [
+        "$dot"
+      ],
+      "ref": "$gomi"
+    },
+    {
+      "op": "create",
+      "actor": "I-1",
+      "payload": {
+        "type": "source",
+        "title": "Tetra and Didi, the cosmic spectral twins",
+        "authors": [
+          "Peter G. Doyle",
+          "Juan Pablo Rossetti"
+        ],
+        "arxiv": "math/0407422",
+        "arxiv_version": "v3",
+        "arxiv_version_date": "2006-05-31",
+        "url": "https://doi.org/10.2140/gt.2004.8.1227",
+        "doi": "10.2140/gt.2004.8.1227",
+        "journal": "Geometry & Topology 8, 1227–1242",
+        "published": "2004-09-22",
+        "full_text": "https://arxiv.org/pdf/math/0407422v3",
+        "sha256": "55aadf6ab2afefadabba387e6ff7d51fcf8123e305f30932703f8c25dd160764",
+        "hash_scope": "bytes of cited arXiv PDF only; not a reading or verification attestation",
+        "kind": "paper",
+        "publication_status": "peer_reviewed",
+        "sections_inspected": "Titelseite, arXiv S. 4–6 (Holonomie und Eigenfunktionen), S. 9–12 (geodätischer Vergleich), S. 16 (Formenspektren).",
+        "relevance": "Gegenbeispiel zur allgemeinen Rekonstruktion flacher Holonomie aus dem skalaren Spektrum; Anregung zu getrennten Spektralkanälen.",
+        "version_note": "One research work; DOI identifies journal edition, all locators and digest refer to the specified PDF. No full comparison with journal version."
+      },
+      "via": [
+        "$dot"
+      ],
+      "ref": "$doyle"
+    },
+    {
+      "op": "create",
+      "actor": "I-1",
+      "payload": {
+        "type": "method",
+        "title": "Kleinflaschen-Spur mit Paritätseinsetzung",
+        "principle": "Zylinder mit Paritätsoperator verkleben und getwistete Sektoren trennen.",
+        "inputs": "Hilbertraum, Hamiltonoperator, Parität, Z2-Hintergrund",
+        "limitations": "2D-Konstruktion; nicht ohne Darstellung und Lift auf 11D übertragbar.",
+        "declared_ancestry": "Orii–Tsuji §4.1, Fn. 11 verweist für Orientierungsdefekt auf [Tho14].",
+        "reference_implementation": null,
+        "review_note": "Literaturbasierter Methodenvorschlag; keine Bewährungsbehauptung, kein ausgeführtes Prüfskript."
+      },
+      "via": [
+        "$dot"
+      ],
+      "ref": "$parity"
+    },
+    {
+      "op": "create",
+      "actor": "I-1",
+      "payload": {
+        "type": "method",
+        "title": "Topologische T-Dualisierung des Gleitquotienten",
+        "principle": "Äquivariante Gradverdrehung auf den freien Quotienten absteigen lassen.",
+        "inputs": "Freie Z2-Wirkung, pg-Gleitspiegelung, topologische K-Theorie",
+        "limitations": "Kein physikalisches Spektrum, keine Normierung der Eichkopplungen.",
+        "declared_ancestry": "Gomi–Thiang §6.2.2, Bem. 6.1: Baraglia [4] §9.1 gibt dieselbe Isomorphie in anderem Rahmen; keine zweite unabhängige Bestätigung behauptet.",
+        "reference_implementation": null,
+        "review_note": "Literaturbasierter Methodenvorschlag; keine Bewährungsbehauptung, kein ausgeführtes Prüfskript."
+      },
+      "via": [
+        "$dot"
+      ],
+      "ref": "$td"
+    },
+    {
+      "op": "create",
+      "actor": "I-1",
+      "payload": {
+        "type": "method",
+        "title": "Spektrale Vergleichskanäle für flache Quotienten",
+        "principle": "Skalare Eigenfunktionen vergleichen, dann Formenspektrum oder Geodäten als getrennten Kanal hinzunehmen.",
+        "inputs": "Metrik, Quotientengruppe, Hodge-Laplacian",
+        "limitations": "Beispiel orientierbarer 3-Mannigfaltigkeiten; keine komplette Inversionsmethode für Kleinflaschen.",
+        "declared_ancestry": "Doyle–Rossetti arXiv S. 5–6, 9–12, 16; Formenspektren verbinden die Autoren mit Miatello–Rossetti [10].",
+        "reference_implementation": null,
+        "review_note": "Literaturbasierter Methodenvorschlag; keine Bewährungsbehauptung, kein ausgeführtes Prüfskript."
+      },
+      "via": [
+        "$dot"
+      ],
+      "ref": "$spectral"
+    },
+    {
+      "op": "claim",
+      "actor": "I-1",
+      "payload": {
+        "statement": "Für den ungetwisteten bosonischen Sektor schreiben Orii und Tsuji die Kleinflaschen-Zustandssumme als Tr_H(P exp(−ℓH)).",
+        "category": "MODEL",
+        "modality": "suggestion",
+        "scope": "Zweidimensionale bosonische Theorie; kein zusätzlicher Z₂-Hintergrund.",
+        "assumptions": [
+          {
+            "new": "Die Umkehrung in der Zylinderverklebung wird auf Zuständen durch P dargestellt."
+          }
+        ],
+        "domain_context": "Kleinflaschen-Literaturpilot; Wiedergabe einer Autorenaussage",
+        "conditions": {
+          "Konvention": "P = Parität, H = Hamiltonoperator in der Exponentialfunktion; Tr läuft über den ungetwisteten Hilbertraum.",
+          "Gegenprüfung": "Verklebung im selben Kanal herleiten; prüfen, ob sie ohne P wirklich dieselbe Fläche darstellt."
+        }
+      },
+      "via": [
+        "$dot"
+      ],
+      "ref": "$p_trace"
+    },
+    {
+      "op": "create",
+      "actor": "I-1",
+      "payload": {
+        "type": "evidence",
+        "source": "$orii",
+        "locator": "§4.1, S. 16, Gl. (4.4)",
+        "evidence_kind": "textual",
+        "extraction": "Paraphrase, kein Zitat. Unabhängige Extraktionsprüfung ausstehend."
+      },
+      "via": [
+        "$dot"
+      ],
+      "ref": "$e_p_trace"
+    },
+    {
+      "op": "link",
+      "actor": "I-1",
+      "payload": {
+        "src": "$p_trace",
+        "rel": "HAS_EVIDENCE",
+        "dst": "$e_p_trace"
+      },
+      "via": [
+        "$dot"
+      ]
+    },
+    {
+      "op": "link",
+      "actor": "I-1",
+      "payload": {
+        "src": "$p_trace",
+        "rel": "USES_METHOD",
+        "dst": "$parity"
+      },
+      "via": [
+        "$dot"
+      ]
+    },
+    {
+      "op": "claim",
+      "actor": "I-1",
+      "payload": {
+        "statement": "In der von Orii und Tsuji gewählten Basis hat y∪y auf der Kleinflasche die Auswertung 1, auf dem Torus 0.",
+        "category": "MODEL",
+        "modality": "suggestion",
+        "scope": "Geschlossene Flächen, gewöhnliche Z₂-Koeffizienten und mod-2-Grundklasse; keine integral getwistete Kohomologie.",
+        "assumptions": [
+          {
+            "new": "x und y sind die im Artikel bezeichneten Poincaré-Dualklassen."
+          }
+        ],
+        "domain_context": "Kleinflaschen-Literaturpilot; Wiedergabe einer Autorenaussage",
+        "conditions": {
+          "Konvention": "Werte 0 und 1 sind Paarungen mit der mod-2-Grundklasse; w₁=x für K.",
+          "Gegenprüfung": "Berechne die mod-2-Schnittpaarung in genau dieser Basis und überprüfe y∪w₁."
+        }
+      },
+      "via": [
+        "$dot"
+      ],
+      "ref": "$p_cup"
+    },
+    {
+      "op": "create",
+      "actor": "I-1",
+      "payload": {
+        "type": "evidence",
+        "source": "$orii",
+        "locator": "§4.1, S. 17, Gl. (4.10)–(4.11)",
+        "evidence_kind": "textual",
+        "extraction": "Paraphrase, kein Zitat. Unabhängige Extraktionsprüfung ausstehend."
+      },
+      "via": [
+        "$dot"
+      ],
+      "ref": "$e_p_cup"
+    },
+    {
+      "op": "link",
+      "actor": "I-1",
+      "payload": {
+        "src": "$p_cup",
+        "rel": "HAS_EVIDENCE",
+        "dst": "$e_p_cup"
+      },
+      "via": [
+        "$dot"
+      ]
+    },
+    {
+      "op": "link",
+      "actor": "I-1",
+      "payload": {
+        "src": "$p_cup",
+        "rel": "USES_METHOD",
+        "dst": "$parity"
+      },
+      "via": [
+        "$dot"
+      ]
+    },
+    {
+      "op": "claim",
+      "actor": "I-1",
+      "payload": {
+        "statement": "Die topologische T-Dualität in der pg-Konstruktion liefert nach Quotient eine Kleinflasche mit dem H¹-Twist der Orientierungsklasse.",
+        "category": "MODEL",
+        "modality": "suggestion",
+        "scope": "Topologische, gradierte K-Theorie im freien Gleitquotienten.",
+        "assumptions": [
+          {
+            "new": "Die freie äquivariante Konstruktion aus §6.2.2 und die eingezeichnete T_R-Abbildung werden vorausgesetzt."
+          }
+        ],
+        "domain_context": "Kleinflaschen-Literaturpilot; Wiedergabe einer Autorenaussage",
+        "conditions": {
+          "Konvention": "H¹-Twist c wird nach Quotient als Orientierungsklasse gelesen; kein physikalischer Pin-Lift.",
+          "Gegenprüfung": "Prüfe den Abstieg von c und die Gradverschiebung entlang der T_R-Abbildung."
+        }
+      },
+      "via": [
+        "$dot"
+      ],
+      "ref": "$g_dual"
+    },
+    {
+      "op": "create",
+      "actor": "I-1",
+      "payload": {
+        "type": "evidence",
+        "source": "$gomi",
+        "locator": "§6.2.2, S. 31, Gl. (30), Bemerkung 6.1",
+        "evidence_kind": "textual",
+        "extraction": "Paraphrase, kein Zitat. Unabhängige Extraktionsprüfung ausstehend."
+      },
+      "via": [
+        "$dot"
+      ],
+      "ref": "$e_g_dual"
+    },
+    {
+      "op": "link",
+      "actor": "I-1",
+      "payload": {
+        "src": "$g_dual",
+        "rel": "HAS_EVIDENCE",
+        "dst": "$e_g_dual"
+      },
+      "via": [
+        "$dot"
+      ]
+    },
+    {
+      "op": "link",
+      "actor": "I-1",
+      "payload": {
+        "src": "$g_dual",
+        "rel": "USES_METHOD",
+        "dst": "$td"
+      },
+      "via": [
+        "$dot"
+      ]
+    },
+    {
+      "op": "claim",
+      "actor": "I-1",
+      "payload": {
+        "statement": "Für die gewöhnliche komplexe K-Theorie der Kleinflasche geben Gomi und Thiang K⁰(K) ≅ ℤ ⊕ ℤ/2 an.",
+        "category": "MODEL",
+        "modality": "suggestion",
+        "scope": "Additive Gruppenstruktur in Grad null; nicht H¹(K;o).",
+        "assumptions": [
+          {
+            "new": "K ist die geschlossene Kleinflasche; verwendet wird gewöhnliche komplexe K-Theorie."
+          }
+        ],
+        "domain_context": "Kleinflaschen-Literaturpilot; Wiedergabe einer Autorenaussage",
+        "conditions": {
+          "Konvention": "K⁰ ist nicht die verdrehte integrale Kohomologie.",
+          "Gegenprüfung": "Stelle die additive Gruppe per Atiyah–Hirzebruch-Spektralsequenz oder Zellrechnung nach."
+        }
+      },
+      "via": [
+        "$dot"
+      ],
+      "ref": "$g_torsion"
+    },
+    {
+      "op": "create",
+      "actor": "I-1",
+      "payload": {
+        "type": "evidence",
+        "source": "$gomi",
+        "locator": "§6.2.2, S. 31, Bemerkung 6.2",
+        "evidence_kind": "textual",
+        "extraction": "Paraphrase, kein Zitat. Unabhängige Extraktionsprüfung ausstehend."
+      },
+      "via": [
+        "$dot"
+      ],
+      "ref": "$e_g_torsion"
+    },
+    {
+      "op": "link",
+      "actor": "I-1",
+      "payload": {
+        "src": "$g_torsion",
+        "rel": "HAS_EVIDENCE",
+        "dst": "$e_g_torsion"
+      },
+      "via": [
+        "$dot"
+      ]
+    },
+    {
+      "op": "link",
+      "actor": "I-1",
+      "payload": {
+        "src": "$g_torsion",
+        "rel": "USES_METHOD",
+        "dst": "$td"
+      },
+      "via": [
+        "$dot"
+      ]
+    },
+    {
+      "op": "claim",
+      "actor": "I-1",
+      "payload": {
+        "statement": "Tetra und Didi haben gleiche skalare Laplace-Spektren mit Multiplizitäten und nichtisomorphe Holonomiegruppen ℤ/4 bzw. ℤ/2×ℤ/2.",
+        "category": "MODEL",
+        "modality": "suggestion",
+        "scope": "Explizites Paar kompakter orientierbarer flacher 3-Mannigfaltigkeiten; nicht die Klasse flacher Kleinflaschen.",
+        "assumptions": [
+          {
+            "new": "Verwendet werden die Metriken und Quotientengruppen des Beispiels, nicht beliebige Skalierungen."
+          }
+        ],
+        "domain_context": "Kleinflaschen-Literaturpilot; Wiedergabe einer Autorenaussage",
+        "conditions": {
+          "Konvention": "Skalar = Laplace-Operator auf Funktionen; Holonomie = linearer Teil der ebenen Deckgruppe.",
+          "Gegenprüfung": "Finde eine Eigenwertmultiplizität, die in den angegebenen Metriken abweicht, oder widerlege die Berechnung einer Holonomiegruppe."
+        }
+      },
+      "via": [
+        "$dot"
+      ],
+      "ref": "$d_scalar"
+    },
+    {
+      "op": "create",
+      "actor": "I-1",
+      "payload": {
+        "type": "evidence",
+        "source": "$doyle",
+        "locator": "arXiv S. 4–6: Holonomie; Abschnitte Isospectral und Matching eigenfunctions",
+        "evidence_kind": "textual",
+        "extraction": "Paraphrase, kein Zitat. Unabhängige Extraktionsprüfung ausstehend."
+      },
+      "via": [
+        "$dot"
+      ],
+      "ref": "$e_d_scalar"
+    },
+    {
+      "op": "link",
+      "actor": "I-1",
+      "payload": {
+        "src": "$d_scalar",
+        "rel": "HAS_EVIDENCE",
+        "dst": "$e_d_scalar"
+      },
+      "via": [
+        "$dot"
+      ]
+    },
+    {
+      "op": "link",
+      "actor": "I-1",
+      "payload": {
+        "src": "$d_scalar",
+        "rel": "USES_METHOD",
+        "dst": "$spectral"
+      },
+      "via": [
+        "$dot"
+      ]
+    },
+    {
+      "op": "claim",
+      "actor": "I-1",
+      "payload": {
+        "statement": "Bei Tetra und Didi unterscheidet schon die Multiplizität des Eigenwerts null im 1-Formen-Laplacian die beiden Räume.",
+        "category": "MODEL",
+        "modality": "suggestion",
+        "scope": "Dasselbe orientierbare flache 3D-Paar; keine Behauptung über den gesamten Klassenraum.",
+        "assumptions": [
+          {
+            "new": "Für geschlossene Riemannsche Mannigfaltigkeiten ist die Nullmodenzahl der 1-Formen b₁."
+          }
+        ],
+        "domain_context": "Kleinflaschen-Literaturpilot; Wiedergabe einer Autorenaussage",
+        "conditions": {
+          "Konvention": "Es handelt sich um den Hodge-Laplacian auf gewöhnlichen 1-Formen.",
+          "Gegenprüfung": "Berechne die invariante 1-Formen-Dimension für beide Holonomiegruppen; Gleichheit würde die Unterscheidung widerlegen."
+        }
+      },
+      "via": [
+        "$dot"
+      ],
+      "ref": "$d_forms"
+    },
+    {
+      "op": "create",
+      "actor": "I-1",
+      "payload": {
+        "type": "evidence",
+        "source": "$doyle",
+        "locator": "arXiv S. 16, Absatz Laplacian on forms",
+        "evidence_kind": "textual",
+        "extraction": "Paraphrase, kein Zitat. Unabhängige Extraktionsprüfung ausstehend."
+      },
+      "via": [
+        "$dot"
+      ],
+      "ref": "$e_d_forms"
+    },
+    {
+      "op": "link",
+      "actor": "I-1",
+      "payload": {
+        "src": "$d_forms",
+        "rel": "HAS_EVIDENCE",
+        "dst": "$e_d_forms"
+      },
+      "via": [
+        "$dot"
+      ]
+    },
+    {
+      "op": "link",
+      "actor": "I-1",
+      "payload": {
+        "src": "$d_forms",
+        "rel": "USES_METHOD",
+        "dst": "$spectral"
+      },
+      "via": [
+        "$dot"
+      ]
+    },
+    {
+      "op": "create",
+      "actor": "I-1",
+      "payload": {
+        "type": "question",
+        "text": "Welche Spektraldaten unterscheiden die in Teil IV zugelassenen flachen Quotienten, wenn nur das skalare Spektrum oder nur die summierte Supertrace bekannt ist?",
+        "review_note": "Eigener Vorschlag. Klasse und Zusatzsignaturen vor Beginn fixieren; kein beanspruchtes Gegenbeispiel zu C-39."
+      },
+      "via": [
+        "$dot"
+      ],
+      "ref": "$q_inverse"
+    },
+    {
+      "op": "link",
+      "actor": "I-1",
+      "payload": {
+        "src": "$p_trace",
+        "rel": "MOTIVATES",
+        "dst": "Q-3",
+        "note": "Methodische Probe der Paritätseinsetzung; der 2D-Trace berechnet nicht die 11D-Charaktere."
+      },
+      "via": [
+        "$dot"
+      ]
+    },
+    {
+      "op": "link",
+      "actor": "I-1",
+      "payload": {
+        "src": "$d_scalar",
+        "rel": "MOTIVATES",
+        "dst": "$q_inverse",
+        "note": "Das 3D-Beispiel widerlegt die allgemeine, nicht die auf K eingeschränkte Rekonstruktion."
+      },
+      "via": [
+        "$dot"
+      ]
+    },
+    {
+      "op": "link",
+      "actor": "I-1",
+      "payload": {
+        "src": "$d_forms",
+        "rel": "MOTIVATES",
+        "dst": "$q_inverse",
+        "note": "Getrennte Formenspektren können zusätzliche Information tragen."
+      },
+      "via": [
+        "$dot"
+      ]
+    }
+  ],
+  "comparisons_not_asserted": [
+    {
+      "from": "$p_cup",
+      "to": [
+        "C-6",
+        "C-11"
+      ],
+      "finding": "Vergleich der Konventionen; mod 2 und integrale Orientierungskoeffizienten sind nicht dasselbe."
+    },
+    {
+      "from": "$g_dual",
+      "to": [
+        "C-4",
+        "C-6",
+        "C-7",
+        "C-54"
+      ],
+      "finding": "Mathematisches Vergleichsresultat, keine Reproduktion des AOA-Massenspektrums oder der Supergravitationsdeutung."
+    },
+    {
+      "from": "$d_scalar",
+      "to": [
+        "C-38",
+        "C-39",
+        "C-45"
+      ],
+      "finding": "Kritische Grenze einer möglichen inversen Verallgemeinerung, kein Widerspruch zu den vorwärts gerichteten Determinanten-Claims."
+    }
+  ]
+}

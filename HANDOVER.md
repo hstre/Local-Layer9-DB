@@ -7,6 +7,8 @@ weiterarbeiten, ohne dass der Projektleiter den Stand aus dem Gedächtnis rekons
 Zuletzt aktualisiert: 2026-12-18 (ADR-0013 angenommen, `data/` auf Generation 12 übergegangen,
 Operation 285).
 
+**Offene Literaturvorschläge zur Kleinflasche:** [Eingang zur Gegenprüfung](research/kleinflasche/literatur/README.md). Neue Pakete dort nachsehen; sie sind noch nicht in `data/` oder `WORK_QUEUE.md` übernommen.
+
 ## 1. Commit und Arbeitsstand
 
 - **Repository und Branch:** `hstre/Local-Layer9-DB`, Branch `claude/sleepy-galileo-91n3x2`.
