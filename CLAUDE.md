@@ -169,7 +169,9 @@ MIVP 2.1.
   repository (`ensure_private_location`); completeness is set by a human and monitored (a session
   counts only when ended by its own observer with a matching `count`); public pages carry only
   synthetic data (`site.PUBLIC_REAL_DATA`); the CI reproduction run is the first observer (proposal
-  only). The dashboard (`site.py`) is a derived, periodic view; no Pages deploy.
+  only); the research harness is the second (`research/observer.py`, standard runs only, never
+  the efficacy test; prompt hashes and sizes, never prompt text; a failed call is never
+  `delivered`). The dashboard (`site.py`) is a derived, periodic view; no Pages deploy.
 - **Honest MIVP.** Hosted chat models get at most `declared` identity; never label it attested.
 
 ## Working rules

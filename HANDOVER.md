@@ -193,7 +193,16 @@ Zuletzt aktualisiert: 2026-12-17.
       enthalten noch ein `register_identity` für den Läufer. I-5 existiert jetzt. Vor dem
       Anwenden den Vorschlag neu erzeugen (das Werkzeug erkennt die vorhandene Identität),
       sonst entsteht eine zweite Identität gleichen Namens.
-    - **Offen:** Forschungs-Harness als zweiter Beobachter.
+    - **Forschungs-Harness als zweiter Beobachter** (ADR-0012 §9):
+      - `research/observer.py` und `runner --activity-out DIR`; nur für den Standardlauf, nicht
+        für den Wirksamkeitstest.
+      - Je Modellaufruf eine Sitzung: ausgeliefert, bearbeitet (Antwort-Hash), fehlgeschlagen,
+        Kosten. Kein Prompt-Text.
+      - Getestet mit simulierten Modellen (`tests/test_research_observer.py`).
+      - Noch kein echter Lauf ist beobachtet worden, und keine früheren Läufe wurden
+        rekonstruiert.
+      - Offen: Arbeitsbehauptungen der Modelle erfassen; `--activity-out` im Workflow
+        `l9-research` als Artefakt (eine Workflow-Änderung, braucht Freigabe).
     - **Offen:**
       - Gegenreview durch ChatGPT;
       - Entscheidungen zu ADR-0012 §5 (Speicherort, Lesart „gelesen“, Vollständigkeit,

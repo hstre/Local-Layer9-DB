@@ -484,4 +484,58 @@ Datum: 2026-12-18. Der Projektleiter hat die fünf Empfehlungen der Gegenprüfun
      Ausgabe, die der Lauf nicht erzeugte, wird „widerlegt“.
    - **Grenze:** Beobachter und Läufer sind zwei Werkzeug-Identitäten desselben Workflow-Laufs.
      Der Nachweis ist so stark wie der GitHub-Runner, nicht stärker.
-   - Der Forschungs-Harness folgt als zweiter Beobachter, nicht in diesem Schritt.
+   - Der Forschungs-Harness folgt als zweiter Beobachter (§9).
+
+## 9. Zweiter Beobachter: der Forschungs-Harness
+
+Umsetzung von §8 Punkt 5, zweiter Teil (`layer9db/research/observer.py`).
+
+- **Was der Harness sieht.** Er baut jeden Prompt und empfängt jede Antwort. Die Modelle
+  werden zustandslos und ohne Werkzeuge aufgerufen. Was ein Modell in einem Aufruf erhält, geht
+  also vollständig durch den Harness.
+- **Wie er aufzeichnet.** `ObservingClient` umhüllt den Client des Laufs und zeichnet jeden
+  Aufruf auf. Am Aufruf selbst ändert er nichts. Orchestrator, Prompts und der eingefrorene
+  Wirksamkeitstest (ADR-0008) bleiben unverändert. Die Anbindung gilt nur für den
+  Standardlauf (`--activity-out`), nicht für `--experiment efficacy`.
+- **Vorschlag je Lauf** (gehört zum Knoten des Laufs, `experiments/<run>`, nicht zu `data/`):
+  - `register_observer`: Die Harness-Identität des Laufs wird als Beobachter angemeldet.
+    Anmeldender ist der Operator des Laufs (Mensch).
+  - Kanäle:
+    - `delivered` vollständig;
+    - `processed` teilweise;
+    - bei echten Läufen `cost` vollständig.
+  - `register_resource` je verschiedenem Prompt:
+    - `prompt/<hash>`, Art `data`, Einheit Byte;
+    - die Größe ist die Länge des kanonischen Prompts;
+    - kein öffentliches Label.
+  - `define_order` `RUN-<run>`:
+    - Gegenstand sind die Claims des Laufs. Damit greift die Verdeckung blinder Runden.
+    - Teilnehmer sind die Modell-Identitäten, `observed_only`.
+  - Je Aufruf eine Sitzung, beendet mit überwachter Zählung:
+    - `delivered` (ganzer Prompt);
+    - `processed` (Hash der Antwort);
+    - bei Fehlern statt dessen `failed`;
+    - bei echten Läufen zusätzlich `cost` laut API.
+  - Ein fehlgeschlagener Aufruf gilt nie als ausgeliefert. Ob die Anfrage den Anbieter
+    erreichte, ist unbekannt.
+  - Der Prompt-Text steht nicht im Vorschlag, nur Hash und Größe.
+  - Parallele Aufrufe werden fest sortiert. Ein simulierter Lauf ergibt bei Wiederholung
+    denselben Vorschlag.
+- **Speicherort und Anwendung:**
+  - `--activity-out` innerhalb des öffentlichen Repos wird abgewiesen.
+  - Angewandt wird mit
+    `tools/apply_activity_proposal.py experiments/<run> <privates Verzeichnis> <vorschlag>`,
+    nur nach Freigabe.
+- **Prüfbar.** Eine Lesebehauptung eines Modells zu seinem eigenen Prompt ist auf beiden Stufen
+  „gedeckt“. Eine Behauptung zu einem Prompt, den es nie erhielt, ist auf der Stufe
+  „ausgeliefert“ „widerlegt“. Auf der Stufe „bearbeitet“ bleibt sie „nicht entscheidbar“, weil
+  dieser Kanal nie vollständig ist (`tests/test_research_observer.py`).
+- **Grenzen:**
+  - `processed` heißt nur: Zu genau diesem Prompt liegt eine Antwort vor. Ob das Modell ihn
+    verstanden oder ganz berücksichtigt hat, zeigt der Eintrag nicht.
+  - Harness und Lauf sind derselbe Prozess. Die Harness-Identität ist erklärt, nicht signiert.
+  - Arbeitsbehauptungen der Modelle werden noch nicht aus ihren Antworten gewonnen. Urteile
+    entstehen erst, wenn erklärte Behauptungen erfasst werden. Bis dahin zeigt das Journal nur
+    Nachweise.
+  - Frühere Läufe werden nicht nachträglich aus `responses.jsonl` rekonstruiert (§2.9). Das
+    wäre eine eigene, freizugebende Entscheidung.

@@ -19,8 +19,9 @@ import time
 from pathlib import Path
 from typing import Any
 
+from ..activity import ActivityError, ensure_private_location
 from ..engine import Layer9
-from . import efficacy, evaluate, prompts, reparse, report, simulate
+from . import efficacy, evaluate, observer, prompts, reparse, report, simulate
 from .models import (
     RESERVE_CHARS_PER_TOKEN,
     RESERVE_OUTPUT_FACTOR,
@@ -31,6 +32,7 @@ from .models import (
     SimulatedClient,
     fetch_prices,
 )
+from .observer import ObservingClient
 from .orchestrator import ResearchRun, RunConfig
 
 DEFAULT_CONFIG = Path("research/config.json")
@@ -118,6 +120,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--raw", type=Path, help="efficacy: path of the raw record (JSON)")
     ap.add_argument("--parallel", type=int, help="override the number of parallel calls "
                     "(operational only: fewer parallel calls need less reservation headroom)")
+    ap.add_argument("--activity-out", type=Path,
+                    help="write an activity proposal (ADR-0012: the harness as observer) here; "
+                    "outside the public repository, applied only after approval")
     args = ap.parse_args(argv)
 
     conf = load_config(args.config)
@@ -164,6 +169,13 @@ def main(argv: list[str] | None = None) -> int:
             print(f"refused: {exc}", file=sys.stderr)
             return 2
     home = args.home or Path("experiments") / f"{args.run_id}-{args.mode}"
+    if args.activity_out:
+        try:
+            ensure_private_location(args.activity_out)
+        except ActivityError as exc:
+            print(f"refused: {exc}", file=sys.stderr)
+            return 2
+        client = ObservingClient(client)
     db = Layer9(home)
     try:
         run = ResearchRun(db, client, cfg)
@@ -173,6 +185,16 @@ def main(argv: list[str] | None = None) -> int:
             run.result.stopped = str(exc)
             result = run.result
         db.verify()
+        if args.activity_out:
+            prop = observer.proposal(
+                client.calls, db.conn, run_id=args.run_id,
+                question=f"Forschungsdurchlauf {args.run_id} ({case_set})",
+                operator=run.operator, harness=run.harness, models=run.result.models,
+                real=args.mode == "run")
+            prop["node"] = str(home)
+            args.activity_out.mkdir(parents=True, exist_ok=True)
+            (args.activity_out / "activity_proposal.json").write_text(
+                json.dumps(prop, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     finally:
         db.close()
     reparse.write(home / "responses.jsonl", run.result.responses)
