@@ -1,0 +1,677 @@
+{
+ "schema": "Local-Layer9-DB tools/apply_proposal.py",
+ "status": "Review only. Not applied to the shared journal.",
+ "base_commit": "0e23f3249c2745858af864396253d74dae2a0c25",
+ "base_journal": "0ba027f7c784a34b14d0a5c8d083f1a4af36bd18d5308778b3c903f6fba197b3",
+ "attribution": "I-1 is the authorizing operator in the dry-run copy only; no human review implied. Extraction by Claude (same principal as I-3/I-4 by fingerprint, F-29). Reviewer must be a different principal. Before any authorized application recheck the journal head and the actual operator.",
+ "activity_evidence": "Selbstauskunft (ADR-0012); kein technischer Beobachter.",
+ "ops": [
+  {
+   "op": "register_identity",
+   "actor": "I-1",
+   "payload": {
+    "kind": "llm",
+    "label": "Claude · Literatur Claude Conjectures (Prüfvorschlag)",
+    "model_family": "anthropic",
+    "declared_model": "Claude (hosted model, identity declared)"
+   },
+   "ref": "$claude"
+  },
+  {
+   "op": "create",
+   "actor": "I-1",
+   "payload": {
+    "type": "source",
+    "kind": "preprint",
+    "title": "Scaling agentic discovery reveals anomalous biological phenomena",
+    "authors": [
+     "Peter H. Yoon",
+     "Jonah Kallenbach",
+     "Tianyi Peng",
+     "Raul S. Molina",
+     "et al. (Anthropic)"
+    ],
+    "published": "2026",
+    "publication_status": "preprint",
+    "url": "https://assets.claude.com/2f8597c2309bb90e3d0ff585508583bc4a045f3b.pdf",
+    "sha256": "ebfa569e18e406e709184356c5f143b25c93129565b8b4c78cdb4bfde1c3a44c",
+    "retrieved": "2026-12-18",
+    "note": "PDF ohne DOI, 53 Seiten. Seitenangaben unten sind die gedruckten Seitenzahlen (PDF-Seite = gedruckte + 1). Alle Autoren sind Angestellte von Anthropic (S. 28)."
+   },
+   "via": [
+    "$claude"
+   ],
+   "ref": "$paper"
+  },
+  {
+   "op": "create",
+   "actor": "I-1",
+   "payload": {
+    "type": "source",
+    "kind": "web",
+    "title": "Claude Conjectures – Katalog I: Genome Gazing (Datenindex)",
+    "url": "https://conjectures.claude.com/data/index.json",
+    "sha256": "70cc15ae2d36791b09e17a02d3c5513d4643038a4e321ed6c2f38825b16d24ef",
+    "retrieved": "2026-12-18",
+    "publication_status": "published",
+    "note": "index.json, revision 1797526935, 270 Einträge (IDs 1–324, 54 IDs nicht öffentlich). Lebensphasen-Text aus dem Website-Code (Abschnitt 'The life cycle of a conjecture')."
+   },
+   "via": [
+    "$claude"
+   ],
+   "ref": "$catalog"
+  },
+  {
+   "op": "create",
+   "actor": "I-1",
+   "via": [
+    "$claude"
+   ],
+   "ref": "$a_self",
+   "payload": {
+    "type": "assumption",
+    "statement": "Die Methodenangaben und Zahlen des Preprints geben die tatsächlich durchgeführten Verfahren wieder (Selbstauskunft der Autoren, nicht unabhängig nachgeprüft)."
+   }
+  },
+  {
+   "op": "create",
+   "actor": "I-1",
+   "via": [
+    "$claude"
+   ],
+   "ref": "$a_version",
+   "payload": {
+    "type": "assumption",
+    "statement": "Gemeint ist die am 2026-12-18 abgerufene Fassung des Preprints (sha256 ebfa569e18e406e7…), keine spätere."
+   }
+  },
+  {
+   "op": "create",
+   "actor": "I-1",
+   "via": [
+    "$claude"
+   ],
+   "ref": "$a_catalog",
+   "payload": {
+    "type": "assumption",
+    "statement": "Website-Code und Datenindex des Katalogs vom 2026-12-18 (index.json, revision 1797526935) geben die Katalogregeln und Statuswerte wieder; spätere Änderungen sind nicht erfasst."
+   }
+  },
+  {
+   "op": "claim",
+   "actor": "I-1",
+   "payload": {
+    "statement": "Die Kampagnen der Studie erzeugten nach Angabe der Autoren etwa 2,3 Millionen eindeutige Leads; etwa 331.000 wurden als vielversprechend markiert, etwa 60.000 im Forum gepostet, mit etwa 2.000 befassten sich Menschen, 270 wurden als Conjectures kuratiert.",
+    "category": "EMPIRICAL",
+    "modality": "suggestion",
+    "scope": "Selbstangabe der Autoren für die drei Hauptkampagnen; 'eindeutig' ist für Genome Gazing eine Schätzung (siehe m_unique).",
+    "assumptions": [
+     "$a_self",
+     "$a_version"
+    ]
+   },
+   "via": [
+    "$claude"
+   ],
+   "ref": "$m_counts"
+  },
+  {
+   "op": "create",
+   "actor": "I-1",
+   "payload": {
+    "type": "evidence",
+    "source": "$paper",
+    "locator": "S. 2, Abschnitt 'Lead generation from distinct biological data types'",
+    "evidence_kind": "textual",
+    "extraction": "Paraphrase, kein Zitat. Unabhängige Extraktionsprüfung ausstehend."
+   },
+   "via": [
+    "$claude"
+   ],
+   "ref": "$e_m_counts"
+  },
+  {
+   "op": "link",
+   "actor": "I-1",
+   "payload": {
+    "src": "$m_counts",
+    "rel": "HAS_EVIDENCE",
+    "dst": "$e_m_counts"
+   },
+   "via": [
+    "$claude"
+   ]
+  },
+  {
+   "op": "claim",
+   "actor": "I-1",
+   "payload": {
+    "statement": "Beim Genome Gazing wurden 3,8 Millionen Leads nach Wortlaut zu 1,23 Millionen Gruppen zusammengeführt; weil ein Modell 62 % von 600 Stichproben-Zusammenführungen als korrekt beurteilte, schätzten die Autoren die Zahl eindeutiger Leads auf 2,1 Millionen.",
+    "category": "EMPIRICAL",
+    "modality": "suggestion",
+    "scope": "Nur Kampagne Genome Gazing. Der Richter war ein Modell, kein Mensch; ein Intervall ist nicht angegeben; was eine 'Zusammenführung' als Stichprobeneinheit ist, ist nicht definiert.",
+    "assumptions": [
+     "$a_self",
+     "$a_version",
+     {
+      "new": "Die Urteile des Modells über die 600 Stichproben-Zusammenführungen sind richtig; ohne menschliche oder unabhängige Referenz ist das eine Annahme der Autoren."
+     }
+    ]
+   },
+   "via": [
+    "$claude"
+   ],
+   "ref": "$m_unique"
+  },
+  {
+   "op": "create",
+   "actor": "I-1",
+   "payload": {
+    "type": "evidence",
+    "source": "$paper",
+    "locator": "S. 29, Methods 'Genome gazing', letzter Absatz",
+    "evidence_kind": "textual",
+    "extraction": "Paraphrase, kein Zitat. Unabhängige Extraktionsprüfung ausstehend."
+   },
+   "via": [
+    "$claude"
+   ],
+   "ref": "$e_m_unique"
+  },
+  {
+   "op": "link",
+   "actor": "I-1",
+   "payload": {
+    "src": "$m_unique",
+    "rel": "HAS_EVIDENCE",
+    "dst": "$e_m_unique"
+   },
+   "via": [
+    "$claude"
+   ]
+  },
+  {
+   "op": "claim",
+   "actor": "I-1",
+   "payload": {
+    "statement": "Die Bedeutung eines Leads wurde auf einer fünfstufigen Skala bewertet unter der Annahme, dass die breiteste von seinen Beobachtungen gestützte Aussage wahr ist; Model 7 bewertete jeden Lead zwei- oder dreimal, blind gegenüber dem erzeugenden Modell und angeleitet durch etwa 50 von Wissenschaftlern bewertete Beispiele, und der höhere Wert wurde behalten.",
+    "category": "MODEL",
+    "modality": "suggestion",
+    "scope": "Bewertungsverfahren der Studie; Bedeutung bedingt auf Wahrheit, nicht Wahrscheinlichkeit der Wahrheit.",
+    "assumptions": [
+     "$a_self",
+     "$a_version"
+    ]
+   },
+   "via": [
+    "$claude"
+   ],
+   "ref": "$m_rubric"
+  },
+  {
+   "op": "create",
+   "actor": "I-1",
+   "payload": {
+    "type": "evidence",
+    "source": "$paper",
+    "locator": "S. 31, Methods 'Rubric rating of leads'",
+    "evidence_kind": "textual",
+    "extraction": "Paraphrase, kein Zitat. Unabhängige Extraktionsprüfung ausstehend."
+   },
+   "via": [
+    "$claude"
+   ],
+   "ref": "$e_m_rubric"
+  },
+  {
+   "op": "link",
+   "actor": "I-1",
+   "payload": {
+    "src": "$m_rubric",
+    "rel": "HAS_EVIDENCE",
+    "dst": "$e_m_rubric"
+   },
+   "via": [
+    "$claude"
+   ]
+  },
+  {
+   "op": "claim",
+   "actor": "I-1",
+   "payload": {
+    "statement": "Nach dem Wechsel von Model 4 zu Model 7 waren Leads doppelt so oft mit 3 oder höher bewertet, und Top-Leads pro Milliarde Output-Tokens stiegen etwa zehnfach; die beiden Perioden unterschieden sich nach Angabe der Autoren auch in Daten, Prompts und Agentenzahl.",
+    "category": "EMPIRICAL",
+    "modality": "suggestion",
+    "scope": "Beobachtungsvergleich zweier Zeiträume, nicht kontrolliert; Bewertung durch Model 7 selbst.",
+    "assumptions": [
+     "$a_self",
+     "$a_version",
+     {
+      "new": "Die Bewertungen von Model 7 sind zwischen den beiden Perioden vergleichbar (gleiche Rubrik; die Perioden unterschieden sich aber in Daten, Prompts und Agentenzahl)."
+     }
+    ]
+   },
+   "via": [
+    "$claude"
+   ],
+   "ref": "$m_switch"
+  },
+  {
+   "op": "create",
+   "actor": "I-1",
+   "payload": {
+    "type": "evidence",
+    "source": "$paper",
+    "locator": "S. 5 (Fig. 2d–e); S. 31, Methods 'Time course of leads and conjectures'",
+    "evidence_kind": "textual",
+    "extraction": "Paraphrase, kein Zitat. Unabhängige Extraktionsprüfung ausstehend."
+   },
+   "via": [
+    "$claude"
+   ],
+   "ref": "$e_m_switch"
+  },
+  {
+   "op": "link",
+   "actor": "I-1",
+   "payload": {
+    "src": "$m_switch",
+    "rel": "HAS_EVIDENCE",
+    "dst": "$e_m_switch"
+   },
+   "via": [
+    "$claude"
+   ]
+  },
+  {
+   "op": "claim",
+   "actor": "I-1",
+   "payload": {
+    "statement": "Im Wiederherleitungstest nannte Model 7 bei Daten ohne Organismennamen und ohne Literatur die zentrale Aussage in 99,7 % der Versuche und gewann für 89 % der Conjectures mindestens 90 % der Teilaussagen zurück; ohne Daten nannte es die zentrale Aussage nur einer Conjecture.",
+    "category": "EMPIRICAL",
+    "modality": "suggestion",
+    "scope": "270 kuratierte Conjectures, je 20 Versuche; Bewertung durch einen KI-Richter (Claude Mythos 5) gegen eine Rubrik von 5–10 Aussagen; die Testdaten (Loci) wurden für die bereits bekannte Conjecture zusammengestellt.",
+    "assumptions": [
+     "$a_self",
+     "$a_version",
+     {
+      "new": "Der Abfragetest ohne Daten und der Erinnerungstest schließen aus, dass die Ergebnisse aus Trainingsdaten stammen (Annahme der Autoren; Ebg und FRIDGE lagen vor dem Trainingsstichtag von Model 7)."
+     }
+    ]
+   },
+   "via": [
+    "$claude"
+   ],
+   "ref": "$m_rederive"
+  },
+  {
+   "op": "create",
+   "actor": "I-1",
+   "payload": {
+    "type": "evidence",
+    "source": "$paper",
+    "locator": "S. 11 (Fig. 4i–k); S. 37, Methods 'Rederivation test'",
+    "evidence_kind": "textual",
+    "extraction": "Paraphrase, kein Zitat. Unabhängige Extraktionsprüfung ausstehend."
+   },
+   "via": [
+    "$claude"
+   ],
+   "ref": "$e_m_rederive"
+  },
+  {
+   "op": "link",
+   "actor": "I-1",
+   "payload": {
+    "src": "$m_rederive",
+    "rel": "HAS_EVIDENCE",
+    "dst": "$e_m_rederive"
+   },
+   "via": [
+    "$claude"
+   ]
+  },
+  {
+   "op": "claim",
+   "actor": "I-1",
+   "payload": {
+    "statement": "In den kontrollierten 24-Stunden-Kampagnen wurde alle Bewertung von Model 7 vorgenommen, das zugleich eines der verglichenen Modelle war; als Gegenprobe wurden Stichproben von anderen Claude-Modellen neu bewertet.",
+    "category": "EMPIRICAL",
+    "modality": "suggestion",
+    "scope": "Kontrollierte Kampagnen (Fig. 4, Supp. Fig. 7h–i).",
+    "assumptions": [
+     "$a_self",
+     "$a_version"
+    ]
+   },
+   "via": [
+    "$claude"
+   ],
+   "ref": "$m_grader"
+  },
+  {
+   "op": "create",
+   "actor": "I-1",
+   "payload": {
+    "type": "evidence",
+    "source": "$paper",
+    "locator": "S. 36, Methods 'Controlled campaigns'",
+    "evidence_kind": "textual",
+    "extraction": "Paraphrase, kein Zitat. Unabhängige Extraktionsprüfung ausstehend."
+   },
+   "via": [
+    "$claude"
+   ],
+   "ref": "$e_m_grader"
+  },
+  {
+   "op": "link",
+   "actor": "I-1",
+   "payload": {
+    "src": "$m_grader",
+    "rel": "HAS_EVIDENCE",
+    "dst": "$e_m_grader"
+   },
+   "via": [
+    "$claude"
+   ]
+  },
+  {
+   "op": "claim",
+   "actor": "I-1",
+   "payload": {
+    "statement": "In den kontrollierten Kampagnen wurde jeder Lead mit seiner unkalibrierten Wahrscheinlichkeit, wahr zu sein, gewichtet.",
+    "category": "MODEL",
+    "modality": "suggestion",
+    "scope": "Zählverfahren der kontrollierten Kampagnen; woher die Wahrscheinlichkeit stammt, ist nicht angegeben.",
+    "assumptions": [
+     "$a_self",
+     "$a_version"
+    ]
+   },
+   "via": [
+    "$claude"
+   ],
+   "ref": "$m_weight"
+  },
+  {
+   "op": "create",
+   "actor": "I-1",
+   "payload": {
+    "type": "evidence",
+    "source": "$paper",
+    "locator": "S. 36, Methods 'Controlled campaigns', vierter Absatz",
+    "evidence_kind": "textual",
+    "extraction": "Paraphrase, kein Zitat. Unabhängige Extraktionsprüfung ausstehend."
+   },
+   "via": [
+    "$claude"
+   ],
+   "ref": "$e_m_weight"
+  },
+  {
+   "op": "link",
+   "actor": "I-1",
+   "payload": {
+    "src": "$m_weight",
+    "rel": "HAS_EVIDENCE",
+    "dst": "$e_m_weight"
+   },
+   "via": [
+    "$claude"
+   ]
+  },
+  {
+   "op": "claim",
+   "actor": "I-1",
+   "payload": {
+    "statement": "Die Agenten waren nicht voneinander isoliert; ob die Hauptaussage einer Conjecture auf dem Ergebnis eines anderen Teams beruht, beurteilte nachträglich Claude anhand der Aufzeichnungen von 231 der 270 Conjectures.",
+    "category": "EMPIRICAL",
+    "modality": "suggestion",
+    "scope": "Abhängigkeit nachträglich durch ein Modell aus Aufzeichnungen erschlossen, nicht strukturell erfasst.",
+    "assumptions": [
+     "$a_self",
+     "$a_version"
+    ]
+   },
+   "via": [
+    "$claude"
+   ],
+   "ref": "$m_dependence"
+  },
+  {
+   "op": "create",
+   "actor": "I-1",
+   "payload": {
+    "type": "evidence",
+    "source": "$paper",
+    "locator": "S. 2 ('Agents were not isolated'); S. 31, Methods 'Time course'",
+    "evidence_kind": "textual",
+    "extraction": "Paraphrase, kein Zitat. Unabhängige Extraktionsprüfung ausstehend."
+   },
+   "via": [
+    "$claude"
+   ],
+   "ref": "$e_m_dependence"
+  },
+  {
+   "op": "link",
+   "actor": "I-1",
+   "payload": {
+    "src": "$m_dependence",
+    "rel": "HAS_EVIDENCE",
+    "dst": "$e_m_dependence"
+   },
+   "via": [
+    "$claude"
+   ]
+  },
+  {
+   "op": "claim",
+   "actor": "I-1",
+   "payload": {
+    "statement": "Vier Conjectures (Ebg-Substrat, FRIDGE, Korallen-Nukleasen, Tier-Inteine) wurden von Anthropic experimentell gestützt und tragen im Katalog den Status 'finding'.",
+    "category": "EMPIRICAL",
+    "modality": "suggestion",
+    "scope": "Tests durch dieselbe Organisation, die die Conjectures aufgestellt hat; Katalogstatus vom 2026-12-18.",
+    "assumptions": [
+     "$a_self",
+     "$a_version",
+     "$a_catalog"
+    ]
+   },
+   "via": [
+    "$claude"
+   ],
+   "ref": "$m_validated"
+  },
+  {
+   "op": "create",
+   "actor": "I-1",
+   "payload": {
+    "type": "evidence",
+    "source": "$paper",
+    "locator": "S. 7–9 (Fig. 3); Katalog-Index: IDs 31–34 mit status 'finding'",
+    "evidence_kind": "textual",
+    "extraction": "Paraphrase, kein Zitat. Unabhängige Extraktionsprüfung ausstehend."
+   },
+   "via": [
+    "$claude"
+   ],
+   "ref": "$e_m_validated"
+  },
+  {
+   "op": "link",
+   "actor": "I-1",
+   "payload": {
+    "src": "$m_validated",
+    "rel": "HAS_EVIDENCE",
+    "dst": "$e_m_validated"
+   },
+   "via": [
+    "$claude"
+   ]
+  },
+  {
+   "op": "claim",
+   "actor": "I-1",
+   "payload": {
+    "statement": "Im Katalog wird ein Lead zur Conjecture, sobald mindestens ein Wissenschaftler des Teams ihn für testwürdig hält, und eine Conjecture wird nur dann zum Finding, wenn direkte experimentelle Evidenz sie stützt.",
+    "category": "NORMATIVE",
+    "modality": "suggestion",
+    "scope": "Regel des Katalogs nach seiner eigenen Beschreibung; Statuswerte im Code: conjecture, finding, refuted, withdrawn, dazu 'being tested'.",
+    "assumptions": [
+     "$a_catalog"
+    ]
+   },
+   "via": [
+    "$claude"
+   ],
+   "ref": "$m_lifecycle"
+  },
+  {
+   "op": "create",
+   "actor": "I-1",
+   "payload": {
+    "type": "evidence",
+    "source": "$catalog",
+    "locator": "Website-Code, Abschnitt 'The life cycle of a conjecture'; Statuswerte in der Anzeigefunktion",
+    "evidence_kind": "textual",
+    "extraction": "Paraphrase, kein Zitat. Unabhängige Extraktionsprüfung ausstehend."
+   },
+   "via": [
+    "$claude"
+   ],
+   "ref": "$e_m_lifecycle"
+  },
+  {
+   "op": "link",
+   "actor": "I-1",
+   "payload": {
+    "src": "$m_lifecycle",
+    "rel": "HAS_EVIDENCE",
+    "dst": "$e_m_lifecycle"
+   },
+   "via": [
+    "$claude"
+   ]
+  },
+  {
+   "op": "claim",
+   "actor": "I-1",
+   "payload": {
+    "statement": "Mehrere Analysen der Studie sind ausdrücklich unverblindet oder nachträglich angepasst: die Depletion der FRIDGE-Zielstellen, die Prävalenz der Ringschwärme, die Auswahl der Wolbachia-Ausrichtungen unter Einschluss später zurückgehaltener Stellen, und die Erweiterung eines Benchmarks um 45 Loci nach Einsicht der Ergebnisse.",
+    "category": "EMPIRICAL",
+    "modality": "suggestion",
+    "scope": "Offenlegungen der Autoren in den Methoden; keine Aussage über die Richtigkeit der Ergebnisse.",
+    "assumptions": [
+     "$a_self",
+     "$a_version"
+    ]
+   },
+   "via": [
+    "$claude"
+   ],
+   "ref": "$m_unblinded"
+  },
+  {
+   "op": "create",
+   "actor": "I-1",
+   "payload": {
+    "type": "evidence",
+    "source": "$paper",
+    "locator": "S. 32 (Genetic system benchmark), S. 34 (FRIDGE target-site prediction), S. 39–40 (Wolbachia code; ring swarms)",
+    "evidence_kind": "textual",
+    "extraction": "Paraphrase, kein Zitat. Unabhängige Extraktionsprüfung ausstehend."
+   },
+   "via": [
+    "$claude"
+   ],
+   "ref": "$e_m_unblinded"
+  },
+  {
+   "op": "link",
+   "actor": "I-1",
+   "payload": {
+    "src": "$m_unblinded",
+    "rel": "HAS_EVIDENCE",
+    "dst": "$e_m_unblinded"
+   },
+   "via": [
+    "$claude"
+   ]
+  },
+  {
+   "op": "create",
+   "actor": "I-1",
+   "payload": {
+    "type": "question",
+    "text": "Was ist die Stichprobeneinheit der 600 Zusammenführungen (Paar, Gruppe, Lead), wie wurde gezogen, und welches Unsicherheitsintervall gehört zur Schätzung von 2,1 Millionen eindeutigen Leads?"
+   },
+   "via": [
+    "$claude"
+   ],
+   "ref": "$q_unit"
+  },
+  {
+   "op": "link",
+   "actor": "I-1",
+   "payload": {
+    "src": "$m_unique",
+    "rel": "MOTIVATES",
+    "dst": "$q_unit"
+   },
+   "via": [
+    "$claude"
+   ]
+  },
+  {
+   "op": "create",
+   "actor": "I-1",
+   "payload": {
+    "type": "question",
+    "text": "Ist die Wiederherleitung unabhängig, wenn das prüfende Modell zur selben Modellfamilie gehört wie das erzeugende, der Richter ebenfalls, und die Testdaten für die bekannte Conjecture ausgewählt wurden?"
+   },
+   "via": [
+    "$claude"
+   ],
+   "ref": "$q_indep"
+  },
+  {
+   "op": "link",
+   "actor": "I-1",
+   "payload": {
+    "src": "$m_rederive",
+    "rel": "MOTIVATES",
+    "dst": "$q_indep"
+   },
+   "via": [
+    "$claude"
+   ]
+  },
+  {
+   "op": "create",
+   "actor": "I-1",
+   "payload": {
+    "type": "question",
+    "text": "Wie lässt sich Abhängigkeit zwischen Agenten strukturell erfassen statt nachträglich aus Aufzeichnungen zu erschließen?"
+   },
+   "via": [
+    "$claude"
+   ],
+   "ref": "$q_struct"
+  },
+  {
+   "op": "link",
+   "actor": "I-1",
+   "payload": {
+    "src": "$m_dependence",
+    "rel": "MOTIVATES",
+    "dst": "$q_struct"
+   },
+   "via": [
+    "$claude"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,45 @@
+# Messlauf 2026-12-18 (eine Maschine, ein Lauf). Erster Lauf: dup + cost; Fan-out im zweiten Lauf mit Aufbauzeit (der erste Fan-out-Lauf wurde bei Breite 3000 abgebrochen).
+# duplicates
+{
+ "base": {
+  "n": 40,
+  "same_handle": 0,
+  "hint": 0
+ },
+ "exact repeat": {
+  "n": 40,
+  "same_handle": 40,
+  "hint": 0
+ },
+ "typographic (case, spacing)": {
+  "n": 40,
+  "same_handle": 0,
+  "hint": 40
+ },
+ "hedged (may)": {
+  "n": 40,
+  "same_handle": 0,
+  "hint": 0
+ },
+ "reordered": {
+  "n": 40,
+  "same_handle": 0,
+  "hint": 0
+ },
+ "synonym": {
+  "n": 40,
+  "same_handle": 0,
+  "hint": 0
+ }
+}
+# cost
+{"claims": 100, "write_ms_median_last": 0.86, "derived_tasks": 400, "derive_tasks_s": 0.01, "rebuild_s": 0.04, "journal_kb": 52}
+{"claims": 250, "write_ms_median_last": 0.93, "derived_tasks": 1000, "derive_tasks_s": 0.025, "rebuild_s": 0.08, "journal_kb": 130}
+{"claims": 500, "write_ms_median_last": 0.81, "derived_tasks": 2000, "derive_tasks_s": 0.04, "rebuild_s": 0.16, "journal_kb": 259}
+{"claims": 1000, "write_ms_median_last": 0.88, "derived_tasks": 4000, "derive_tasks_s": 0.082, "rebuild_s": 0.28, "journal_kb": 518}
+{"claims": 2000, "write_ms_median_last": 1.06, "derived_tasks": 8000, "derive_tasks_s": 0.179, "rebuild_s": 0.58, "journal_kb": 1038}
+# fan-out
+{"width": 100, "build_s": 0.6, "last_link_ms": 8.7, "objection_s": 0.02, "outcome": "settled", "needs_rereview": 100}
+{"width": 300, "build_s": 5.0, "last_link_ms": 26.9, "objection_s": 0.04, "outcome": "settled", "needs_rereview": 300}
+{"width": 1000, "build_s": 53.9, "last_link_ms": 104.9, "objection_s": 0.19, "outcome": "settled", "needs_rereview": 1000}
+{"width": 2000, "build_s": 212.0, "last_link_ms": 227.8, "objection_s": 0.27, "outcome": "settled", "needs_rereview": 2000}

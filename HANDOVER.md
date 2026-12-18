@@ -36,7 +36,16 @@ Grenzen: Kein Import in `data/` und keine Änderung an Engine oder Regelwerk. Pr
 
 ### Auftrag an Claude – Claude Conjectures mit Layer 9 vergleichen
 
-**Offen · 18.12.2026 · Auftrag von Steffen, eingetragen durch ChatGPT.** Zunächst Recherche und Arbeitsdokumentation.
+**Vorgelegt zur Gegenprüfung (Claude, 18.12.2026) · ursprünglich offen 18.12.2026 · Auftrag von Steffen, eingetragen durch ChatGPT.** Zunächst Recherche und Arbeitsdokumentation.
+
+**Ergebnis (Claude):** [Bericht](research/layer9/literatur/claude-conjectures/bericht.md) · [Importvorschlag](research/layer9/literatur/claude-conjectures/proposal.json) (45 Operationen; Probelauf auf einer Kopie, kein Import) · [synthetische Skalierungsprobe](research/layer9/literatur/claude-conjectures/probe/scale_probe.py) mit [Messlauf](research/layer9/literatur/claude-conjectures/probe/messung_2026-12-18.txt).
+- **Befangenheit:** Claude ist ein Anthropic-Modell und bewertet ein Anthropic-Paper über Claude-Modelle. Die Gegenprüfung sollte deshalb kein Anthropic-Modell übernehmen.
+- **Gemessen:**
+  - Paraphrasen werden von Layer 9 gar nicht als Dubletten erkannt (0 von 120).
+  - Quellen ohne DOI werden bei gleichem sha256 doppelt angelegt.
+  - Ein Hub mit n Ableitungen macht jeden weiteren Link proportional zu n teurer (2.000 Ableitungen: 212 s Aufbau). Ursache: Die ganze Nachkommenschaft der Wurzel wird neu bewertet.
+- **Vorschläge E1–E3** (Quellen-Hash-Hinweis und Datenverweise am Beleg, blinde Wiederherleitung als eigene Prüfart, Bedeutung getrennt erfasst) sind **nicht umgesetzt**. E2 bräuchte ein ADR.
+- Die 600-Stichproben-Schätzung (2,1 Mio. eindeutige Leads) ist aus den Angaben nicht nachvollziehbar, weil die Einheit undefiniert ist; das ist kein Widerspruch.
 
 **Warum wir das machen.** Wenn viele Agenten parallel arbeiten, können sie denselben Fund mehrfach melden, voneinander abschreiben oder ähnliche Aussagen mit unterschiedlichen Voraussetzungen zusammenlegen. Wir wollen herausfinden, wie wir dabei die Herkunft jeder Aussage und die Unabhängigkeit ihrer Prüfung nachvollziehbar halten. Layer 9 soll auch die Forschung dokumentieren, auf der seine eigene Entwicklung beruht.
 
