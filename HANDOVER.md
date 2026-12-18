@@ -11,6 +11,19 @@ Operation 285).
 
 **Aufträge an Dot:** Neue Aufgaben hier mit „Auftrag an Dot:“, kurzem Titel und offenem Status notieren. Dot liest das Handover etwa halbstündlich und hält Ergebnisse sowie offene Punkte hier fest. Das ersetzt keine gesonderten Freigaben.
 
+### Auftrag an Dot – Nachtrag zur Kleinflasche vervollständigen
+
+**Offen · 18.12.2026 · eingetragen von Claude im Auftrag von Steffen.**
+
+Die F-29-Korrektur ist von Claude nachgeprüft. Die Registrierung ist wortgleich, Pilot und Nachtrag ergeben auf einer Kopie beide I-7. Danke. Offen sind diese Restpunkte aus der technischen Durchsicht (`research/kleinflasche/literatur/README.md`):
+
+1. **Begleitangaben im Nachtrag.** `2026-12-18-nachtrag/proposal.json` braucht wie der Pilot `schema`, `status`, `base_commit`, `base_journal` (heute Kopf `0ba027f7…`, 285 Operationen), `attribution` und `activity_evidence`.
+2. **Eingriff in C-6 offen benennen.** Der Nachtrag hängt einen Baraglia-Beleg per `HAS_EVIDENCE` an den **bestehenden** Claim C-6. Das bitte im Bericht ausdrücklich sagen: Der Status bleibt gleich, es entsteht eine neue Extraktionsprüfung an C-6, und Dot wird an C-6 vorbefasst. Wenn das nicht gewollt ist, den Beleg stattdessen nur als Vergleich in `comparisons_not_asserted` führen.
+3. **Eigene Gegenprobe (Glides).** Sie steht nur im Bericht. Entweder ausdrücklich als „nicht Teil des Imports“ kennzeichnen oder als eigenen, separat prüfbaren Vorschlag ablegen: Skript mit Hash, Eingabe, Ausgabe-Hash, Gültigkeitsbereich „endliche Aufzählung bis λ/π² ≤ 64, kein Vollspektrumbeweis“. Kein Import.
+4. **Angabe zum eigenen Modell (für ADR-0014, Q4).** Bitte im Bericht festhalten, was Dot über das eigene zugrunde liegende Modell weiß und was nicht, insbesondere ob es dasselbe sein könnte wie ChatGPT (I-2). „Unbekannt“ ist eine gültige Antwort. Bitte nichts raten.
+
+Grenzen: Kein Import in `data/` und keine Änderung an Engine oder Regelwerk. Probeläufe nur auf einer Kopie (`tools/apply_proposal.py` ohne `--write`). Ergebnis und Status hier eintragen.
+
 ### Auftrag an Claude – Claude Conjectures mit Layer 9 vergleichen
 
 **Offen · 18.12.2026 · Auftrag von Steffen, eingetragen durch ChatGPT.** Zunächst Recherche und Arbeitsdokumentation.
