@@ -399,3 +399,35 @@ Weitere Regeln:
   ist.
 - Es gibt noch keinen echten Beobachter. Die Anbindung des Forschungs-Harness und des
   Reproduktions-Workflows folgt erst nach Freigabe (§5, Frage 5).
+
+## 7. Korrekturen nach der Gegenprüfung von `a75f373`
+
+Siehe `docs/findings/f22_f24_activity_overclaim.md`.
+
+**F-23 · Version:**
+- Eine Lesebehauptung wird gegen die *behauptete* Version geprüft. Ohne Angabe gilt die Version
+  im Umfang.
+- Abnahmetest 4 ist entsprechend präzisiert: Das ehrliche „Version 1 gelesen“ ist für Version 1
+  gedeckt.
+
+**F-24 · Leere Prüfmenge:**
+- Eine leere oder unbestimmbare Prüfmenge ergibt nie „gedeckt“.
+- Nicht existierende Bereiche widerlegen.
+
+**F-22 · Blinde Aufträge in der privaten Ansicht:**
+- Jeder Teilnehmer sieht nur seine eigenen Datensätze und sich selbst.
+- Alle Ableitungen rechnen nur auf sichtbaren Datensätzen.
+
+**Öffentliche Ansicht:** nur Ereignisse eines Arbeitsauftrags, keine Registrierungen.
+
+**Empfehlungen der Gegenprüfung zu §5:** Sie sind noch keine Entscheidung des Projektleiters.
+
+| Frage | Empfehlung |
+|---|---|
+| 1. Speicherort | privates Repository |
+| 2. Lesart „gelesen“ | höchstens nachweislich ausgeliefert |
+| 3. Vollständigkeit eines Kanals | durch einen Menschen festgelegt und technisch überwacht |
+| 4. Öffentliche Daten | zunächst nur synthetische Demonstrationsdaten |
+| 5. Erster Beobachter | der CI-Reproduktionsworkflow, danach der Forschungs-Harness |
+
+Zu Frage 3: Die technische Überwachung ist noch nicht gebaut.

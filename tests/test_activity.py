@@ -148,10 +148,18 @@ def test_03_same_page_many_times_counts_once(act):
 def test_04_outdated_version_is_no_coverage(act):
     act.session("s1", act.w.gpt)
     act.deliver("s1", [[1, 28]], res=PAPER_V1)
-    c = act.claim(act.w.gpt, [{"kind": "read", "resource": PAPER_V1}]).handle
+    # claiming the document (= the version in scope) is refuted: only version 1 was delivered
+    c = act.claim(act.w.gpt, [{"kind": "read", "resource": {"rid": "paper"}}]).handle
     v = one(act.verdicts(c))
     assert v["verdict"] == REFUTED
     assert any("andere Version" in r for r in v["reasons"])
+    # claiming the order complete is refuted as well
+    k = act.claim(act.w.gpt, [{"kind": "complete"}]).handle
+    assert one(act.verdicts(k))["verdict"] == REFUTED
+    # saying honestly "I read version 1" is covered — for version 1, with the scope noted (F-23)
+    h = act.claim(act.w.gpt, [{"kind": "read", "resource": PAPER_V1}]).handle
+    v = one(act.verdicts(h))
+    assert v["verdict"] == COVERED
     assert any("nicht die Version im Umfang" in r for r in v["reasons"])
     [cov] = export(act.a)["coverage"]
     assert cov["union"] == [] and cov["percent"] == 0.0
@@ -407,3 +415,105 @@ def test_counts_are_counts_and_there_is_no_score(act):
     data = export(act.a)
     assert data["counts"] == {COVERED: 1, PARTLY: 0, REFUTED: 0, UNDECIDABLE: 0}
     assert not any(k in json.dumps(data) for k in ("score", "trust", "rate"))
+
+
+# ── corrections after the cross-review of a75f373 (F-22, F-23, F-24) ───────────────────────
+
+def test_f23_a_claim_on_another_version_is_judged_against_that_version(act):
+    act.session("s1", act.w.gpt)
+    act.deliver("s1", [[1, 30]])  # version 2 only
+    c = act.claim(act.w.gpt, [{"kind": "read", "resource": PAPER_V1}]).handle
+    v = one(act.verdicts(c))
+    assert v["verdict"] == REFUTED and v["evidence"] == []
+    assert any("andere Version" in r for r in v["reasons"])
+    # an unregistered version was never delivered through an observed channel
+    ghost = {"rid": "paper", "sha256": "g" * 64}
+    g = act.claim(act.w.gpt, [{"kind": "read", "resource": ghost}]).handle
+    assert one(act.verdicts(g))["verdict"] == REFUTED
+
+
+def test_f24_an_unknown_part_or_an_empty_target_is_never_covered(act):
+    w = act.w
+    act.session("s1", w.gpt)  # observed, complete channel, nothing delivered
+    c = act.claim(w.gpt, [{"kind": "read", "resource": {"rid": "paper"},
+                           "parts": ["Kapitel 99"]}]).handle
+    v = one(act.verdicts(c))
+    assert v["verdict"] == REFUTED
+    assert any("„Kapitel 99“ ist für diese Version nicht definiert" in r for r in v["reasons"])
+    # with pages delivered, an unknown part stays undecidable, a known one beside it partly
+    act.deliver("s1", [[1, 30]])
+    d = act.claim(w.gpt, [{"kind": "read", "resource": {"rid": "paper"},
+                           "parts": ["Kapitel 99"]}]).handle
+    assert one(act.verdicts(d))["verdict"] == UNDECIDABLE
+    e = act.claim(w.gpt, [{"kind": "read", "resource": {"rid": "paper"},
+                           "parts": ["Anhang", "Kapitel 99"]}]).handle
+    assert one(act.verdicts(e))["verdict"] == PARTLY
+    # unobserved participant: undecidable, never covered
+    f = act.claim(w.gemini, [{"kind": "read", "resource": {"rid": "paper"},
+                              "parts": ["Kapitel 99"]}]).handle
+    assert one(act.verdicts(f))["verdict"] == UNDECIDABLE
+    # pages that do not exist in the version refute, whatever the channel
+    g = act.claim(w.gemini, [{"kind": "read", "resource": {"rid": "paper"},
+                              "ranges": [[29, 35]]}]).handle
+    assert one(act.verdicts(g))["verdict"] == REFUTED
+
+
+def test_f24_no_verdict_anywhere_is_covered_without_evidence(act):
+    """Exhaustive over item shapes: with nothing delivered, nothing is ever covered."""
+    w = act.w
+    act.session("s1", w.gpt)
+    shapes = [{"rid": "paper"}, PAPER, PAPER_V1, {"rid": "nope"}, {"rid": "paper",
+                                                                    "sha256": "q" * 64}]
+    for res in shapes:
+        for extra in ({}, {"parts": []}, {"parts": ["x"]}, {"parts": ["Anhang"]},
+                      {"ranges": [[1, 1]]}, {"level": "processed"}):
+            if extra.get("parts") == []:
+                continue
+            c = act.claim(w.gpt, [{"kind": "read", "resource": res, **extra}]).handle
+            assert COVERED not in {v["verdict"] for v in act.verdicts(c)}, (res, extra)
+
+
+def test_f22_a_blind_participant_sees_only_their_own_activity(w, tmp_path):
+    blind = _blind_round(w)
+    x = Act(w, tmp_path / "a")
+    r1, r2 = w.llm("cohere"), w.llm("ai21")
+    x.admin("define_order", {"order": "O-B", "claims": [blind],
+                             "participants": {r1: "observed_only", r2: "observed_only"}})
+    x.admin("define_scope", {"order": "O-B", "items": [{"resource": PAPER}]})
+    x.obs("session_open", {"session": "b1", "participant": r1, "order": "O-B",
+                           "complete": ["delivered"]})
+    x.obs("session_open", {"session": "b2", "participant": r2, "order": "O-B",
+                           "complete": ["delivered"]})
+    x.obs("delivered", {"session": "b1", "resource": PAPER, "ranges": [[1, 30]]})
+    x.obs("delivered", {"session": "b2", "resource": PAPER, "ranges": [[1, 4]]})
+    x.a.submit("work_claim", {"order": "O-B", "items": [{"kind": "complete"}]}, actor=r2)
+    mine = export(x.a, reader=r1)
+    text = canonical_json(mine)
+    assert "b2" not in text and f'"{r2}"' not in text
+    assert all(e["participant"] in (None, r1) for e in mine["events"])
+    cov = [c for c in mine["coverage"] if c["order"] == "O-B"]
+    assert set(cov[0]["participants"]) == {r1}
+    assert not [v for v in mine["verdicts"] if v["order"] == "O-B"]
+    # r2 sees its own (refuted) claim, nothing of r1
+    theirs = export(x.a, reader=r2)
+    assert "b1" not in canonical_json(theirs)
+    assert [v["verdict"] for v in theirs["verdicts"] if v["order"] == "O-B"] == [REFUTED]
+    # the administrator sees nothing of the blind order
+    assert "O-B" not in canonical_json(export(x.a, reader=w.human))
+    x.a.close()
+
+
+def test_registering_a_private_resource_leaves_the_public_view_unchanged(act):
+    act.session("s1", act.w.gpt)
+    act.deliver("s1", [[1, 3]])
+    before = canonical_json(export(act.a, view="public"))
+    act.obs("register_resource", {"rid": "secret", "sha256": "k" * 64, "label": "secret",
+                                  "unit": "page", "size": 3})
+    act.admin("register_observer", {"identity": act.w.db.submit(
+        "register_identity", {"kind": "tool", "label": "t2"}, actor=act.w.human).handle,
+        "channels": {"executed": "partial"}})
+    after = export(act.a, view="public")
+    after["observers"] = [o for o in after["observers"] if o["label"] != "t2"]
+    assert canonical_json(after) == before
+    assert not any(e["kind"] in ("register_resource", "register_observer")
+                   for e in after["events"])

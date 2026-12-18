@@ -641,19 +641,27 @@ def _text(v: Any) -> bool:
 class _State:
     """Everything the views need, read once from both caches."""
 
-    def __init__(self, act: Activity, *, public: bool = False):
+    def __init__(self, act: Activity, *, public: bool = False,
+                 keep: frozenset[int] | None = None):
+        """``keep`` (sequence numbers) restricts everything to what a reader may see: records,
+        and the sessions, orders and scopes whose defining record is visible."""
         self.act = act
         self.public = public
         c = act.conn
-        self.recs = [dict(r) | {"p": json.loads(r["payload_json"])} for r in act.records()]
+        self.recs = [dict(r) | {"p": json.loads(r["payload_json"])} for r in act.records()
+                     if keep is None or r["seq"] in keep]
         self.by_handle = {r["handle"]: r for r in self.recs}
-        self.sessions = {r["session"]: dict(r) for r in c.execute("SELECT * FROM sessions")}
+        self.sessions = {r["session"]: dict(r) for r in c.execute("SELECT * FROM sessions")
+                         if keep is None or r["opened_seq"] in keep}
         self.orders = {r["order_id"]: dict(r) | {"claims": json.loads(r["claims_json"]),
                                                   "participants": json.loads(
                                                       r["participants_json"])}
-                       for r in c.execute("SELECT * FROM orders")}
+                       for r in c.execute("SELECT * FROM orders")
+                       if keep is None or r["seq"] in keep}
         self.scopes: dict[str, list[dict[str, Any]]] = {}
         for r in c.execute("SELECT * FROM scopes ORDER BY order_id, version"):
+            if r["order_id"] not in self.orders:
+                continue
             self.scopes.setdefault(r["order_id"], []).append(
                 dict(r) | {"items": json.loads(r["items_json"])})
         self.resources = {(r["rid"], r["sha256"]): dict(r) for r in
@@ -746,65 +754,93 @@ def _fmt(rs: Ranges) -> str:
 
 
 def _read_items(st: _State, claim: dict[str, Any], item: dict[str, Any]) -> list[dict[str, Any]]:
+    """Judge a reading claim against the version it names (F-23): a claim on version 1 is
+    covered only by deliveries of version 1. Without a named version, the version in the scope
+    of the claim's time is meant. A target that cannot be resolved — an unknown part, an
+    unregistered version, an unknown size — never yields "covered" (F-24): an empty target set
+    proves nothing. Ranges beyond the known size of the named version do not exist and refute
+    the claim whatever the channel."""
     order, before = claim["order_id"], claim["seq"]
     principal = st.principal(st.participant(claim))
     scope = st.scope_at(order, before)
     rid = item["resource"]["rid"]
     in_scope = next((it for it in (scope or {}).get("items", [])
                      if it["resource"]["rid"] == rid), None)
-    sha = (in_scope or {}).get("resource", {}).get("sha256") or item["resource"].get("sha256")
+    scope_sha = in_scope["resource"]["sha256"] if in_scope else None
+    claimed_sha = item["resource"].get("sha256")
+    sha = claimed_sha or scope_sha
     res = st.resources.get((rid, sha)) if sha else None
+    same_version = scope_sha is not None and sha == scope_sha
     level = item.get("level", "delivered")
     out = []
     for lv in LEVELS[: LEVELS.index(level) + 1]:
         reasons: list[str] = []
+        unresolved: list[str] = []
+        nonexistent: Ranges = []
+        target: Ranges = []
+        if claimed_sha and scope_sha and claimed_sha != scope_sha:
+            reasons.append("behauptete Version ist nicht die Version im Umfang; geprüft wird "
+                           "gegen die behauptete Version")
         if res is None:
-            out.append({"level": lv, "verdict": UNDECIDABLE, "evidence": [],
-                        "reasons": ["Ressource ist nicht registriert; kein Beobachter erfasst "
-                                    "sie (Zugriff unbeobachtbar)"]})
-            continue
-        if item.get("ranges") is not None:
+            unresolved.append("Version nicht registriert: kein Beobachter hat sie je erfasst"
+                              if sha else "keine Version benannt und Ressource nicht im Umfang")
+        elif item.get("ranges") is not None:
             target = norm(item["ranges"])
-        elif item.get("parts") and in_scope and in_scope.get("parts"):
-            target = norm(r for name, rr in _required(res, in_scope)
-                          if name in item["parts"] for r in rr)
-        elif in_scope is not None:
+            if res["size"] is not None:
+                nonexistent = minus(target, [(1, res["size"])])
+        elif item.get("parts"):
+            known = dict(_required(res, in_scope)) if (same_version and in_scope
+                                                       and in_scope.get("parts")) else {}
+            target = norm(r for name in item["parts"] if name in known for r in known[name])
+            unresolved += [f"Teil „{name}“ ist für diese Version nicht definiert"
+                           for name in item["parts"] if name not in known]
+        elif same_version and in_scope is not None:
             target = norm(r for _, rr in _required(res, in_scope) for r in rr)
         elif res["size"] is not None:
             target = [(1, res["size"])]
         else:
-            out.append({"level": lv, "verdict": UNDECIDABLE, "evidence": [],
-                        "reasons": ["Umfang unbekannt: Ressource nicht im Auftrag und Größe "
-                                    "unbekannt"]})
-            continue
-        seen, refs = _evidence(st, order, principal, before, lv, rid, sha)
+            unresolved.append("Umfang unbekannt: Größe der Version unbekannt")
+        seen, refs = _evidence(st, order, principal, before, lv, rid, sha) if sha else ([], [])
         complete, sess = _channel_complete(st, order, principal, before, lv)
         missing = minus(target, seen)
-        verdict = _judge(missing, meet(target, seen), complete)
-        if item["resource"].get("sha256") and item["resource"]["sha256"] != sha:
-            reasons.append("behauptete Version ist nicht die Version im Umfang")
+        if nonexistent:
+            verdict = REFUTED
+            reasons.append(f"Bereiche existieren in dieser Version nicht ({res['size']} "
+                           f"{res['unit']}): {_fmt(nonexistent)}")
+        elif unresolved or not target:
+            reasons += unresolved or ["leere Prüfmenge: nichts benannt, das geprüft werden kann"]
+            if complete and not seen:
+                verdict = REFUTED
+                reasons.append("von dieser Version wurde nichts ausgeliefert, Kanal vollständig "
+                               "erfasst (" + ", ".join(sess) + ")")
+            else:
+                verdict = PARTLY if meet(target, seen) else UNDECIDABLE
+                reasons.append("ein nicht bestimmbarer Teil kann nie gedeckt sein")
+        else:
+            verdict = _judge(missing, meet(target, seen), complete)
         other = [r["handle"] for r in st.recs if r["seq"] < before and r["op"] == lv
                  and r["order_id"] == order and st.principal(st.participant(r)) == principal
                  and r["p"]["resource"]["rid"] == rid and r["p"]["resource"]["sha256"] != sha]
         if other:
             reasons.append("ausgeliefert wurde eine andere Version: " + ", ".join(other)
-                           + " (zählt nicht)")
-        if missing:
+                           + " (zählt nicht für die behauptete)")
+        if missing and target and not unresolved:
             reasons.append(f"fehlend ({res['unit']}): {_fmt(missing)}")
-            if in_scope and in_scope.get("parts"):
+            if same_version and in_scope and in_scope.get("parts"):
                 gaps = [name for name, rr in _required(res, in_scope) if meet(rr, missing)]
                 reasons.append("betroffene Teile: " + ", ".join(gaps))
-        if lv in NEVER_COMPLETE and missing:
+        if verdict != REFUTED and lv in NEVER_COMPLETE and (missing or unresolved):
             reasons.append("Bearbeitung ist nie vollständig beobachtbar: ohne Ergebnis-Nachweis "
-                           "nicht entscheidbar, nie widerlegt")
-        elif missing and not complete:
+                           "nicht entscheidbar")
+        elif verdict in (PARTLY, UNDECIDABLE) and not complete:
             reasons.append("Kanal nicht vollständig erfasst: Fehlen ist kein Beleg für "
                            "Unterlassung")
-        elif missing:
+        elif verdict == REFUTED and missing and complete and not nonexistent:
             reasons.append("Kanal vollständig erfasst (" + ", ".join(sess) + ")")
         trunc = [r["handle"] for r in st.recs if r["handle"] in refs and r["p"].get("truncated")]
         if trunc:
             reasons.append("gekürzte Auslieferung: " + ", ".join(trunc))
+        assert verdict != COVERED or (target and not missing and not unresolved)
         out.append({"level": lv, "verdict": verdict, "evidence": refs, "reasons": reasons})
     return out
 
@@ -1028,48 +1064,76 @@ def _event_text(st: _State, r: dict[str, Any]) -> dict[str, Any]:
     return ev
 
 
-def _hidden_orders(act: Activity, st: _State, reader: str | None) -> set[str]:
-    """Orders touching a claim in a blind round or a frozen basis — hidden except from their own
-    participants (and from everyone in the public view)."""
+#: kinds the public view never shows, not even as a count
+PRIVATE_OPS = frozenset({"cost", "search", "self_report"})
+
+
+def _visible(act: Activity, *, public: bool, reader: str | None
+             ) -> tuple[frozenset[int], set[str]]:
+    """The records a reader may see (ADR-0012 §2.7, one access rule as ADR-0002 §2/ADR-0003 §2).
+
+    * Public: only records of a work order (resource and observer registrations carry no order
+      and would reveal timing, so they are left out), never ``PRIVATE_OPS``, never an order on a
+      claim or basis node under blind review.
+    * Private: an order on a blind / frozen claim is visible to its own participants only, and
+      each of them sees only their *own* records in it plus the order's definition and scope —
+      never another participant's sessions, deliveries or claims (F-22), and not even who the
+      other participants are. The administrator is no exception.
+    """
+    st = _State(act)
     conn = act.main.conn
     blind = set(access.blind_claims(conn)) | set(access.frozen_basis(conn))
-    out = set()
-    for oid, o in st.orders.items():
-        if not blind & set(o["claims"]):
+    blind_orders = {oid for oid, o in st.orders.items() if blind & set(o["claims"])}
+    me = st.principal(reader) if reader else None
+
+    def member(oid: str) -> bool:
+        o = st.orders[oid]
+        return me is not None and (
+            any(st.principal(i) == me for i in o["participants"])
+            or any(s["order_id"] == oid and st.principal(s["participant"]) == me
+                   for s in st.sessions.values()))
+
+    keep = set()
+    for r in st.recs:
+        oid = r["order_id"]
+        if public and (oid is None or r["op"] in PRIVATE_OPS):
             continue
-        members = {st.sessions[s]["participant"] for s in st.sessions
-                   if st.sessions[s]["order_id"] == oid} | set(o["participants"])
-        if reader is None or not any(st.principal(reader) == st.principal(m) for m in members):
-            out.add(oid)
-    return out
+        if oid in blind_orders:
+            if public or not member(oid):
+                continue
+            if r["origin"] != "administrative" and st.principal(st.participant(r)) != me:
+                continue
+        keep.add(r["seq"])
+    return frozenset(keep), blind_orders
 
 
 def export(act: Activity, *, view: str = "private", reader: str | None = None) -> dict[str, Any]:
-    """The data of the dashboard's activity sections. ``public`` keeps only ``PUBLIC_FIELDS``,
-    drops hidden orders entirely and renumbers what remains (no journal handles (AE-n), sequence
-    numbers or counts that could reveal hidden activity)."""
+    """The data of the dashboard's activity sections. Everything is computed from the records
+    the reader may see (``_visible``), so no verdict, coverage, hint or count can rest on a hidden
+    one. ``public`` keeps only ``PUBLIC_FIELDS`` and renumbers what remains (no journal handles
+    (AE-n), sequence numbers or counts that could reveal hidden activity)."""
     if view not in ("private", "public"):
         raise ValueError("view is private or public")
     public = view == "public"
-    st = _State(act, public=public)
-    hidden = _hidden_orders(act, st, None if public else reader)
-    recs = [r for r in st.recs if r["order_id"] not in hidden
-            and not (r["op"] == "correct_claim" and st.by_handle[r["p"]["of"]]["order_id"]
-                     in hidden)]
-    if public:
-        recs = [r for r in recs if r["op"] not in ("cost", "search", "self_report")]
+    keep, blind_orders = _visible(act, public=public, reader=None if public else reader)
+    st = _State(act, public=public, keep=keep)
+    if blind_orders & set(st.orders):
+        me = st.principal(reader) if reader else None
+        for oid in blind_orders & set(st.orders):
+            st.orders[oid]["participants"] = {
+                i: m for i, m in st.orders[oid]["participants"].items()
+                if st.principal(i) == me}
+    recs = st.recs
     ref = {r["handle"]: (f"P-{i}" if public else r["handle"]) for i, r in enumerate(recs, 1)}
 
     def remap(hs: list[str]) -> list[str]:
         return [ref[h] for h in hs if h in ref]
 
     events = [_event_text(st, r) for r in recs]
-    vs = [v for v in verdicts(act, st) if v["order"] not in hidden]
-    cov = [c for c in coverage(act, st) if c["order"] not in hidden]
+    vs = verdicts(act, st)
+    cov = coverage(act, st)
     orders = []
     for oid in sorted(st.orders):
-        if oid in hidden:
-            continue
         o = st.orders[oid]
         cur = (st.scopes.get(oid) or [None])[-1]
         orders.append({"order": oid, "question": o["question"], "claims": o["claims"],

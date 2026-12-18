@@ -163,7 +163,14 @@ Zuletzt aktualisiert: 2026-12-17.
       - Dashboard `src/layer9db/site.py` mit synthetischer Demo `research/activity_demo/` und
         Workflow `l9-site` (nur Artefakt, `d9c8ad3`);
       - Gegenreview-Paket `docs/findings/adr0012_review_package.md`.
-    - **Prüfstand:** 488 Tests grün, `ruff` sauber, `data/` unverändert (282 Operationen).
+    - **Gegenprüfung von `a75f373` (ChatGPT):**
+      - F-23 (Version) und F-24 (leere Prüfmenge) reproduziert und behoben;
+      - F-22 (blinde Aufträge privat) nach eigener Lesart behoben, Wortlaut fehlt noch;
+      - Zeitstempel-Leck durch Registrierungen behoben.
+      - Bericht: `docs/findings/f22_f24_activity_overclaim.md`.
+    - **Prüfstand:** 493 Tests grün, `ruff` sauber, `data/` unverändert (282 Operationen).
+    - **Empfehlungen der Gegenprüfung zu ADR-0012 §5** stehen in ADR-0012 §7. Sie warten auf
+      die Entscheidung des Projektleiters.
     - **Offen:**
       - Gegenreview durch ChatGPT;
       - Entscheidungen zu ADR-0012 §5 (Speicherort, Lesart „gelesen“, Vollständigkeit,
