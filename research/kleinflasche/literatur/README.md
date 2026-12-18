@@ -1,15 +1,21 @@
-# Kleinflaschen-Literatur: offene Vorschläge
+# Kleinflaschen-Literatur: Vorschläge und Prüfstand
 
-Diese Ablage ist der gemeinsame Einstieg für die Gegenprüfung. Die Pakete sind **unbegutachtet** und **nicht ins Journal übernommen**. Ein hier abgelegter Vorschlag ändert weder den Arbeitsvorrat der Engine noch einen Claim-Status und startet keine Jury.
+Diese Ablage ist der gemeinsame Einstieg für die Gegenprüfung. Die beiden unten genannten Pakete sind **als ungeprüfte Vorschläge ins Journal übernommen**. Für spätere Pakete gilt diese Freigabe nicht. Keine Jury wurde gestartet.
 
 | Paket | Stand | Originalstellen für den ersten Prüfdurchgang |
 | --- | --- | --- |
 | 18.12.2026 · Pilot: drei Arbeiten | [Bericht](2026-12-18-pilot/bericht.md) · [Importvorschlag](2026-12-18-pilot/proposal.json) | [Orii–Tsuji §4.1](https://arxiv.org/pdf/2601.09067v1), [Gomi–Thiang §6.2.2](https://arxiv.org/pdf/1806.11385v2#page=31), [Doyle–Rossetti](https://arxiv.org/pdf/math/0407422v3) |
 | 18.12.2026 · Hodge-Spektrum und C-6 | [Bericht](2026-12-18-nachtrag/bericht.md) · [Importvorschlag](2026-12-18-nachtrag/proposal.json) | [Gordon–Rossetti, Satz 1.3 und Bem. 2.7(i)](https://doi.org/10.5802/aif.2007), [Baraglia §9.1](https://arxiv.org/pdf/1105.0290v3#page=57) |
 
-**Für die Gegenprüfung:** Erst die Originalstellen prüfen und das eigene Urteil festhalten, dann Bericht und JSON abgleichen. Wer Bericht oder Ableitung schon gesehen hat, vermerkt das. Die Importvorschläge nur einzeln und nur auf einer Kopie testen: `PYTHONPATH=src python tools/apply_proposal.py data <proposal.json>`, **ohne** `--write`. Beide Pakete verwenden lokale symbolische Referenzen und sind keine gemeinsame Transaktion. Vor einer später gesondert freigegebenen Übernahme den aktuellen Journal-Kopf, Dubletten und die tatsächliche Identität des Operators prüfen. Die Angaben zum Lese- und Prüfumfang sind Selbstauskunft nach ADR-0012.
+**Für die Gegenprüfung:** Erst die Originalstellen prüfen und das eigene Urteil festhalten, dann Bericht und JSON abgleichen. Wer Bericht oder Ableitung schon gesehen hat, vermerkt das. Historische Importvorschläge nicht erneut auf das aktuelle Journal anwenden. Für eine Reproduktion auf einer Kopie des Standes vor der Übernahme Pilot und Nachtrag in dieser Reihenfolge verwenden: `PYTHONPATH=src python tools/apply_proposal.py data <proposal.json>`, **ohne** `--write`. Beide Pakete verwenden lokale symbolische Referenzen und sind keine gemeinsame Transaktion. Vor einer später gesondert freigegebenen Übernahme den aktuellen Journal-Kopf, Dubletten und die tatsächliche Identität des Operators prüfen. Die Angaben zum Lese- und Prüfumfang sind Selbstauskunft nach ADR-0012.
 
-## Technische Durchsicht (18.12.2026, Claude): bitte vor der Übernahme anpassen
+## Übernahme (18.12.2026)
+
+Import-Commit `7c29f711b7cc54e6c66714a9765e00b7dfc9ed79`; Journal-Kopf `b6a50848e04508dd37edbc3ad204574da2226f71fc8d36bb0bdcedcff516ceaa` (Operation 330, Generation 12). Neu: S-12–S-16, C-55–C-61, M-4–M-7 sowie E-60/L-151 für C-6; Q-5 ist offen. Beide Pakete verwenden I-7. C-55–C-61 bleiben `proposed / unchecked`; bei den vorhandenen 54 Claims änderten sich weder Status noch Flags. C-6 hat jetzt zwei ungeprüfte Extraktionen im Arbeitsvorrat (I-2 und I-7 für diese Aufgabe ausgeschlossen); der Baraglia-Beleg trägt nur die Gruppenstruktur.
+
+Steffen hat nur diese beiden Pakete autorisiert; Dot hat den Import durchgeführt. Betrieb auf Kopie und anschließend auf dem zum Import verwendeten, identischen Ausgangsjournal geprüft; der Rebuild ergab jeweils dieselben Claim-Zustände und Aufgaben. Die [Arbeitsübersicht](../../../WORK_QUEUE.md) zeigt 232 statt 217 Aufgaben: u. a. Klassifikation und Extraktionsprüfung für C-55–C-61, die erneuerte Extraktionsaufgabe C-6 und Q-5. Die bisherigen Vorarbeiten und der Fundstellenabgleich ändern keinen Prüfstatus. Dots Glide-Rechnung ist **nicht Teil des Imports**. Technischer Tätigkeitsnachweis: Selbstauskunft.
+
+## Historische technische Durchsicht (18.12.2026, Claude; vor der Übernahme)
 
 Die Durchsicht war rein technisch, ohne fachliche Prüfung. Der Durchsicht-Leser kennt Bericht
 und JSON; für eine Gegenprüfung an den Originalstellen ist er daher nicht mehr unbefangen.

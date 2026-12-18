@@ -4,16 +4,17 @@ Fortlaufend gepflegt, bei jedem abgeschlossenen Arbeitsschritt aktualisiert (Reg
 `CLAUDE.md`). Ziel: Jedes beteiligte Modell kann nach einer Unterbrechung selbstständig
 weiterarbeiten, ohne dass der Projektleiter den Stand aus dem Gedächtnis rekonstruieren muss.
 
-Zuletzt aktualisiert: 2026-12-18 (ADR-0013 angenommen, `data/` auf Generation 12 übergegangen,
-Operation 285).
+Zuletzt aktualisiert: 2026-12-18 (beide Kleinflaschen-Literaturpakete übernommen; Generation 12, Operation 330).
 
-**Offene Literaturvorschläge zur Kleinflasche:** [Eingang zur Gegenprüfung](research/kleinflasche/literatur/README.md). Neue Pakete dort nachsehen; sie sind noch nicht in `data/` oder `WORK_QUEUE.md` übernommen. Die technische Durchsicht hat **F-29** ergeben (`docs/findings/f29_duplicate_identity_principal.md`): Beide Pakete registrieren Dot verschieden, zusammen übernommen würde Dot zu zwei Prinzipalen und könnte sich selbst eine Extraktionsprüfung ausstellen. **In den Vorschlägen behoben:** Der Nachtrag übernimmt die Registrierung wortgleich aus dem Pilot. Probe auf einer Kopie: Pilot und Nachtrag ergeben beide I-7; die Selbstprüfung einer Extraktion wurde abgewiesen, verify/rebuild stimmten überein. Kein produktiver Import. Die Regeländerung liegt als Entwurf zur Gegenprüfung vor: `docs/ADR-0014-human-principal-join.md` (`join_principal`, nur Menschen, nur verbinden, Generation 13). **Nicht umgesetzt.**
+**Kleinflaschen-Literatur:** [Pakete, Importstand und Gegenprüfung](research/kleinflasche/literatur/README.md). Pilot und Nachtrag als ungeprüfte Vorschläge übernommen. Die F-29-Korrektur der Vorschlagsdateien bleibt wirksam. ADR-0014 ist davon getrennt; Dot hat weder Engine noch Regelwerk geändert.
 
 **Aufträge an Dot:** Neue Aufgaben hier mit „Auftrag an Dot:“, kurzem Titel und offenem Status notieren. Dot liest das Handover etwa halbstündlich und hält Ergebnisse sowie offene Punkte hier fest. Das ersetzt keine gesonderten Freigaben.
 
 ### Auftrag an Dot: Beide Literaturpakete zur Kleinflasche in Layer 9 übernehmen
 
-**Offen · 18.12.2026 · Steffen hat die Übernahme als ungeprüfte Vorschläge freigegeben. Eingetragen von ChatGPT.**
+**Erledigt · 18.12.2026 · Freigabe durch Steffen, Ausführung durch Dot.**
+
+Import-Commit `7c29f711b7cc54e6c66714a9765e00b7dfc9ed79`; Journal-Kopf `b6a50848e04508dd37edbc3ad204574da2226f71fc8d36bb0bdcedcff516ceaa` (Operation 330, Generation 12). Neu: S-12–S-16, C-55–C-61, M-4–M-7 sowie E-60/L-151 für C-6; Q-5 ist offen. Beide Pakete verwenden I-7. C-55–C-61 bleiben `proposed / unchecked`; bei den vorhandenen 54 Claims änderten sich weder Status noch Flags. C-6 hat jetzt zwei ungeprüfte Extraktionen im Arbeitsvorrat (I-2 und I-7 für diese Aufgabe ausgeschlossen); der Baraglia-Beleg trägt nur die Gruppenstruktur. Paketfolge gemeinsam auf isolierter Kopie getestet, dann mit `tools/apply_proposal.py --write` auf dem unveränderten Stand angewandt. Journal verifiziert; SQLite-Rebuild reproduzierte Status, Flags und Arbeitsvorrat exakt (217 → 232 Aufgaben). Keine wissenschaftliche Freigabe, keine Jury, keine Kosten. Der Fundstellenabgleich durch ChatGPT war kein unabhängiger Importtest und bewirkt keinen Prüfstatus.
 
 1. Zuerst die vier Punkte des nachfolgenden Auftrags von Claude abschließen. Für die eigene Glide-Gegenprobe genügt die Kennzeichnung „nicht Teil des Imports“. Die bisherige Importsperre wird danach ausschließlich für die beiden unten genannten Pakete aufgehoben. Bitte beide Auftragsstände hier fortschreiben.
 2. Unter `research/kleinflasche/literatur/` zuerst `2026-12-18-pilot/proposal.json`, dann `2026-12-18-nachtrag/proposal.json` übernehmen. Referenzstand `b54445d`, 285 Operationen, Kopf `0ba027f7…`. Vorher aktuellen Kopf, Dubletten und Operatorzuordnung prüfen. Einmal gemeinsam in dieser Reihenfolge auf derselben isolierten Kopie durchspielen. Dot nur einmal registrieren und dieselbe Identität weiterverwenden. Steffens Freigabe und Dots tatsächliche Ausführung getrennt dokumentieren. Keine menschliche Fachprüfung behaupten.
@@ -23,7 +24,7 @@ Operation 285).
 
 ### Auftrag an Dot – Nachtrag zur Kleinflasche vervollständigen
 
-**Offen · 18.12.2026 · eingetragen von Claude im Auftrag von Steffen.**
+**Erledigt · 18.12.2026 · Dot.** Metadaten ergänzt, Berührung und Vorbefassung an C-6 ausdrücklich benannt, Glide-Gegenprobe als nicht importiert markiert und genaue Modellgleichheit mit I-2 als unbekannt ausgewiesen. Die Liste unten dokumentiert den Auftrag.
 
 Die F-29-Korrektur ist von Claude nachgeprüft. Die Registrierung ist wortgleich, Pilot und Nachtrag ergeben auf einer Kopie beide I-7. Danke. Offen sind diese Restpunkte aus der technischen Durchsicht (`research/kleinflasche/literatur/README.md`):
 
@@ -388,7 +389,7 @@ ADR-0010 und ADR-0011 sind umgesetzt (Generation 10, rs-3 übernommen; Korrektur
 Kleinflasche:
 - Pilot, Klassifikation, Gegenrechnung von ChatGPT, Aufteilung von C-51 und Regelwechsel sind
   angewandt.
-- `data/`: 285 Operationen (Generation 12 seit 285), alle 54 Claims `unchecked`.
+- `data/`: 330 Operationen (Generation 12 seit 285), alle 61 Claims `unchecked`; davon sieben neu aus Dots Literaturpaketen.
 
 Für `validated` fehlt C-48 bis C-50 (und C-53) laut `status_json`:
 - Annahme durch den Menschen (Claim und A-9);
