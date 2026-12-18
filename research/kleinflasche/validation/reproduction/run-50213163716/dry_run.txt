@@ -1,0 +1,38 @@
+  1 register_identity  -> I-5
+  2 record_check       -> U-13
+  3 record_check       -> U-14
+  4 record_check       -> U-15
+{
+  "written": false,
+  "refs": {
+    "$runner": "I-5"
+  },
+  "queue_before": {
+    "CHECK_CLASSIFICATION": 2,
+    "CHECK_REPRODUCTION": 12,
+    "EXTRACTION_CHECK": 54,
+    "FORMALIZATION": 45,
+    "FORMALIZATION_CHECK": 12,
+    "INDEPENDENT_DERIVATION": 4,
+    "METHOD_DEVELOPMENT": 66,
+    "METHOD_EXAMINATION": 3,
+    "OPEN_QUESTION": 4,
+    "REVIEW_ROUND": 5,
+    "SCOPE_CLARIFICATION": 7,
+    "SOURCE_CHECK": 3
+  },
+  "queue_after": {
+    "CHECK_CLASSIFICATION": 2,
+    "CHECK_REPRODUCTION": 9,
+    "EXTRACTION_CHECK": 54,
+    "FORMALIZATION": 45,
+    "FORMALIZATION_CHECK": 12,
+    "INDEPENDENT_DERIVATION": 4,
+    "METHOD_DEVELOPMENT": 66,
+    "METHOD_EXAMINATION": 3,
+    "OPEN_QUESTION": 4,
+    "REVIEW_ROUND": 5,
+    "SCOPE_CLARIFICATION": 7,
+    "SOURCE_CHECK": 3
+  }
+}

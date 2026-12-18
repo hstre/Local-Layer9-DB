@@ -1,0 +1,11 @@
+[non-axis, lift sign +1] C-48 (28, -28, 0) det -1; C-50 (28, 28, 0); C-49 (16, 0, 0) det 1
+    C-51 projected dimensions graviton 36, three-form 28, gravitino 64: bosons 64, fermions 64
+[non-axis, lift sign -1] C-48 (28, -28, 0) det -1; C-50 (28, 28, 0); C-49 (16, 0, 0) det 1
+    C-51 projected dimensions graviton 36, three-form 28, gravitino 64: bosons 64, fermions 64
+[axis control, lift sign +1] C-48 (28, -28, 0) det -1; C-50 (28, 28, 0); C-49 (16, 0, 0) det 1
+    C-51 projected dimensions graviton 36, three-form 28, gravitino 64: bosons 64, fermions 64
+[axis control, lift sign -1] C-48 (28, -28, 0) det -1; C-50 (28, 28, 0); C-49 (16, 0, 0) det 1
+    C-51 projected dimensions graviton 36, three-form 28, gravitino 64: bosons 64, fermions 64
+C-51 supercharges kept by the reflection projector (lift sign +1): 16 of 32
+C-51 supercharges kept by the reflection projector (lift sign -1): 16 of 32
+All path B assertions passed.

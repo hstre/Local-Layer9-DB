@@ -1,0 +1,119 @@
+{
+ "about": "Reproduktionsvorschlag (ADR-0009 Regel 2): ein automatisierter Lauf führt die Skripte der aufgezeichneten Prüfungen erneut aus. Zeigt Reproduzierbarkeit, keine Herleitung und keine mathematische Richtigkeit. Nicht angewandt; anwenden nur nach Freigabe des Projektleiters.",
+ "base_journal": "65bbf945b8e6f4c0a90a32e0d84f6b9d9b313abc6b69fc7a3e605483bb10d5d1",
+ "environment": {
+  "python": "3.13.18",
+  "platform": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43",
+  "run": "https://github.com/hstre/Local-Layer9-DB/actions/runs/50213163716",
+  "commit": "88d5dfaa5f86d2ec69bb529b4cc771685911d610"
+ },
+ "claims": [
+  "C-48"
+ ],
+ "report": [
+  {
+   "check": "U-1",
+   "claim": "C-48",
+   "method": "M-1",
+   "artifact": "research/kleinflasche/pilot/path_a_characters.py",
+   "returncode": 0,
+   "output_sha256": "a6dc05db4a8c659aba33341121545e103940cfe03422e3f3b416058b0b8cc5e3",
+   "recorded_output_sha256": "a6dc05db4a8c659aba33341121545e103940cfe03422e3f3b416058b0b8cc5e3",
+   "matches": true
+  },
+  {
+   "check": "U-2",
+   "claim": "C-48",
+   "method": "M-2",
+   "artifact": "research/kleinflasche/pilot/path_b_matrices.py",
+   "returncode": 0,
+   "output_sha256": "438ee803c21a5483de7ca849c04c4607aad1049ae200a7d180fada4d193e3ce7",
+   "recorded_output_sha256": "438ee803c21a5483de7ca849c04c4607aad1049ae200a7d180fada4d193e3ce7",
+   "matches": true
+  },
+  {
+   "check": "U-9",
+   "claim": "C-48",
+   "method": "M-3",
+   "artifact": "research/kleinflasche/pilot/chatgpt/count.py",
+   "returncode": 0,
+   "output_sha256": "289860b3779785b94b30ba4cbf648ef5e9ab06bf0eae7efa50cc99a72c6b459b",
+   "recorded_output_sha256": "289860b3779785b94b30ba4cbf648ef5e9ab06bf0eae7efa50cc99a72c6b459b",
+   "matches": true
+  }
+ ],
+ "ops": [
+  {
+   "ref": "$runner",
+   "op": "register_identity",
+   "actor": "I-1",
+   "payload": {
+    "kind": "tool",
+    "label": "GitHub Actions · Reproduktion (Werkzeug, kein Modell)"
+   }
+  },
+  {
+   "op": "record_check",
+   "actor": "$runner",
+   "payload": {
+    "target": "C-48",
+    "method": "M-1",
+    "result": "holds",
+    "scope": "general",
+    "reproduces": "U-1",
+    "description": "re-run of U-1 by an automated runner: python -I research/kleinflasche/pilot/path_a_characters.py (Python 3.13.18, Linux-7.0.0-1024-azure-x86_64-with-glibc2.43, https://github.com/hstre/Local-Layer9-DB/actions/runs/50213163716); reproducibility only, no derivation",
+    "input": {
+     "ref": "research/kleinflasche/pilot/input.json",
+     "sha256": "0560f0692c2f77a694d7c190875d0e6be54979e723c286e24953ca76d25bf431"
+    },
+    "output": {
+     "ref": "research/kleinflasche/validation/reproduction/run-50213163716/U-1.out",
+     "sha256": "a6dc05db4a8c659aba33341121545e103940cfe03422e3f3b416058b0b8cc5e3"
+    },
+    "formalization": "Let g = diag(-1, 1^8) in O(9) act on the light-cone little-group representations of the free 11D multiplet. With intrinsically odd three-form (parity det g) and Pin lift +-n.Gamma: tr_{Sym^2_0 V} g = 28, tr_{Lambda^3 V (x) det} g = -28, tr_{gamma-traceless V (x) S} g = 0."
+   }
+  },
+  {
+   "op": "record_check",
+   "actor": "$runner",
+   "payload": {
+    "target": "C-48",
+    "method": "M-2",
+    "result": "holds",
+    "scope": "general",
+    "reproduces": "U-2",
+    "description": "re-run of U-2 by an automated runner: python -I research/kleinflasche/pilot/path_b_matrices.py (Python 3.13.18, Linux-7.0.0-1024-azure-x86_64-with-glibc2.43, https://github.com/hstre/Local-Layer9-DB/actions/runs/50213163716); reproducibility only, no derivation",
+    "input": {
+     "ref": "research/kleinflasche/pilot/input.json",
+     "sha256": "0560f0692c2f77a694d7c190875d0e6be54979e723c286e24953ca76d25bf431"
+    },
+    "output": {
+     "ref": "research/kleinflasche/validation/reproduction/run-50213163716/U-2.out",
+     "sha256": "438ee803c21a5483de7ca849c04c4607aad1049ae200a7d180fada4d193e3ce7"
+    },
+    "formalization": "Let g = diag(-1, 1^8) in O(9) act on the light-cone little-group representations of the free 11D multiplet. With intrinsically odd three-form (parity det g) and Pin lift +-n.Gamma: tr_{Sym^2_0 V} g = 28, tr_{Lambda^3 V (x) det} g = -28, tr_{gamma-traceless V (x) S} g = 0."
+   }
+  },
+  {
+   "op": "record_check",
+   "actor": "$runner",
+   "payload": {
+    "target": "C-48",
+    "method": "M-3",
+    "result": "holds",
+    "scope": "general",
+    "reproduces": "U-9",
+    "description": "re-run of U-9 by an automated runner: python -I research/kleinflasche/pilot/chatgpt/count.py (Python 3.13.18, Linux-7.0.0-1024-azure-x86_64-with-glibc2.43, https://github.com/hstre/Local-Layer9-DB/actions/runs/50213163716); reproducibility only, no derivation",
+    "input": {
+     "ref": "research/kleinflasche/pilot/chatgpt/count.py",
+     "sha256": "2642ece1eeb3d2c3812d9e28dc993991d32c6e023f19011b3289ae3c67e4b901"
+    },
+    "output": {
+     "ref": "research/kleinflasche/validation/reproduction/run-50213163716/U-9.out",
+     "sha256": "289860b3779785b94b30ba4cbf648ef5e9ab06bf0eae7efa50cc99a72c6b459b"
+    },
+    "formalization": "Let g = diag(-1, 1^8) in O(9) act on the light-cone little-group representations of the free 11D multiplet. With intrinsically odd three-form (parity det g) and Pin lift +-n.Gamma: tr_{Sym^2_0 V} g = 28, tr_{Lambda^3 V (x) det} g = -28, tr_{gamma-traceless V (x) S} g = 0."
+   }
+  }
+ ]
+}
