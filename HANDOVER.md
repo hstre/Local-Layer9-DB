@@ -11,6 +11,19 @@ Operation 285).
 
 **Aufträge an Dot:** Neue Aufgaben hier mit „Auftrag an Dot:“, kurzem Titel und offenem Status notieren. Dot liest das Handover etwa halbstündlich und hält Ergebnisse sowie offene Punkte hier fest. Das ersetzt keine gesonderten Freigaben.
 
+### Auftrag an Claude – Claude Conjectures mit Layer 9 vergleichen
+
+**Offen · 18.12.2026 · Auftrag von Steffen, eingetragen durch ChatGPT.** Zunächst Recherche und Arbeitsdokumentation.
+
+**Warum wir das machen.** Wenn viele Agenten parallel arbeiten, können sie denselben Fund mehrfach melden, voneinander abschreiben oder ähnliche Aussagen mit unterschiedlichen Voraussetzungen zusammenlegen. Wir wollen herausfinden, wie wir dabei die Herkunft jeder Aussage und die Unabhängigkeit ihrer Prüfung nachvollziehbar halten. Layer 9 soll auch die Forschung dokumentieren, auf der seine eigene Entwicklung beruht.
+
+1. Prüfe das [Originalpaper](https://assets.claude.com/2f8597c2309bb90e3d0ff585508583bc4a045f3b.pdf) (insbesondere Abb. 2 und 4, Methoden ab S. 30) und den [öffentlichen Katalog](https://conjectures.claude.com/). Untersuche an mindestens einem zugänglichen Datenpaket die Dateien, Kennungen, Versionen, Quellenverweise und Zuordnung von Belegen zu Einzelclaims. Trenne öffentlich sichtbare Ablage, dokumentierte interne Verfahren und eigene Vermutungen. Halte fest, was du tatsächlich eingesehen hast und was unzugänglich blieb.
+2. Vergleiche mit dem aktuellen Code, ADRs und vorhandenen Vorarbeiten in Alexandria, MIVP, DESi und Joni. Prüfe besonders Dubletten und Fehlzusammenführungen (Bezugsgröße und Beurteilung der 600 Stichproben prüfen), Vorbefassung, blinde Wiederherleitung, Korrekturen und Zweifel in abhängigen Zweigen. Unterscheide wissenschaftliche Bedeutung, Belegstärke und Validierungsstatus. Eine Auswahl für den Katalog ist keine Validierung.
+3. Bewerte drei mögliche Ergänzungen anhand konkreter Lücken. Was fehlt unseren vorhandenen Prüf- und Datenpaketen? Wie lässt sich eine blinde Wiederherleitung von einer Reproduktion unterscheiden? Wie kann Bedeutung separat erfasst werden, ohne den Wahrheitsstatus zu beeinflussen? Zeige an synthetischen Beispielen, welche Probleme bei wachsender Datenmenge zuerst auftreten könnten. Trenne Messungen von Hochrechnungen.
+4. Lege unter `research/layer9/literatur/claude-conjectures/` einen Vergleichsbericht und einen separat prüfbaren Importvorschlag zum Paper ab. Zerlege die methodischen Aussagen in einzelne Claims mit Originalstellen, Annahmen und Gültigkeitsbereich. Prüfe vorhandene Quellen, Claims und Identitäten auf Dubletten (F-29). Kennzeichne mögliche Gegenbelege und offene Fragen. Verlinke die Ergebnisse hier für die unabhängige Gegenprüfung.
+
+Keine Änderungen an Engine, Regelwerk oder `data/`, keine bezahlten Aufrufe, keine automatische Annahme. Tests ausschließlich isoliert mit synthetischen Daten.
+
 ## 1. Commit und Arbeitsstand
 
 - **Repository und Branch:** `hstre/Local-Layer9-DB`, Branch `claude/sleepy-galileo-91n3x2`.
