@@ -155,6 +155,17 @@ MIVP 2.1.
   engine states the journal cannot tell apart; the default is acc69a6 / 146b0e4, the other
   (`rules.HISTORICAL_VARIANTS`) only via the read-only `Layer9(home, variants=[…])`, which
   keeps its own cache and never writes. Never rewrite a journal to settle such a question.
+- **Branch doubt (ADR-0013, generation 12, draft for cross-review).** A claim's `own_status`
+  is derived without its DERIVED_FROM premises; `rules.branch_doubt` adds doubt inherited from
+  the whole branch above (any ancestor whose *own* status is refuted, superseded, withdrawn,
+  needs_rereview or contested) as `needs_rereview`, never as refutation; own refuted/withdrawn/
+  superseded win. Doubt is a least fixed point over active, visible links with the claim left
+  out, so cycles never hold themselves in doubt. Alternative routes: link field `derivation`;
+  premises of one route are a conjunction; a route carries only if every premise is validated
+  on its own and nothing above it is in doubt (the doubted route stays marked). `_recompute`
+  re-derives the whole branch below and refuses (`propagation_limit`) instead of stopping
+  silently. Before gen 12 the old form (direct premises, silent stop) is kept; the first gen-12
+  record re-evaluates every claim once (`reevaluations`).
 - **Activity evidence (ADR-0012, draft, synthetic only).** `layer9db/activity.py` is a second
   journal beside the main one; it reads the main journal, never writes it, and never changes a
   status. Technical evidence (`observed`) only by a tool identity a human registered as observer,

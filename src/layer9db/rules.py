@@ -492,6 +492,12 @@ class Derived:
     # deterministic) with the checks, examiners and model families it rests on; absent
     # otherwise, so every earlier status record stays byte-identical
     validation: dict[str, Any] | None = None
+    # ADR-0013 (generation 12): the claim's own status, before doubt inherited along its
+    # derivation branch, and that inherited doubt; absent before, so earlier records stay
+    # byte-identical
+    own_status: str | None = None
+    branch: dict[str, Any] | None = None
+    frozen: bool = False
 
     def as_json(self) -> str:
         out: dict[str, Any] = {"flags": self.flag_evidence, "levels": self.levels,
@@ -502,6 +508,10 @@ class Derived:
             out["checks"] = self.checks
         if self.validation is not None:
             out["validation"] = self.validation
+        if self.own_status is not None:
+            out["own_status"] = self.own_status
+        if self.branch:
+            out["branch"] = self.branch
         return canonical_json(out)
 
 
@@ -544,8 +554,161 @@ def _review_documented(r: sqlite3.Row) -> bool:
             or bool(body.get("cross_examination")))
 
 
+BRANCH_GEN = 12          # ADR-0013: doubt is inherited along the whole derivation branch
+# an ancestor whose own status is one of these makes the branch below it doubtful
+BRANCH_DOUBT = ("refuted", "superseded", "withdrawn", "needs_rereview", "contested")
+
+
 def derive(conn: sqlite3.Connection, claim: str, *, force_logic: int | None = None,
            gen: int | None = None, variants: frozenset[str] = frozenset()) -> Derived:
+    """The claim's derived state. From generation 12 (ADR-0013) the status the claim has on its
+    own (``own_status``) is combined with the doubt it inherits along its derivation branch
+    (:func:`branch_doubt`): any ancestor along active DERIVED_FROM whose own status is in
+    :data:`BRANCH_DOUBT` makes the claim ``needs_rereview`` unless an independent derivation
+    route carries it. Before generation 12 only direct premises counted, and ``contested`` did
+    not (kept for older records)."""
+    d = _derive(conn, claim, force_logic=force_logic, gen=gen, variants=variants)
+    if gen is not None and gen < BRANCH_GEN:
+        return d
+    if d.frozen:
+        return d
+    own = d.status
+    doubted, info, why = branch_doubt(conn, claim)
+    d.own_status = own
+    d.branch = info or None
+    d.reasons = [*d.reasons, *why]
+    if doubted and own not in ("superseded", "withdrawn", "refuted"):
+        d.status = "needs_rereview"
+        d.validation = None
+    return d
+
+
+def own_status(conn: sqlite3.Connection, handle: str) -> str | None:
+    """The status a claim has on its own (generation 12); for a record written before, or a
+    frozen claim without it, its stored status."""
+    row = conn.execute("SELECT epistemic_status, status_json FROM nodes WHERE handle=?",
+                       (handle,)).fetchone()
+    if row is None:
+        return None
+    try:
+        own = json.loads(row["status_json"] or "{}").get("own_status")
+    except ValueError:
+        own = None
+    return own or row["epistemic_status"]
+
+
+def _premises(conn: sqlite3.Connection, node: str) -> list[tuple[str, str]]:
+    """(premise, derivation route) of the active, visible DERIVED_FROM links of ``node``. A
+    route is the link field ``derivation``; links without it form the default route ''."""
+    rows = access.visible_links(conn, conn.execute(
+        "SELECT * FROM links WHERE src=? AND rel='DERIVED_FROM' AND state='active' "
+        "ORDER BY handle", (node,)).fetchall())
+    return sorted((r["dst"], str(json.loads(r["data_json"] or "{}").get("derivation") or ""))
+                  for r in rows)
+
+
+def branch_doubt(conn: sqlite3.Connection, claim: str
+                 ) -> tuple[bool, dict[str, Any], list[str]]:
+    """Doubt inherited along the derivation branch above ``claim`` (ADR-0013).
+
+    A node of the branch is *doubtful* if its own status is in :data:`BRANCH_DOUBT`, or if one
+    of its premises is doubtful and none of its routes *carries* it. A route carries a node if
+    every premise of the route is validated on its own and no node above the route has a
+    doubtful own status — an independent valid derivation. The set of doubtful nodes is the
+    least fixed point of this rule, computed over the branch above ``claim`` with ``claim``
+    itself left out: a cycle without a doubtful own status stays sound, and a claim's own doubt
+    never returns to it through a cycle. The result depends only on the graph and the own
+    statuses, not on the order of evaluation.
+
+    Returns (doubted, info for ``status_json.branch``, reasons)."""
+    premises: dict[str, list[tuple[str, str]]] = {}
+    todo = [claim]
+    while todo:
+        n = todo.pop()
+        if n in premises:
+            continue
+        premises[n] = _premises(conn, n)
+        todo += [p for p, _ in premises[n] if p not in premises]
+    if not premises[claim]:
+        return False, {}, []
+    own = {n: own_status(conn, n) for n in premises if n != claim}
+    rooted = {n for n, st in own.items() if st in BRANCH_DOUBT}
+
+    def above(starts: list[str]) -> set[str]:
+        seen: set[str] = set()
+        stack = list(starts)
+        while stack:
+            n = stack.pop()
+            if n in seen or n == claim:
+                continue
+            seen.add(n)
+            stack += [p for p, _ in premises.get(n, [])]
+        return seen
+
+    def routes(n: str) -> dict[str, list[str]]:
+        out: dict[str, list[str]] = {}
+        for p, r in premises[n]:
+            out.setdefault(r, []).append(p)
+        return out
+
+    def carries(ps: list[str]) -> bool:
+        return (all(own.get(p) == "validated" for p in ps)
+                and not (above(ps) & rooted))
+
+    doubtful = set(rooted)
+    changed = True
+    while changed:
+        changed = False
+        for n in sorted(set(premises) - {claim} - doubtful):
+            rs = routes(n)
+            if any(p in doubtful for ps in rs.values() for p in ps) and not any(
+                    carries(ps) for ps in rs.values()):
+                doubtful.add(n)
+                changed = True
+
+    rs = routes(claim)
+    hit = {r: sorted(p for p in ps if p in doubtful) for r, ps in rs.items()}
+    hit = {r: ps for r, ps in hit.items() if ps}
+    if not hit:
+        return False, {}, []
+    carried = sorted(r for r, ps in rs.items() if r not in hit and carries(ps))
+
+    def name(r: str) -> str:
+        return repr(r) if r else "(default)"
+
+    roots: list[dict[str, Any]] = []
+    for r in sorted(hit):
+        for p in hit[r]:
+            # shortest path from the premise through doubtful nodes to each own doubt
+            paths = {p: [claim, p]}
+            frontier = [p]
+            while frontier:
+                nxt = []
+                for n in frontier:
+                    if n in rooted:
+                        continue
+                    for q, _ in premises.get(n, []):
+                        if q in doubtful and q not in paths and q != claim:
+                            paths[q] = [*paths[n], q]
+                            nxt.append(q)
+                frontier = sorted(nxt)
+            for root in sorted(set(paths) & rooted):
+                roots.append({"route": r, "premise": p, "root": root, "root_status": own[root],
+                              "path": paths[root]})
+    info: dict[str, Any] = {"doubted_routes": sorted(hit), "roots": roots}
+    why = [f"derivation branch: {x['root']} is {x['root_status']} "
+           f"({' ← '.join(x['path'])}" + (f", route {name(x['route'])}" if len(rs) > 1 else "")
+           + ")" for x in roots]
+    if carried:
+        info["carried_by"] = carried
+        why.append("carried by independent derivation route(s) " + ", ".join(
+            name(r) for r in carried) + ": every premise validated, no doubt above them; the "
+            "doubted route(s) " + ", ".join(name(r) for r in sorted(hit)) + " stay marked")
+    return not carried, info, why
+
+
+def _derive(conn: sqlite3.Connection, claim: str, *, force_logic: int | None = None,
+            gen: int | None = None, variants: frozenset[str] = frozenset()) -> Derived:
     """``force_logic`` is for read-only what-if evaluation only (ADR-0007 §5): it never runs
     inside the engine, so the stored status stays a function of the journal and its rule sets.
 
@@ -568,7 +731,11 @@ def derive(conn: sqlite3.Connection, claim: str, *, force_logic: int | None = No
         return Derived(f["status"], f["flags"], f["flag_evidence"], f["levels"],
                        [*f["reasons"], f"information state frozen at seq "
                         f"{frozen['created_seq']} while {frozen['handle']} is blind"],
-                       f.get("checks", []))
+                       f.get("checks", []),
+                       own_status=f.get("own_status") if (gen is None or gen >= BRANCH_GEN)
+                       else None,
+                       branch=f.get("branch") if (gen is None or gen >= BRANCH_GEN) else None,
+                       frozen=True)
     ev: dict[str, list[str]] = defaultdict(list)
     reasons: list[str] = []
     lv = _Levels()
@@ -768,7 +935,7 @@ def derive(conn: sqlite3.Connection, claim: str, *, force_logic: int | None = No
                        + ", ".join(o["handle"] for o in sustained_crit))
         return done("refuted")
 
-    lost = _lost_foundation(conn, claim, links, last)
+    lost = _lost_foundation(conn, claim, links, last, gen)
     if lost:
         reasons += lost
         return done("needs_rereview")
@@ -904,7 +1071,7 @@ def _status_v2(conn, node, claim, rounds, objections, open_obj, links, last, fin
                            "is confirmed: " + ", ".join(o["handle"] for o in confirmed))
             return done("refuted")
 
-    lost = _lost_foundation(conn, claim, links, last)
+    lost = _lost_foundation(conn, claim, links, last, gen)
     if lost:
         reasons += lost
         return done("needs_rereview")
@@ -1018,7 +1185,7 @@ def _sustained_evidence_gap(objections: list[dict[str, Any]], any_severity: bool
 
 
 def _lost_foundation(conn: sqlite3.Connection, claim: str, links: list[sqlite3.Row],
-                     last: sqlite3.Row | None) -> list[str]:
+                     last: sqlite3.Row | None, gen: int | None = None) -> list[str]:
     out: list[str] = []
     for r in conn.execute(
         "SELECT l.dst, n.state FROM links l JOIN nodes n ON n.handle=l.dst "
@@ -1027,9 +1194,10 @@ def _lost_foundation(conn: sqlite3.Connection, claim: str, links: list[sqlite3.R
         if r["state"] in ("deprecated", "superseded"):
             out.append(f"assumption {r['dst']} was {r['state']}")
     for lk in links:
-        if lk["rel"] == "DERIVED_FROM" and lk["dst_status"] in (
-            "refuted", "superseded", "withdrawn", "needs_rereview"
-        ):
+        if gen is not None and gen < BRANCH_GEN and lk["rel"] == "DERIVED_FROM" and (
+                lk["dst_status"] in ("refuted", "superseded", "withdrawn", "needs_rereview")):
+            # before generation 12: direct premises only; from 12 the whole branch is
+            # judged by ``branch_doubt`` (ADR-0013)
             out.append(f"premise {lk['dst']} is {lk['dst_status']}")
     if last is not None:
         basis: set[str] = set()

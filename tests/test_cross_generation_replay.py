@@ -60,16 +60,19 @@ def test_an_older_journal_rebuilds_to_the_state_its_engine_produced(name, tmp_pa
 
 def test_the_fixtures_cover_every_generation_with_derived_tasks():
     gens = {j["generation"] for j in EXPECTED.values()}
-    assert set(range(3, 11)) <= gens
+    assert set(range(3, 12)) <= gens
     # F-21 and the FORMALIZATION_CHECK task of generation 10 are covered
     assert {"ff4e424", "acc69a6", "146b0e4", "3731d33"} <= {
         j["written_by"] for j in EXPECTED.values()}
     assert any("hist_formalization" in n for n in EXPECTED)
-    # every journal takes a derived task by key (F-20) or records checks (F-21)
+    # every journal takes a derived task by key (F-20), records checks (F-21) or, from
+    # generation 11 on, propagates along DERIVED_FROM (Auftrag #1: the status before gen 12)
     for name in EXPECTED:
         ops = [json.loads(line) for line in (FIX / name / "ops.jsonl").read_text().splitlines()]
         assert any(str((r.get("payload") or {}).get("task", "")).startswith("task:")
-                   or r["op"] == "record_check" for r in ops), name
+                   or r["op"] == "record_check"
+                   or (r["op"] == "link" and r["payload"].get("rel") == "DERIVED_FROM")
+                   for r in ops), name
 
 
 def test_one_generation_5_journal_is_rebuilt_in_one_of_two_forms(tmp_path):

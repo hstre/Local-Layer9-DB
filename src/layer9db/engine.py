@@ -34,7 +34,7 @@ from .journal import Journal, JournalError, seal_record
 # Engine generation stamped on every new journal record. Validation behaviour that would refuse
 # or reshape operations differently is gated on it, so records written by an older engine replay
 # to exactly the state they produced (records without ``gen`` are generation 2 = ADR-0002).
-ENGINE_GENERATION = 11  # 5: ADR-0009 (methods with check kind, recorded checks)
+ENGINE_GENERATION = 12  # 5: ADR-0009 (methods with check kind, recorded checks)
                         # 6: ADR-0010 (classifications, method examination, method fields)
                         # 7: F-11/F-12 (a task result must match method, check, question)
                         # 8: F-14, review-round and source-check tasks (an offer is not taken)
@@ -43,6 +43,8 @@ ENGINE_GENERATION = 11  # 5: ADR-0009 (methods with check kind, recorded checks)
                         #     adopt_ruleset (deterministic validation route)
                         # 11: F-19/F-20, INDEPENDENT_DERIVATION packs name the artifacts to
                         #     avoid; task keys are rebuilt in the pack form of their generation
+                        # 12: ADR-0013, doubt (incl. contested) inherited along the whole
+                        #     DERIVED_FROM branch; recompute without a silent stop
 
 
 class OpError(Exception):
@@ -515,6 +517,9 @@ class Layer9:
     def _recompute(self, ctx: _Ctx) -> None:
         """Re-derive status + flags for every affected claim, then for claims DERIVED_FROM a
         claim whose status changed. Deterministic: sorted work list, bounded iterations."""
+        if ctx.gen >= rules.BRANCH_GEN:
+            self._recompute_branch(ctx)
+            return
         queue: list[str] = []
         for h in sorted(ctx.touched):
             queue += sorted(self._claims_affected_by(h))
@@ -555,6 +560,106 @@ class Layer9:
                         "SELECT DISTINCT k.claim FROM links l JOIN checks k ON k.method=l.dst "
                         "WHERE l.src=? AND l.rel='CONCERNS_METHOD'", (claim,))
                 } - {claim})
+
+    def _descendants(self, claims: list[str]) -> list[str]:
+        """Every claim below ``claims`` along active DERIVED_FROM, sorted (cycle-safe)."""
+        seen: set[str] = set()
+        stack = list(claims)
+        while stack:
+            n = stack.pop()
+            for (src,) in self.conn.execute(
+                    "SELECT src FROM links WHERE dst=? AND rel='DERIVED_FROM' AND state='active'",
+                    (n,)):
+                if src not in seen:
+                    seen.add(src)
+                    stack.append(src)
+        return sorted(seen)
+
+    def _recompute_branch(self, ctx: _Ctx) -> None:
+        """Generation 12 (ADR-0013). A claim's status rests on its own status and on the own
+        statuses and links of its whole derivation branch. So every affected claim and every
+        claim below it is re-derived; a claim whose own status changes puts the claims below
+        it back on the list. Own statuses do not depend on the branch, so this ends; if it does
+        not (a cycle through the status of method claims, ADR-0009 rule 6) the operation is
+        refused instead of leaving stale statuses behind.
+
+        The first record of generation 12 in a journal re-evaluates every claim once; their
+        evaluation just before is kept in ``reevaluations``."""
+        if self.conn.execute("SELECT 1 FROM meta WHERE key='branch_gen'").fetchone() is None:
+            claims = self.conn.execute(
+                "SELECT handle, epistemic_status, flags, status_json FROM nodes "
+                "WHERE type='claim' AND epistemic_status IS NOT NULL ORDER BY created_seq"
+            ).fetchall()      # a claim created by this very record has no evaluation yet
+            adopted = self.conn.execute("SELECT version FROM ruleset_adoptions ORDER BY seq "
+                                        "DESC LIMIT 1").fetchone()
+            for c in claims:
+                self.conn.execute(
+                    "INSERT INTO reevaluations (seq, handle, ruleset, status, flags, "
+                    "status_json) VALUES (?,?,?,?,?,?)",
+                    (ctx.seq, c["handle"], adopted[0] if adopted else None,
+                     c["epistemic_status"], c["flags"], c["status_json"] or ""))
+                ctx.touched.add(c["handle"])
+            self.conn.execute("INSERT INTO meta VALUES ('branch_gen', ?)",
+                              (str(rules.BRANCH_GEN),))
+            if claims:
+                ctx.notes.append(
+                    f"generation {rules.BRANCH_GEN} (ADR-0013): every claim re-evaluated once "
+                    f"({len(claims)}); doubt is now inherited along the whole derivation "
+                    "branch; the previous evaluation is kept")
+        start: list[str] = []
+        for h in sorted(ctx.touched):
+            start += sorted(self._claims_affected_by(h))
+        start = sorted(set(start))
+        queue = [*start, *[c for c in self._descendants(start) if c not in start]]
+        queued = set(queue)
+        n_claims = self.conn.execute("SELECT COUNT(*) FROM nodes WHERE type='claim'").fetchone()[0]
+        limit = 50 * (n_claims + 1)
+        changes = 0
+        while queue:
+            claim = queue.pop(0)
+            queued.discard(claim)
+            node = self.conn.execute(
+                "SELECT epistemic_status, flags, status_json FROM nodes WHERE handle=?", (claim,)
+            ).fetchone()
+            old_own = rules.own_status(self.conn, claim) if node["status_json"] else None
+            d = rules.derive(self.conn, claim, gen=ctx.gen, variants=self._variants)
+            if node["flags"] != d.flags or node["status_json"] != d.as_json():
+                self.conn.execute(
+                    "UPDATE nodes SET flags=?, status_json=? WHERE handle=?",
+                    (d.flags, d.as_json(), claim),
+                )
+            nxt: list[str] = []
+            if old_own != d.own_status:
+                changes += 1
+                nxt += self._descendants([claim])
+            if node["epistemic_status"] != d.status:
+                changes += 1
+                self.conn.execute(
+                    "UPDATE nodes SET epistemic_status=?, updated_seq=? WHERE handle=?",
+                    (d.status, ctx.seq, claim),
+                )
+                self.conn.execute(
+                    "INSERT INTO status_history (handle, field, old, new, seq, reason) "
+                    "VALUES (?, 'epistemic_status', ?, ?, ?, ?)",
+                    (claim, node["epistemic_status"], d.status, ctx.seq,
+                     "; ".join(d.reasons) or None),
+                )
+                # ADR-0009 rule 6: the status of a claim about a method decides whether checks
+                # with that method count; their claims are re-derived
+                nxt += sorted({
+                    r[0] for r in self.conn.execute(
+                        "SELECT DISTINCT k.claim FROM links l JOIN checks k ON k.method=l.dst "
+                        "WHERE l.src=? AND l.rel='CONCERNS_METHOD'", (claim,))
+                } - {claim})
+            if changes > limit:
+                raise OpError(
+                    "propagation_limit",
+                    f"status propagation did not settle after {changes} changes; refused rather "
+                    "than leaving stale statuses (ADR-0013)")
+            for c in nxt:
+                if c not in queued:
+                    queue.append(c)
+                    queued.add(c)
 
     def _insert_node(self, ctx: _Ctx, ntype: str, text: str, **cols: Any) -> str:
         handle = self._next(vocab.NODE_PREFIX[ntype])
@@ -1101,6 +1206,11 @@ class Layer9:
     def _op_link(self, ctx: _Ctx) -> None:
         p = ctx.payload
         data = {k: v for k, v in p.items() if k not in ("src", "rel", "dst")}
+        if ctx.gen >= rules.BRANCH_GEN and "derivation" in data and (
+                p.get("rel") != "DERIVED_FROM" or not isinstance(data["derivation"], str)
+                or not data["derivation"].strip()):
+            raise OpError("bad_field", "derivation names an alternative derivation route of a "
+                          "DERIVED_FROM link: a non-empty text (ADR-0013)")
         self._new_link(ctx, _require(p, "src"), _require(p, "rel"), _require(p, "dst"), data)
 
     # ── Synapse roles ────────────────────────────────────────────────────────────────────────
@@ -1519,6 +1629,11 @@ class Layer9:
                   "levels": d.levels, "reasons": d.reasons}
         if d.checks:
             frozen["checks"] = d.checks     # ADR-0009; absent before, so old caches match
+        if d.own_status is not None:
+            # ADR-0013: what the branch below may inherit from the frozen claim
+            frozen["own_status"] = d.own_status
+            if d.branch:
+                frozen["branch"] = d.branch
         self.conn.execute("UPDATE rounds SET frozen_json=? WHERE handle=?",
                           (canonical_json(frozen), h))
         ctx.handles.append(h)

@@ -4,7 +4,7 @@ Fortlaufend gepflegt, bei jedem abgeschlossenen Arbeitsschritt aktualisiert (Reg
 `CLAUDE.md`). Ziel: Jedes beteiligte Modell kann nach einer Unterbrechung selbstständig
 weiterarbeiten, ohne dass der Projektleiter den Stand aus dem Gedächtnis rekonstruieren muss.
 
-Zuletzt aktualisiert: 2026-12-18 (Arbeitsauftrag, Implementierungsstand unverändert).
+Zuletzt aktualisiert: 2026-12-18 (Auftrag #1 umgesetzt, ADR-0013, Generation 12).
 
 ## 1. Commit und Arbeitsstand
 
@@ -29,7 +29,7 @@ Zuletzt aktualisiert: 2026-12-18 (Arbeitsauftrag, Implementierungsstand unverän
     gegengeprüft hat.
 
 - **ADR-0010 umgesetzt** (Auftrag „Vom Forschungsarchiv zum selbstständig arbeitenden
-  Prüfverfahren“). Engine-Generation 6, seit F-11/F-12 Generation 7, seit F-14 Generation 8, seit F-15b Generation 9, seit ADR-0011 Generation 10 (Regelwerk rs-3, `status_logic` 4), seit F-19/F-20 Generation 11 (464 Tests grün, F-21 ohne neue Generation).
+  Prüfverfahren“). Engine-Generation 6, seit F-11/F-12 Generation 7, seit F-14 Generation 8, seit F-15b Generation 9, seit ADR-0011 Generation 10 (Regelwerk rs-3, `status_logic` 4), seit F-19/F-20 Generation 11 (F-21 ohne neue Generation), seit ADR-0013 (Auftrag #1) Generation 12.
   - Commits: `99c7d80` (Schritte 1–3), `e112f7c` (Inventar, Pilotwege), danach Pilotvorschlag,
     Bestandsaufnahme, `WORK_QUEUE.md` (siehe `git log`).
   - Was umgesetzt ist:
@@ -292,12 +292,31 @@ Zuletzt aktualisiert: 2026-12-18 (Arbeitsauftrag, Implementierungsstand unverän
 
 ## 7. Nächster konkreter Schritt
 
-**Zuerst für Claude · 18.12.2026 · [Auftrag #1](https://github.com/hstre/Local-Layer9-DB/issues/1)**
-Steffen beauftragt die Korrektur der Weitergabe offener Widersprüche entlang aktiver
-`DERIVED_FROM`-Beziehungen. In `_lost_foundation` fehlt `contested`. Bitte zuerst den
-Fehler reproduzieren, dann den gesamten abhängigen Zweig zur Prüfung markieren,
-unabhängige Begründungen erhalten und die Auflösung sowie den historischen Replay testen.
-Begründung und Abnahmekriterien stehen im Issue. Das produktive Journal bleibt unverändert.
+**[Auftrag #1](https://github.com/hstre/Local-Layer9-DB/issues/1) umgesetzt** (18.12.2026,
+ADR-0013, Engine-Generation 12, Entwurf zur Gegenprüfung).
+- **Reproduziert auf Generation 11:**
+  - `contested` wurde nicht weitergegeben. Im Zweig A → B → C, A → D blieben B, C und D
+    `unchecked`.
+  - Die Weitergabe brach nach 100 Statuswechseln still ab: In einer 200er-Kette blieben 100
+    Claims veraltet.
+  - Zyklen hielten sich selbst in `needs_rereview`.
+- **Jetzt:**
+  - `own_status` plus geerbter Zweifel aus dem ganzen Zweig (`rules.branch_doubt`, kleinster
+    Fixpunkt, Zyklenschutz);
+  - alternative Routen über das Link-Feld `derivation`;
+  - Neuberechnung des ganzen Zweigs; abgewiesen wird statt still abgebrochen.
+- **Übergang:** Der erste Gen-12-Record bewertet alle Claims einmal neu und bewahrt die alte
+  Bewertung in `reevaluations`. Geprüft auf einer Kopie von `data/`: kein Statuswechsel, keine
+  Aufgabenänderung. **`data/` ist unverändert.** Der Übergang dort geschieht mit dem nächsten
+  Record.
+- **Tests:**
+  - `tests/test_branch_doubt.py`: 15 Tests, davon scheitern 13 auf Generation 11.
+  - Vier neue Gen-11-Fixtures im Cross-Generation-Replay.
+  - Die gesamte Suite ist grün.
+- **Offen:**
+  - Gegenprüfung von ADR-0013;
+  - Grenzen in ADR-0013 §4 (Methoden-Zyklen nicht getestet; Kosten bei großen Graphen nur
+    bis ca. 220 Claims gemessen).
 
 ### Bisheriger Arbeitsstand und weitere Schritte
 

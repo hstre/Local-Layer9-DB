@@ -11126,6 +11126,1898 @@
     }
    },
    "written_by": "3731d33"
+  },
+  "g11-aea3609-branch_contested": {
+   "generation": 11,
+   "tables": {
+    "annotations": {
+     "columns": [
+      "handle",
+      "target",
+      "kind",
+      "text",
+      "seq",
+      "actor"
+     ],
+     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "assurance_events": {
+     "columns": [
+      "id",
+      "claim",
+      "kind",
+      "actor",
+      "subject",
+      "verdict",
+      "data_json",
+      "seq"
+     ],
+     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "branches": {
+     "columns": [
+      "handle",
+      "claim_a",
+      "claim_b",
+      "trigger",
+      "reason",
+      "merge_policy",
+      "status",
+      "resolution",
+      "created_seq",
+      "resolved_seq"
+     ],
+     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "canon_lineage": {
+     "columns": [
+      "handle",
+      "spl_version",
+      "claim_id",
+      "seq"
+     ],
+     "sha256": "0a2a652ea905e874295de0d8699aca6fdca7371db381ae143eeae54bb64c332e"
+    },
+    "checks": {
+     "columns": [
+      "handle",
+      "claim",
+      "method",
+      "kind",
+      "result",
+      "scope",
+      "author",
+      "family",
+      "method_sha",
+      "input_sha",
+      "output_sha",
+      "formalization_sha",
+      "reproduces",
+      "data_json",
+      "seq",
+      "gen"
+     ],
+     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "classifications": {
+     "columns": [
+      "handle",
+      "claim",
+      "author",
+      "family",
+      "routes_json",
+      "data_json",
+      "seq"
+     ],
+     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "counters": {
+     "columns": [
+      "prefix",
+      "n"
+     ],
+     "sha256": "c035f5b899a4a753247b49e635378eef63242465d57d36ca98841602e4976fd3"
+    },
+    "identities": {
+     "columns": [
+      "handle",
+      "kind",
+      "label",
+      "model_family",
+      "verification",
+      "mh",
+      "ph",
+      "rh",
+      "cih",
+      "pubkey",
+      "data_json",
+      "created_seq"
+     ],
+     "sha256": "a2651c3e0c9a6ee5d49641b074f3a18343aa0d451081ff8cbadb11d4d484d510"
+    },
+    "links": {
+     "columns": [
+      "handle",
+      "src",
+      "rel",
+      "dst",
+      "state",
+      "data_json",
+      "created_seq",
+      "updated_seq"
+     ],
+     "sha256": "636a9532ccec0874361fe5fecd9aacac064a453ae28d74cebef2fc007b5c510c"
+    },
+    "meta": {
+     "columns": [
+      "key",
+      "value"
+     ],
+     "sha256": "1ad95639b2eb5466c8a56548ffdb82cddf643edaac9a3f59006d0648d2d8dd19"
+    },
+    "nodes": {
+     "columns": [
+      "handle",
+      "type",
+      "space",
+      "state",
+      "epistemic_status",
+      "flags",
+      "status_json",
+      "release_state",
+      "text",
+      "claim_id",
+      "proposition_id",
+      "identity_json",
+      "canonical_form",
+      "spl_version",
+      "dedupe_key",
+      "similarity_key",
+      "category",
+      "modality",
+      "predicate",
+      "subject",
+      "object",
+      "scope_json",
+      "uncertainty_json",
+      "domain_context",
+      "half_life",
+      "impact",
+      "genesis",
+      "branch_parent",
+      "branch_depth",
+      "data_json",
+      "created_seq",
+      "updated_seq"
+     ],
+     "sha256": "04300c3b3f851e24161c8976f7a5f25a1c15544286f59374b3c77c4344cf57a5"
+    },
+    "nodes_fts": {
+     "columns": [
+      "handle",
+      "text"
+     ],
+     "sha256": "d877afbfc3d23a531389eb021f64b33921950d67ab596d2cb22b718971c6ec32"
+    },
+    "nodes_fts_config": {
+     "columns": [
+      "k",
+      "v"
+     ],
+     "sha256": "a08e8c30eeeb6fb802a4d5dbc40dcd51ee6bf2109ef36ac5ec2a76135cc4258d"
+    },
+    "nodes_fts_content": {
+     "columns": [
+      "id",
+      "c0",
+      "c1"
+     ],
+     "sha256": "be41dce96bff48c23cb55d5516a03e9621b9c456c29563e2ff0fca1e63704b2a"
+    },
+    "nodes_fts_data": {
+     "columns": [
+      "id",
+      "block"
+     ],
+     "sha256": "89a66c80ea92440ce70222ed4a450a4ada626b7f0c897a86c1f1382d6fb968c6"
+    },
+    "nodes_fts_docsize": {
+     "columns": [
+      "id",
+      "sz"
+     ],
+     "sha256": "32ba91d5b24a6c4a95c4daf22a3f79079cab7c56554676f05f90a2dfbcec5608"
+    },
+    "nodes_fts_idx": {
+     "columns": [
+      "segid",
+      "term",
+      "pgno"
+     ],
+     "sha256": "f0c83cdccac7701aad3fe4efb0f1e4eb1da1d971e745184c6c3c15bda35a2d85"
+    },
+    "objection_responses": {
+     "columns": [
+      "id",
+      "objection",
+      "responder",
+      "stance",
+      "reason",
+      "review",
+      "seq"
+     ],
+     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "objections": {
+     "columns": [
+      "handle",
+      "claim",
+      "round",
+      "review",
+      "stage",
+      "raised_by",
+      "kind",
+      "severity",
+      "text",
+      "dismissed",
+      "dismissed_seq",
+      "seq",
+      "against"
+     ],
+     "sha256": "b0e4c8346b5c956b01006393ee3765b4e90056c2068356dbf5820dc3d6325766"
+    },
+    "provenance": {
+     "columns": [
+      "id",
+      "handle",
+      "seq",
+      "op",
+      "role",
+      "actor",
+      "via_json",
+      "ts"
+     ],
+     "sha256": "24f47e929b6a2055dffbf1e2fa472439032c5ab177a8752459510ce7e980f505"
+    },
+    "reevaluations": {
+     "columns": [
+      "id",
+      "seq",
+      "handle",
+      "ruleset",
+      "status",
+      "flags",
+      "status_json"
+     ],
+     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "releases": {
+     "columns": [
+      "id",
+      "claim",
+      "level",
+      "status_at_release",
+      "override_reason",
+      "actor",
+      "auth",
+      "seq"
+     ],
+     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "review_basis": {
+     "columns": [
+      "review",
+      "handle"
+     ],
+     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "review_commitments": {
+     "columns": [
+      "handle",
+      "round",
+      "reviewer",
+      "commitment",
+      "ciphertext",
+      "actor",
+      "via_json",
+      "seq",
+      "status",
+      "failure",
+      "review",
+      "status_seq"
+     ],
+     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "review_failures": {
+     "columns": [
+      "round",
+      "reviewer",
+      "reason",
+      "reported_by",
+      "seq"
+     ],
+     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "reviews": {
+     "columns": [
+      "handle",
+      "round",
+      "claim",
+      "reviewer",
+      "reviewer_kind",
+      "family",
+      "stage",
+      "revises",
+      "verdict",
+      "derivation_kind",
+      "derivation_from",
+      "derivation_level",
+      "work_hash",
+      "independence",
+      "body_json",
+      "body_hash",
+      "seq"
+     ],
+     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "round_problems": {
+     "columns": [
+      "handle",
+      "round",
+      "kind",
+      "text",
+      "reported_by",
+      "seq"
+     ],
+     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "rounds": {
+     "columns": [
+      "handle",
+      "claim",
+      "phase",
+      "ruleset",
+      "packet_json",
+      "packet_hash",
+      "config_json",
+      "blind_closed_seq",
+      "blind_complete",
+      "premature_reason",
+      "aborted_reason",
+      "anti_delphi_held",
+      "frozen_json",
+      "auth",
+      "created_seq",
+      "opened_ts",
+      "closed_seq"
+     ],
+     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "ruleset_adoptions": {
+     "columns": [
+      "seq",
+      "version",
+      "previous",
+      "reason"
+     ],
+     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "rulesets": {
+     "columns": [
+      "version",
+      "params_json",
+      "hash",
+      "created_seq"
+     ],
+     "sha256": "91e304673195b6223b9967a2d8c1d405498d51a0ef1bf7527d04fa66bca180d5"
+    },
+    "source_amendments": {
+     "columns": [
+      "id",
+      "source",
+      "kind",
+      "affects_json",
+      "note",
+      "seq",
+      "applied_seq"
+     ],
+     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "status_history": {
+     "columns": [
+      "id",
+      "handle",
+      "field",
+      "old",
+      "new",
+      "seq",
+      "reason"
+     ],
+     "sha256": "7e65abf683032e9fea0f4eef828894e11786a6ccb635731476ced29fb2c7c049"
+    },
+    "support_events": {
+     "columns": [
+      "id",
+      "claim",
+      "seq",
+      "evidential",
+      "link",
+      "actor",
+      "via_json"
+     ],
+     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "task_events": {
+     "columns": [
+      "id",
+      "task",
+      "kind",
+      "agent",
+      "seq",
+      "ts",
+      "lease_until",
+      "result_ref",
+      "result_hash",
+      "request_id",
+      "reason"
+     ],
+     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "tasks": {
+     "columns": [
+      "handle",
+      "task_key",
+      "task_type",
+      "research_question",
+      "target_claim",
+      "target_version",
+      "input_hash",
+      "input_json",
+      "created_by",
+      "created_seq",
+      "created_ts",
+      "eligible_agents_json",
+      "eligible_families_json",
+      "excluded_json",
+      "priority",
+      "deadline",
+      "dependencies_json",
+      "visibility",
+      "origin",
+      "cancelled_seq",
+      "cancel_reason"
+     ],
+     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "withdrawals": {
+     "columns": [
+      "handle",
+      "seq",
+      "gen"
+     ],
+     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    }
+   },
+   "written_by": "aea3609"
+  },
+  "g11-aea3609-chain_cutoff": {
+   "generation": 11,
+   "tables": {
+    "annotations": {
+     "columns": [
+      "handle",
+      "target",
+      "kind",
+      "text",
+      "seq",
+      "actor"
+     ],
+     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "assurance_events": {
+     "columns": [
+      "id",
+      "claim",
+      "kind",
+      "actor",
+      "subject",
+      "verdict",
+      "data_json",
+      "seq"
+     ],
+     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "branches": {
+     "columns": [
+      "handle",
+      "claim_a",
+      "claim_b",
+      "trigger",
+      "reason",
+      "merge_policy",
+      "status",
+      "resolution",
+      "created_seq",
+      "resolved_seq"
+     ],
+     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "canon_lineage": {
+     "columns": [
+      "handle",
+      "spl_version",
+      "claim_id",
+      "seq"
+     ],
+     "sha256": "55bdc4fcaa0df71ab91d947c0bff009814c54c043c9db1c51af0805d4aafa940"
+    },
+    "checks": {
+     "columns": [
+      "handle",
+      "claim",
+      "method",
+      "kind",
+      "result",
+      "scope",
+      "author",
+      "family",
+      "method_sha",
+      "input_sha",
+      "output_sha",
+      "formalization_sha",
+      "reproduces",
+      "data_json",
+      "seq",
+      "gen"
+     ],
+     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "classifications": {
+     "columns": [
+      "handle",
+      "claim",
+      "author",
+      "family",
+      "routes_json",
+      "data_json",
+      "seq"
+     ],
+     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "counters": {
+     "columns": [
+      "prefix",
+      "n"
+     ],
+     "sha256": "f2698d9d55cc4d57af2ff3b1f301c7f5b1323e285559067d5e25c0cfef18c211"
+    },
+    "identities": {
+     "columns": [
+      "handle",
+      "kind",
+      "label",
+      "model_family",
+      "verification",
+      "mh",
+      "ph",
+      "rh",
+      "cih",
+      "pubkey",
+      "data_json",
+      "created_seq"
+     ],
+     "sha256": "a2651c3e0c9a6ee5d49641b074f3a18343aa0d451081ff8cbadb11d4d484d510"
+    },
+    "links": {
+     "columns": [
+      "handle",
+      "src",
+      "rel",
+      "dst",
+      "state",
+      "data_json",
+      "created_seq",
+      "updated_seq"
+     ],
+     "sha256": "7e85ccc8a5085619ddf6b39c38df30e7b3587628c18d9fd1efa49359be2daa77"
+    },
+    "meta": {
+     "columns": [
+      "key",
+      "value"
+     ],
+     "sha256": "3658d34f18aaf614ff53a10cdb8ec2c59143717a248c5772be56e303e0a5c4ba"
+    },
+    "nodes": {
+     "columns": [
+      "handle",
+      "type",
+      "space",
+      "state",
+      "epistemic_status",
+      "flags",
+      "status_json",
+      "release_state",
+      "text",
+      "claim_id",
+      "proposition_id",
+      "identity_json",
+      "canonical_form",
+      "spl_version",
+      "dedupe_key",
+      "similarity_key",
+      "category",
+      "modality",
+      "predicate",
+      "subject",
+      "object",
+      "scope_json",
+      "uncertainty_json",
+      "domain_context",
+      "half_life",
+      "impact",
+      "genesis",
+      "branch_parent",
+      "branch_depth",
+      "data_json",
+      "created_seq",
+      "updated_seq"
+     ],
+     "sha256": "909a9ce78462f08b0f024a65af1e6c9cd03513420c3201d5c3c44b919cb08510"
+    },
+    "nodes_fts": {
+     "columns": [
+      "handle",
+      "text"
+     ],
+     "sha256": "4cbbee8e0947e4833a497a2ebc3f1a1fb9cda3092af3e26a9629f518f035bdc9"
+    },
+    "nodes_fts_config": {
+     "columns": [
+      "k",
+      "v"
+     ],
+     "sha256": "a08e8c30eeeb6fb802a4d5dbc40dcd51ee6bf2109ef36ac5ec2a76135cc4258d"
+    },
+    "nodes_fts_content": {
+     "columns": [
+      "id",
+      "c0",
+      "c1"
+     ],
+     "sha256": "8b66586f6974024885f8bcd7eade8825bbf4544a9397e013bdce211739d43297"
+    },
+    "nodes_fts_data": {
+     "columns": [
+      "id",
+      "block"
+     ],
+     "sha256": "d7119742d095d3be164ab2309e8383dd9e7228b61ed09b462700fc2dd10f9d48"
+    },
+    "nodes_fts_docsize": {
+     "columns": [
+      "id",
+      "sz"
+     ],
+     "sha256": "f5ee59918eca25a9adc0eb6d61138ed3232572d534413d0108e7ae6b1b53fd6b"
+    },
+    "nodes_fts_idx": {
+     "columns": [
+      "segid",
+      "term",
+      "pgno"
+     ],
+     "sha256": "a0eb1212560ef173ee0408c171622b5264e5a8cf4a6c86f7e8aa30097da84fd5"
+    },
+    "objection_responses": {
+     "columns": [
+      "id",
+      "objection",
+      "responder",
+      "stance",
+      "reason",
+      "review",
+      "seq"
+     ],
+     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "objections": {
+     "columns": [
+      "handle",
+      "claim",
+      "round",
+      "review",
+      "stage",
+      "raised_by",
+      "kind",
+      "severity",
+      "text",
+      "dismissed",
+      "dismissed_seq",
+      "seq",
+      "against"
+     ],
+     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "provenance": {
+     "columns": [
+      "id",
+      "handle",
+      "seq",
+      "op",
+      "role",
+      "actor",
+      "via_json",
+      "ts"
+     ],
+     "sha256": "2bb3793d2ef4072cc84918e09741422128c1419458ce46f6680eb3afc058a90a"
+    },
+    "reevaluations": {
+     "columns": [
+      "id",
+      "seq",
+      "handle",
+      "ruleset",
+      "status",
+      "flags",
+      "status_json"
+     ],
+     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "releases": {
+     "columns": [
+      "id",
+      "claim",
+      "level",
+      "status_at_release",
+      "override_reason",
+      "actor",
+      "auth",
+      "seq"
+     ],
+     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "review_basis": {
+     "columns": [
+      "review",
+      "handle"
+     ],
+     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "review_commitments": {
+     "columns": [
+      "handle",
+      "round",
+      "reviewer",
+      "commitment",
+      "ciphertext",
+      "actor",
+      "via_json",
+      "seq",
+      "status",
+      "failure",
+      "review",
+      "status_seq"
+     ],
+     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "review_failures": {
+     "columns": [
+      "round",
+      "reviewer",
+      "reason",
+      "reported_by",
+      "seq"
+     ],
+     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "reviews": {
+     "columns": [
+      "handle",
+      "round",
+      "claim",
+      "reviewer",
+      "reviewer_kind",
+      "family",
+      "stage",
+      "revises",
+      "verdict",
+      "derivation_kind",
+      "derivation_from",
+      "derivation_level",
+      "work_hash",
+      "independence",
+      "body_json",
+      "body_hash",
+      "seq"
+     ],
+     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "round_problems": {
+     "columns": [
+      "handle",
+      "round",
+      "kind",
+      "text",
+      "reported_by",
+      "seq"
+     ],
+     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "rounds": {
+     "columns": [
+      "handle",
+      "claim",
+      "phase",
+      "ruleset",
+      "packet_json",
+      "packet_hash",
+      "config_json",
+      "blind_closed_seq",
+      "blind_complete",
+      "premature_reason",
+      "aborted_reason",
+      "anti_delphi_held",
+      "frozen_json",
+      "auth",
+      "created_seq",
+      "opened_ts",
+      "closed_seq"
+     ],
+     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "ruleset_adoptions": {
+     "columns": [
+      "seq",
+      "version",
+      "previous",
+      "reason"
+     ],
+     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "rulesets": {
+     "columns": [
+      "version",
+      "params_json",
+      "hash",
+      "created_seq"
+     ],
+     "sha256": "91e304673195b6223b9967a2d8c1d405498d51a0ef1bf7527d04fa66bca180d5"
+    },
+    "source_amendments": {
+     "columns": [
+      "id",
+      "source",
+      "kind",
+      "affects_json",
+      "note",
+      "seq",
+      "applied_seq"
+     ],
+     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "status_history": {
+     "columns": [
+      "id",
+      "handle",
+      "field",
+      "old",
+      "new",
+      "seq",
+      "reason"
+     ],
+     "sha256": "444680312792a3b69f62d98d8a7531f2a2a623077bf1f552a08a9e63fdce5d06"
+    },
+    "support_events": {
+     "columns": [
+      "id",
+      "claim",
+      "seq",
+      "evidential",
+      "link",
+      "actor",
+      "via_json"
+     ],
+     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "task_events": {
+     "columns": [
+      "id",
+      "task",
+      "kind",
+      "agent",
+      "seq",
+      "ts",
+      "lease_until",
+      "result_ref",
+      "result_hash",
+      "request_id",
+      "reason"
+     ],
+     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "tasks": {
+     "columns": [
+      "handle",
+      "task_key",
+      "task_type",
+      "research_question",
+      "target_claim",
+      "target_version",
+      "input_hash",
+      "input_json",
+      "created_by",
+      "created_seq",
+      "created_ts",
+      "eligible_agents_json",
+      "eligible_families_json",
+      "excluded_json",
+      "priority",
+      "deadline",
+      "dependencies_json",
+      "visibility",
+      "origin",
+      "cancelled_seq",
+      "cancel_reason"
+     ],
+     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "withdrawals": {
+     "columns": [
+      "handle",
+      "seq",
+      "gen"
+     ],
+     "sha256": "385851432978d652f7256d1231df31824059d1f6f75fbab0f360aff8ccfe854f"
+    }
+   },
+   "written_by": "aea3609"
+  },
+  "g11-aea3609-cycle": {
+   "generation": 11,
+   "tables": {
+    "annotations": {
+     "columns": [
+      "handle",
+      "target",
+      "kind",
+      "text",
+      "seq",
+      "actor"
+     ],
+     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "assurance_events": {
+     "columns": [
+      "id",
+      "claim",
+      "kind",
+      "actor",
+      "subject",
+      "verdict",
+      "data_json",
+      "seq"
+     ],
+     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "branches": {
+     "columns": [
+      "handle",
+      "claim_a",
+      "claim_b",
+      "trigger",
+      "reason",
+      "merge_policy",
+      "status",
+      "resolution",
+      "created_seq",
+      "resolved_seq"
+     ],
+     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "canon_lineage": {
+     "columns": [
+      "handle",
+      "spl_version",
+      "claim_id",
+      "seq"
+     ],
+     "sha256": "26a4839b10e452899f0dbf3d0173aeb66a19a4bb4c618810bc5124530e0bf361"
+    },
+    "checks": {
+     "columns": [
+      "handle",
+      "claim",
+      "method",
+      "kind",
+      "result",
+      "scope",
+      "author",
+      "family",
+      "method_sha",
+      "input_sha",
+      "output_sha",
+      "formalization_sha",
+      "reproduces",
+      "data_json",
+      "seq",
+      "gen"
+     ],
+     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "classifications": {
+     "columns": [
+      "handle",
+      "claim",
+      "author",
+      "family",
+      "routes_json",
+      "data_json",
+      "seq"
+     ],
+     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "counters": {
+     "columns": [
+      "prefix",
+      "n"
+     ],
+     "sha256": "c5ef2fbfbd5053dae2365aa79b884156478acb0dc660d5371c884b6b4f5390a9"
+    },
+    "identities": {
+     "columns": [
+      "handle",
+      "kind",
+      "label",
+      "model_family",
+      "verification",
+      "mh",
+      "ph",
+      "rh",
+      "cih",
+      "pubkey",
+      "data_json",
+      "created_seq"
+     ],
+     "sha256": "a2651c3e0c9a6ee5d49641b074f3a18343aa0d451081ff8cbadb11d4d484d510"
+    },
+    "links": {
+     "columns": [
+      "handle",
+      "src",
+      "rel",
+      "dst",
+      "state",
+      "data_json",
+      "created_seq",
+      "updated_seq"
+     ],
+     "sha256": "a6dfc25719a9fcc0e102545beb2058903eef1f5491e4d28548fc93b948f46d4e"
+    },
+    "meta": {
+     "columns": [
+      "key",
+      "value"
+     ],
+     "sha256": "f77a5c490718835d9e422d4fc3ad75f2e514f4120fae719ee4f33016cb48f6d8"
+    },
+    "nodes": {
+     "columns": [
+      "handle",
+      "type",
+      "space",
+      "state",
+      "epistemic_status",
+      "flags",
+      "status_json",
+      "release_state",
+      "text",
+      "claim_id",
+      "proposition_id",
+      "identity_json",
+      "canonical_form",
+      "spl_version",
+      "dedupe_key",
+      "similarity_key",
+      "category",
+      "modality",
+      "predicate",
+      "subject",
+      "object",
+      "scope_json",
+      "uncertainty_json",
+      "domain_context",
+      "half_life",
+      "impact",
+      "genesis",
+      "branch_parent",
+      "branch_depth",
+      "data_json",
+      "created_seq",
+      "updated_seq"
+     ],
+     "sha256": "7ed579c47d26622ab5336a4f7a7c2b9051abdebfb955fbb640db1b7f55dc929f"
+    },
+    "nodes_fts": {
+     "columns": [
+      "handle",
+      "text"
+     ],
+     "sha256": "952ff40769675f0a76d0c42c0d2fdaa73ba36e402099f9d742bc79a1d0e20bf0"
+    },
+    "nodes_fts_config": {
+     "columns": [
+      "k",
+      "v"
+     ],
+     "sha256": "a08e8c30eeeb6fb802a4d5dbc40dcd51ee6bf2109ef36ac5ec2a76135cc4258d"
+    },
+    "nodes_fts_content": {
+     "columns": [
+      "id",
+      "c0",
+      "c1"
+     ],
+     "sha256": "3ea09b9bc8e0b7d107cefba2d50bb37b4dcddb606ade6fc7d9fcc57291a63bb3"
+    },
+    "nodes_fts_data": {
+     "columns": [
+      "id",
+      "block"
+     ],
+     "sha256": "2f1504afa3a5359279a1f083707586c7b1346d6d56fe598d5d159782fd6ca028"
+    },
+    "nodes_fts_docsize": {
+     "columns": [
+      "id",
+      "sz"
+     ],
+     "sha256": "ee2852881a63863c0632e3798c283a0f78de17dc592b822d2026b723aae5065e"
+    },
+    "nodes_fts_idx": {
+     "columns": [
+      "segid",
+      "term",
+      "pgno"
+     ],
+     "sha256": "e1f5bf24182d2f1258d3a6aa9bfff00de6e2bcfa1a6e37907a473dbaaf739baf"
+    },
+    "objection_responses": {
+     "columns": [
+      "id",
+      "objection",
+      "responder",
+      "stance",
+      "reason",
+      "review",
+      "seq"
+     ],
+     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "objections": {
+     "columns": [
+      "handle",
+      "claim",
+      "round",
+      "review",
+      "stage",
+      "raised_by",
+      "kind",
+      "severity",
+      "text",
+      "dismissed",
+      "dismissed_seq",
+      "seq",
+      "against"
+     ],
+     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "provenance": {
+     "columns": [
+      "id",
+      "handle",
+      "seq",
+      "op",
+      "role",
+      "actor",
+      "via_json",
+      "ts"
+     ],
+     "sha256": "4c5894c455b3208745d128861829748532689260e91576dc5b0206aba8c2ac06"
+    },
+    "reevaluations": {
+     "columns": [
+      "id",
+      "seq",
+      "handle",
+      "ruleset",
+      "status",
+      "flags",
+      "status_json"
+     ],
+     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "releases": {
+     "columns": [
+      "id",
+      "claim",
+      "level",
+      "status_at_release",
+      "override_reason",
+      "actor",
+      "auth",
+      "seq"
+     ],
+     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "review_basis": {
+     "columns": [
+      "review",
+      "handle"
+     ],
+     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "review_commitments": {
+     "columns": [
+      "handle",
+      "round",
+      "reviewer",
+      "commitment",
+      "ciphertext",
+      "actor",
+      "via_json",
+      "seq",
+      "status",
+      "failure",
+      "review",
+      "status_seq"
+     ],
+     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "review_failures": {
+     "columns": [
+      "round",
+      "reviewer",
+      "reason",
+      "reported_by",
+      "seq"
+     ],
+     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "reviews": {
+     "columns": [
+      "handle",
+      "round",
+      "claim",
+      "reviewer",
+      "reviewer_kind",
+      "family",
+      "stage",
+      "revises",
+      "verdict",
+      "derivation_kind",
+      "derivation_from",
+      "derivation_level",
+      "work_hash",
+      "independence",
+      "body_json",
+      "body_hash",
+      "seq"
+     ],
+     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "round_problems": {
+     "columns": [
+      "handle",
+      "round",
+      "kind",
+      "text",
+      "reported_by",
+      "seq"
+     ],
+     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "rounds": {
+     "columns": [
+      "handle",
+      "claim",
+      "phase",
+      "ruleset",
+      "packet_json",
+      "packet_hash",
+      "config_json",
+      "blind_closed_seq",
+      "blind_complete",
+      "premature_reason",
+      "aborted_reason",
+      "anti_delphi_held",
+      "frozen_json",
+      "auth",
+      "created_seq",
+      "opened_ts",
+      "closed_seq"
+     ],
+     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "ruleset_adoptions": {
+     "columns": [
+      "seq",
+      "version",
+      "previous",
+      "reason"
+     ],
+     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "rulesets": {
+     "columns": [
+      "version",
+      "params_json",
+      "hash",
+      "created_seq"
+     ],
+     "sha256": "91e304673195b6223b9967a2d8c1d405498d51a0ef1bf7527d04fa66bca180d5"
+    },
+    "source_amendments": {
+     "columns": [
+      "id",
+      "source",
+      "kind",
+      "affects_json",
+      "note",
+      "seq",
+      "applied_seq"
+     ],
+     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "status_history": {
+     "columns": [
+      "id",
+      "handle",
+      "field",
+      "old",
+      "new",
+      "seq",
+      "reason"
+     ],
+     "sha256": "a654b4c2a58e29d9d7cc5b04f910078863d1359874affce1656813fa9417a6fa"
+    },
+    "support_events": {
+     "columns": [
+      "id",
+      "claim",
+      "seq",
+      "evidential",
+      "link",
+      "actor",
+      "via_json"
+     ],
+     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "task_events": {
+     "columns": [
+      "id",
+      "task",
+      "kind",
+      "agent",
+      "seq",
+      "ts",
+      "lease_until",
+      "result_ref",
+      "result_hash",
+      "request_id",
+      "reason"
+     ],
+     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "tasks": {
+     "columns": [
+      "handle",
+      "task_key",
+      "task_type",
+      "research_question",
+      "target_claim",
+      "target_version",
+      "input_hash",
+      "input_json",
+      "created_by",
+      "created_seq",
+      "created_ts",
+      "eligible_agents_json",
+      "eligible_families_json",
+      "excluded_json",
+      "priority",
+      "deadline",
+      "dependencies_json",
+      "visibility",
+      "origin",
+      "cancelled_seq",
+      "cancel_reason"
+     ],
+     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "withdrawals": {
+     "columns": [
+      "handle",
+      "seq",
+      "gen"
+     ],
+     "sha256": "f2bbe63fa8c77059f50effad6b5e48bb4335af912efb55cb4325b2beac2eb8d9"
+    }
+   },
+   "written_by": "aea3609"
+  },
+  "g11-aea3609-validated_then_contested": {
+   "generation": 11,
+   "tables": {
+    "annotations": {
+     "columns": [
+      "handle",
+      "target",
+      "kind",
+      "text",
+      "seq",
+      "actor"
+     ],
+     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "assurance_events": {
+     "columns": [
+      "id",
+      "claim",
+      "kind",
+      "actor",
+      "subject",
+      "verdict",
+      "data_json",
+      "seq"
+     ],
+     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "branches": {
+     "columns": [
+      "handle",
+      "claim_a",
+      "claim_b",
+      "trigger",
+      "reason",
+      "merge_policy",
+      "status",
+      "resolution",
+      "created_seq",
+      "resolved_seq"
+     ],
+     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "canon_lineage": {
+     "columns": [
+      "handle",
+      "spl_version",
+      "claim_id",
+      "seq"
+     ],
+     "sha256": "ceda0019a9b5f7ac1f857fbbfc625fffb8ead08f1594e8a73d31e815f01cb1ab"
+    },
+    "checks": {
+     "columns": [
+      "handle",
+      "claim",
+      "method",
+      "kind",
+      "result",
+      "scope",
+      "author",
+      "family",
+      "method_sha",
+      "input_sha",
+      "output_sha",
+      "formalization_sha",
+      "reproduces",
+      "data_json",
+      "seq",
+      "gen"
+     ],
+     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "classifications": {
+     "columns": [
+      "handle",
+      "claim",
+      "author",
+      "family",
+      "routes_json",
+      "data_json",
+      "seq"
+     ],
+     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "counters": {
+     "columns": [
+      "prefix",
+      "n"
+     ],
+     "sha256": "a3c751cb629410d4fb4117209c53da3c2ca873b09fbebf0f55c2e5781afa0d69"
+    },
+    "identities": {
+     "columns": [
+      "handle",
+      "kind",
+      "label",
+      "model_family",
+      "verification",
+      "mh",
+      "ph",
+      "rh",
+      "cih",
+      "pubkey",
+      "data_json",
+      "created_seq"
+     ],
+     "sha256": "a2651c3e0c9a6ee5d49641b074f3a18343aa0d451081ff8cbadb11d4d484d510"
+    },
+    "links": {
+     "columns": [
+      "handle",
+      "src",
+      "rel",
+      "dst",
+      "state",
+      "data_json",
+      "created_seq",
+      "updated_seq"
+     ],
+     "sha256": "67b64e94927763ed9af3238e1f4cff21e985f907b7f78686d61f9501d1e55c8b"
+    },
+    "meta": {
+     "columns": [
+      "key",
+      "value"
+     ],
+     "sha256": "f35d2ccd2fd24ee991f0be2365bc10beb89df32a952446bda0c28746c8aedb62"
+    },
+    "nodes": {
+     "columns": [
+      "handle",
+      "type",
+      "space",
+      "state",
+      "epistemic_status",
+      "flags",
+      "status_json",
+      "release_state",
+      "text",
+      "claim_id",
+      "proposition_id",
+      "identity_json",
+      "canonical_form",
+      "spl_version",
+      "dedupe_key",
+      "similarity_key",
+      "category",
+      "modality",
+      "predicate",
+      "subject",
+      "object",
+      "scope_json",
+      "uncertainty_json",
+      "domain_context",
+      "half_life",
+      "impact",
+      "genesis",
+      "branch_parent",
+      "branch_depth",
+      "data_json",
+      "created_seq",
+      "updated_seq"
+     ],
+     "sha256": "627d3cae7009a2b53069cb2fdcbfac0dd94c85b95c256337c4016ec28d88e6c5"
+    },
+    "nodes_fts": {
+     "columns": [
+      "handle",
+      "text"
+     ],
+     "sha256": "ed66908cdf6a9fa52f7e0d68b35d8eb1010dd60a05d86dfe8aa5117c5832c8fa"
+    },
+    "nodes_fts_config": {
+     "columns": [
+      "k",
+      "v"
+     ],
+     "sha256": "a08e8c30eeeb6fb802a4d5dbc40dcd51ee6bf2109ef36ac5ec2a76135cc4258d"
+    },
+    "nodes_fts_content": {
+     "columns": [
+      "id",
+      "c0",
+      "c1"
+     ],
+     "sha256": "3ca5ecc2a3a2847de749384d1cd227bb5dc9de273c415ae1db930284aac06d2b"
+    },
+    "nodes_fts_data": {
+     "columns": [
+      "id",
+      "block"
+     ],
+     "sha256": "ed4a03b14bce5ceef951f06d17203d62218a62af0b56615e7d11d19823650adc"
+    },
+    "nodes_fts_docsize": {
+     "columns": [
+      "id",
+      "sz"
+     ],
+     "sha256": "ef7ca09bc6681c49ee8d42dcc2bd9027b87478c342831805617e2b761337d06e"
+    },
+    "nodes_fts_idx": {
+     "columns": [
+      "segid",
+      "term",
+      "pgno"
+     ],
+     "sha256": "e1f5bf24182d2f1258d3a6aa9bfff00de6e2bcfa1a6e37907a473dbaaf739baf"
+    },
+    "objection_responses": {
+     "columns": [
+      "id",
+      "objection",
+      "responder",
+      "stance",
+      "reason",
+      "review",
+      "seq"
+     ],
+     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "objections": {
+     "columns": [
+      "handle",
+      "claim",
+      "round",
+      "review",
+      "stage",
+      "raised_by",
+      "kind",
+      "severity",
+      "text",
+      "dismissed",
+      "dismissed_seq",
+      "seq",
+      "against"
+     ],
+     "sha256": "e8e755031d441cc52d85415eeb7922ab965ad4453144814580c7d96cb842724c"
+    },
+    "provenance": {
+     "columns": [
+      "id",
+      "handle",
+      "seq",
+      "op",
+      "role",
+      "actor",
+      "via_json",
+      "ts"
+     ],
+     "sha256": "0f621794b45f9838185c953716175c1d5a5db65f472c0191d79df9ebe0a4aa1b"
+    },
+    "reevaluations": {
+     "columns": [
+      "id",
+      "seq",
+      "handle",
+      "ruleset",
+      "status",
+      "flags",
+      "status_json"
+     ],
+     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "releases": {
+     "columns": [
+      "id",
+      "claim",
+      "level",
+      "status_at_release",
+      "override_reason",
+      "actor",
+      "auth",
+      "seq"
+     ],
+     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "review_basis": {
+     "columns": [
+      "review",
+      "handle"
+     ],
+     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "review_commitments": {
+     "columns": [
+      "handle",
+      "round",
+      "reviewer",
+      "commitment",
+      "ciphertext",
+      "actor",
+      "via_json",
+      "seq",
+      "status",
+      "failure",
+      "review",
+      "status_seq"
+     ],
+     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "review_failures": {
+     "columns": [
+      "round",
+      "reviewer",
+      "reason",
+      "reported_by",
+      "seq"
+     ],
+     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "reviews": {
+     "columns": [
+      "handle",
+      "round",
+      "claim",
+      "reviewer",
+      "reviewer_kind",
+      "family",
+      "stage",
+      "revises",
+      "verdict",
+      "derivation_kind",
+      "derivation_from",
+      "derivation_level",
+      "work_hash",
+      "independence",
+      "body_json",
+      "body_hash",
+      "seq"
+     ],
+     "sha256": "f9659deb0eacd059391f3e9205ddf4e5a93e053746a49ca5a9252479a3bcbff2"
+    },
+    "round_problems": {
+     "columns": [
+      "handle",
+      "round",
+      "kind",
+      "text",
+      "reported_by",
+      "seq"
+     ],
+     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "rounds": {
+     "columns": [
+      "handle",
+      "claim",
+      "phase",
+      "ruleset",
+      "packet_json",
+      "packet_hash",
+      "config_json",
+      "blind_closed_seq",
+      "blind_complete",
+      "premature_reason",
+      "aborted_reason",
+      "anti_delphi_held",
+      "frozen_json",
+      "auth",
+      "created_seq",
+      "opened_ts",
+      "closed_seq"
+     ],
+     "sha256": "56b5fd01666e9e233d116c1aa2858b040ba03a389e2c201609b552fc2b97bec2"
+    },
+    "ruleset_adoptions": {
+     "columns": [
+      "seq",
+      "version",
+      "previous",
+      "reason"
+     ],
+     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "rulesets": {
+     "columns": [
+      "version",
+      "params_json",
+      "hash",
+      "created_seq"
+     ],
+     "sha256": "91e304673195b6223b9967a2d8c1d405498d51a0ef1bf7527d04fa66bca180d5"
+    },
+    "source_amendments": {
+     "columns": [
+      "id",
+      "source",
+      "kind",
+      "affects_json",
+      "note",
+      "seq",
+      "applied_seq"
+     ],
+     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "status_history": {
+     "columns": [
+      "id",
+      "handle",
+      "field",
+      "old",
+      "new",
+      "seq",
+      "reason"
+     ],
+     "sha256": "a7e79c5393d3464e4e33f594a94cd66d1971f51237d30395c8f5f0ab3d81aec0"
+    },
+    "support_events": {
+     "columns": [
+      "id",
+      "claim",
+      "seq",
+      "evidential",
+      "link",
+      "actor",
+      "via_json"
+     ],
+     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "task_events": {
+     "columns": [
+      "id",
+      "task",
+      "kind",
+      "agent",
+      "seq",
+      "ts",
+      "lease_until",
+      "result_ref",
+      "result_hash",
+      "request_id",
+      "reason"
+     ],
+     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "tasks": {
+     "columns": [
+      "handle",
+      "task_key",
+      "task_type",
+      "research_question",
+      "target_claim",
+      "target_version",
+      "input_hash",
+      "input_json",
+      "created_by",
+      "created_seq",
+      "created_ts",
+      "eligible_agents_json",
+      "eligible_families_json",
+      "excluded_json",
+      "priority",
+      "deadline",
+      "dependencies_json",
+      "visibility",
+      "origin",
+      "cancelled_seq",
+      "cancel_reason"
+     ],
+     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "withdrawals": {
+     "columns": [
+      "handle",
+      "seq",
+      "gen"
+     ],
+     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    }
+   },
+   "written_by": "aea3609"
   }
  },
  "note": "Journals written by earlier engine versions (their own test suites and two historical scenarios) that take derived tasks by key or carry checks; fingerprints taken with the writing code, on the columns it had (F-20, F-21). 'variants' names the indistinguishable engine state the journal must be rebuilt as (read-only reconstruction)."
