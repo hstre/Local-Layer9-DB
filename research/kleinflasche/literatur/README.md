@@ -49,3 +49,4 @@ und JSON; für eine Gegenprüfung an den Originalstellen ist er daher nicht mehr
 
 - 19.12.2026: [Paket 3 – Integrale Flüsse und endliche Holonomie](2026-12-19-claim-beziehungen-3/bericht.md) · [Linkvorschläge](2026-12-19-claim-beziehungen-3/proposal.json). Auf Kopie geprüft, nicht übernommen.
 - 19.12.2026: [Paket 4 – Integraler Flusstest](2026-12-19-claim-beziehungen-4/bericht.md) · [Linkvorschläge](2026-12-19-claim-beziehungen-4/proposal.json). Auf Kopie geprüft, nicht übernommen.
+- 20.12.2026: [Paket 5 – Orientierungskoeffizienten und Monodromie](2026-12-20-claim-beziehungen-5/bericht.md) · [Linkvorschläge](2026-12-20-claim-beziehungen-5/proposal.json). Auf Kopie geprüft, nicht übernommen.

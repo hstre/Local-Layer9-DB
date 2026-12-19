@@ -1,0 +1,62 @@
+{
+  "schema": "Local-Layer9-DB tools/apply_proposal.py",
+  "status": "Nur Vorschlag, kein Produktionsimport und keine Selbstbestätigung.",
+  "base_commit": "5532b0ba39daa83e23f1d950724d9702804fefaa",
+  "base_journal": "b6c47f21afaa6ff036bd301c373625e8782b33c5354db5f5b27535e99f11cacb",
+  "attribution": "Dot (I-7): Vorschlag. I-1 ist hypothetischer Operator bei separat autorisiertem Import.",
+  "activity_evidence": "Selbstauskunft nach ADR-0012.",
+  "ops": [
+    {
+      "op": "link",
+      "actor": "I-1",
+      "via": [
+        "I-7"
+      ],
+      "ref": "$edge1",
+      "payload": {
+        "src": "C-11",
+        "rel": "DERIVED_FROM",
+        "dst": "C-6",
+        "locator": "Teil I, Korrektur Z. 77–96, 98–132",
+        "rationale": "Der Nachweis verwendet die freien und torsionären Generatoren von H¹(K;o); ihre abstrakte Gruppe allein bestimmt die Wirkung nicht. Kozyklusvertreter und der natürliche Orientierungslift sind Zusatzprämissen. Der Scherterm folgt aus der angegebenen Konjugation und der Wirkung auf die Vertreter."
+      }
+    },
+    {
+      "op": "link",
+      "actor": "I-1",
+      "via": [
+        "I-7"
+      ],
+      "ref": "$edge2",
+      "payload": {
+        "src": "C-32",
+        "rel": "DERIVED_FROM",
+        "dst": "C-11",
+        "locator": "Teil III Z. 480–489, 499–528; Teil I, Korrektur Z. 116–129",
+        "rationale": "Im integralen Beweis geht die konkrete Monodromie T in die alternierenden Zellularabbildungen T−1 und 1+T ein. Für die Zählung braucht es außerdem die Sektion und den Übergang zu endlichen Koeffizienten. Aussage für den gleichgewichteten endlichen Sektor auf W_k; keine Zählung propagierender Moden."
+      }
+    }
+  ],
+  "relationship_provenance": {
+    "$edge1": {
+      "edge": "C-11 → C-6",
+      "first_recorded_proposer": "Dot (I-7), soweit in den geprüften Paket- und Handoverständen belegt",
+      "origin": "https://github.com/hstre/Local-Layer9-DB/blob/5532b0ba39daa83e23f1d950724d9702804fefaa/HANDOVER.md",
+      "contributors": [
+        "Dot (I-7): fachlicher Abgleich und Vorschlag"
+      ],
+      "submitted_by": "Dot (I-7)",
+      "counterreview": "Claude vorgesehen, sofern keine frühere fachliche Beteiligung gerade an dieser Kante; bis zur Klärung und Prüfung offen."
+    },
+    "$edge2": {
+      "edge": "C-32 → C-11",
+      "first_recorded_proposer": "Dot (I-7), soweit in den geprüften Paket- und Handoverständen belegt",
+      "origin": "https://github.com/hstre/Local-Layer9-DB/blob/5532b0ba39daa83e23f1d950724d9702804fefaa/HANDOVER.md",
+      "contributors": [
+        "Dot (I-7): fachlicher Abgleich und Vorschlag"
+      ],
+      "submitted_by": "Dot (I-7)",
+      "counterreview": "Claude vorgesehen, sofern keine frühere fachliche Beteiligung gerade an dieser Kante; bis zur Klärung und Prüfung offen."
+    }
+  }
+}
