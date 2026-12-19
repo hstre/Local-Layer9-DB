@@ -2,15 +2,15 @@
 
 Abgeleitete Ansicht, erzeugt mit `python -m layer9db --home data queue`. Nicht von Hand bearbeiten: Quelle ist das Journal. Sie entscheidet nichts. Eine Aufgabe ist Logistik, kein Wissen (ADR-0004 §3).
 
-Journal-Kopf: `92ad83ff705d92d97f2af06615eda55bb8983c4052208a5ad6bf84e0f221aaae`
+Journal-Kopf: `b6c47f21afaa6ff036bd301c373625e8782b33c5354db5f5b27535e99f11cacb`
 
 ## Überblick
 
 | Aufgabentyp | offen |
 |---|---|
-| CHECK_CLASSIFICATION | 20 |
+| CHECK_CLASSIFICATION | 21 |
 | CHECK_REPRODUCTION | 12 |
-| EXTRACTION_CHECK | 72 |
+| EXTRACTION_CHECK | 73 |
 | FORMALIZATION | 45 |
 | FORMALIZATION_CHECK | 12 |
 | INDEPENDENT_DERIVATION | 4 |
@@ -792,6 +792,15 @@ Ausgeschlossen sind die Autoren des Claims und bei Prüfaufgaben die Autoren der
 |---|---|---|---|---|
 | CHECK_CLASSIFICATION | no classification by an identity other than the claim's authors | everything public; earlier classifications are visible, so write your own before reading them if you want an independent one | I-3, I-4, I-8 | task:ea8c81c77353be6d2266815e31c03aa0 |
 | EXTRACTION_CHECK | 1 extraction(s) not checked by another identity | everything public about the claim | I-3, I-4, I-8 | task:bcb77bece1bc3c8d339537a7ca3f3483 |
+
+### C-73
+
+- Prüfwege: – · Klassifikation nicht unabhängig bestätigt
+
+| Aufgabe | Grund | vor eigener Arbeit sichtbar | ausgeschlossen | task_key |
+|---|---|---|---|---|
+| CHECK_CLASSIFICATION | no classification by an identity other than the claim's authors | everything public; earlier classifications are visible, so write your own before reading them if you want an independent one | I-7 | task:e7c89863a691e26b08e954c36ee44935 |
+| EXTRACTION_CHECK | 1 extraction(s) not checked by another identity | everything public about the claim | I-7 | task:342a783dc7c1079b558f2bfb4d642bf6 |
 
 ## Aufgaben ohne Claim
 

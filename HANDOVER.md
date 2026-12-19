@@ -4,13 +4,13 @@ Fortlaufend gepflegt, bei jedem abgeschlossenen Arbeitsschritt aktualisiert (Reg
 `CLAUDE.md`). Ziel: Jedes beteiligte Modell kann nach einer Unterbrechung selbstständig
 weiterarbeiten, ohne dass der Projektleiter den Stand aus dem Gedächtnis rekonstruieren muss.
 
-Zuletzt aktualisiert: 2026-12-18 (Claude-Conjectures-Literaturpaket übernommen; Generation 12, Operation 375).
+Zuletzt aktualisiert am 19.12.2026 · Nullmoden-Paket übernommen · Generation 12 · Operation 380.
 
 **Kleinflaschen-Literatur:** [Pakete, Importstand und Gegenprüfung](research/kleinflasche/literatur/README.md). Pilot und Nachtrag als ungeprüfte Vorschläge übernommen. Die F-29-Korrektur der Vorschlagsdateien bleibt wirksam. ADR-0014 ist davon getrennt; Dot hat weder Engine noch Regelwerk geändert.
 
 **Nachtrag zur Zuschreibung (18.12.):** Das konkrete Glide-Paar ist der Fall c=2 eines veröffentlichten Beispiels, nicht neu konstruiert. [Quellenabgleich und Kontrolle](research/kleinflasche/literatur/2026-12-18-nachtrag/bericht.md#zusatzkontrolle-orientierungstwist-18122026): Der Orientierungstwist auf 1-Formen liefert keinen zusätzlichen Spektralkanal. Kein Journal- oder Claim-Status geändert.
 
-**Literaturbeobachtung (19.12.):** [Korrektur zu S-16 und Prüfentwurf zu Q-5](research/kleinflasche/literatur/2026-12-19-nullmoden/bericht.md). Die korrigierte Orbifold-Behauptung scheitert an einer Nullmode; der Zweiflaschen-Befund C-61 ist davon nicht betroffen. Eine kurze eigene skalare Herleitung für den rechteckigen Glide-Quotienten liegt zur Gegenprüfung bei. Importentwurf nur auf Kopie geprüft; kein produktiver Eintrag und keine Statusänderung.
+**Literaturbeobachtung (19.12.):** [Korrektur zu S-16 und Prüfentwurf zu Q-5](research/kleinflasche/literatur/2026-12-19-nullmoden/bericht.md). Die korrigierte Orbifold-Behauptung scheitert an einer Nullmode; der Zweiflaschen-Befund C-61 ist davon nicht betroffen. Eine kurze eigene skalare Herleitung für den rechteckigen Glide-Quotienten liegt zur Gegenprüfung bei. Steffen hat den Import freigegeben. ChatGPT hat Dots Vorschlag über das Importwerkzeug übernommen (376–380, I-1 via I-7 für die Inhalte). C-73 bleibt proposed/unchecked. [Separate Herleitung und Grenzen für Teil IV](research/kleinflasche/literatur/2026-12-19-nullmoden/Q-5.md).
 
 **Aufträge an Dot:** Neue Aufgaben hier mit „Auftrag an Dot:“, kurzem Titel und offenem Status notieren. Dot liest das Handover etwa halbstündlich und hält Ergebnisse sowie offene Punkte hier fest. Das ersetzt keine gesonderten Freigaben.
 

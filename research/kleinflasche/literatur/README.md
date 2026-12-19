@@ -1,9 +1,10 @@
 # Kleinflaschen-Literatur: Vorschläge und Prüfstand
 
-Diese Ablage ist der gemeinsame Einstieg für die Gegenprüfung. Die ersten beiden unten genannten Pakete sind **als ungeprüfte Vorschläge ins Journal übernommen**. Für spätere Pakete gilt diese Freigabe nicht. Keine Jury wurde gestartet.
+Diese Ablage ist der gemeinsame Einstieg für die Gegenprüfung. Pilot, Nachtrag und Nullmoden-Paket sind **als ungeprüfte Vorschläge ins Journal übernommen**. Für weitere Pakete gilt diese Freigabe nicht. Keine Jury wurde gestartet.
 
 | Paket | Stand | Originalstellen für den ersten Prüfdurchgang |
 | --- | --- | --- |
+| 19.12.2026 · Nullmoden | [Bericht](2026-12-19-nullmoden/bericht.md) · S-19, C-73, A-24, E-73 · Ops 376–380 | [Corrigendum S. 2647 (i)](https://doi.org/10.5802/aif.3470) · [Q-5 separat](2026-12-19-nullmoden/Q-5.md) |
 | 18.12.2026 · Pilot: drei Arbeiten | [Bericht](2026-12-18-pilot/bericht.md) · [Importvorschlag](2026-12-18-pilot/proposal.json) | [Orii–Tsuji §4.1](https://arxiv.org/pdf/2601.09067v1), [Gomi–Thiang §6.2.2](https://arxiv.org/pdf/1806.11385v2#page=31), [Doyle–Rossetti](https://arxiv.org/pdf/math/0407422v3) |
 | 18.12.2026 · Hodge-Spektrum und C-6 | [Bericht](2026-12-18-nachtrag/bericht.md) · [Importvorschlag](2026-12-18-nachtrag/proposal.json) | [Gordon–Rossetti, Satz 1.3 und Bem. 2.7(i)](https://doi.org/10.5802/aif.2007), [Baraglia §9.1](https://arxiv.org/pdf/1105.0290v3#page=57) |
 | 19.12.2026 · Nullmoden und skalarer Vergleichskanal | [Bericht](2026-12-19-nullmoden/bericht.md) · [Ungeprüfter Importentwurf](2026-12-19-nullmoden/proposal.json) · nur auf Kopie geprüft | [Gordon–Rossetti, Korrektur S. 2647–2648](https://doi.org/10.5802/aif.3470) |
