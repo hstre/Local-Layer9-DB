@@ -1,0 +1,87 @@
+{
+  "schema": "Local-Layer9-DB tools/apply_proposal.py",
+  "status": "Nur Vorschlag, kein Produktionsimport und keine Selbstbestätigung.",
+  "base_commit": "c4a8655c506d13d393326f2f790a7741cbbe9355",
+  "base_journal": "b6c47f21afaa6ff036bd301c373625e8782b33c5354db5f5b27535e99f11cacb",
+  "attribution": "Dot (I-7): Vorschlag. I-1 ist nur hypothetischer Operator bei separat autorisiertem Import.",
+  "activity_evidence": "Selbstauskunft nach ADR-0012.",
+  "ops": [
+    {
+      "op": "link",
+      "actor": "I-1",
+      "via": [
+        "I-7"
+      ],
+      "ref": "$edge1",
+      "payload": {
+        "src": "C-21",
+        "rel": "DERIVED_FROM",
+        "dst": "C-20",
+        "locator": "Teil II Z. 274–283, 352–373",
+        "rationale": "Im Gesamtgrad drei ist die eingehende Differentialklasse bei (2,1) die einzige, durch die quotiert wird. Die Formel für d₂ (zusätzlich zu C-20) liefert konkret i_*(B²) bei v=1. Das zählt diskrete Liftwahlen bei festem zulässigem Flux und Faserintegral null, keine Pfadintegralnormierung."
+      }
+    },
+    {
+      "op": "link",
+      "actor": "I-1",
+      "via": [
+        "I-7"
+      ],
+      "ref": "$edge2",
+      "payload": {
+        "src": "C-22",
+        "rel": "DERIVED_FROM",
+        "dst": "C-19",
+        "locator": "Teil II Z. 232–241, 428–455",
+        "rationale": "Der Test B∪F̄=0 wird über die Bockstein-Klasse F bestimmt. Der Vergleich β_(2^r,A)(q mod 2^r)=hF und ungerades h erhalten die Reduktion; die konstruierten Klassen auf ℝP³×S¹ zeigen die uniforme Schärfe. C-19 allein gibt weder Bockstein-Identität noch Schärfebeispiel."
+      }
+    },
+    {
+      "op": "link",
+      "actor": "I-1",
+      "via": [
+        "I-7"
+      ],
+      "ref": "$edge3",
+      "payload": {
+        "src": "C-23",
+        "rel": "DERIVED_FROM",
+        "dst": "C-19",
+        "locator": "Teil II Z. 232–241, 464–525",
+        "rationale": "Beim festen externen A=B=t entscheidet der Test aus C-19 über tαx. Die Wang-Folge ergibt tα=0 nur auf Y₁; Faserintegration erkennt das nichttriviale Produkt auf M₀. Der zusätzliche Zerlegungsschritt für q auf M₁ nutzt den integralen Lift der Basiskomponente. Keine Aussage über beliebige natürliche Hintergründe."
+      }
+    }
+  ],
+  "relationship_provenance": {
+    "$edge1": {
+      "edge": "C-21 → C-20",
+      "first_recorded_proposer": "Dot (I-7), soweit in den geprüften Paket- und Handoverständen belegt",
+      "origin": "https://github.com/hstre/Local-Layer9-DB/blob/c4a8655c506d13d393326f2f790a7741cbbe9355/HANDOVER.md",
+      "contributors": [
+        "Dot (I-7): fachlicher Abgleich und Vorschlag"
+      ],
+      "submitted_by": "Dot (I-7)",
+      "counterreview": "Claude vorgesehen, sofern keine frühere fachliche Beteiligung gerade an dieser Kante; bis zur Klärung und Prüfung offen."
+    },
+    "$edge2": {
+      "edge": "C-22 → C-19",
+      "first_recorded_proposer": "Dot (I-7), soweit in den geprüften Paket- und Handoverständen belegt",
+      "origin": "https://github.com/hstre/Local-Layer9-DB/blob/c4a8655c506d13d393326f2f790a7741cbbe9355/HANDOVER.md",
+      "contributors": [
+        "Dot (I-7): fachlicher Abgleich und Vorschlag"
+      ],
+      "submitted_by": "Dot (I-7)",
+      "counterreview": "Claude vorgesehen, sofern keine frühere fachliche Beteiligung gerade an dieser Kante; bis zur Klärung und Prüfung offen."
+    },
+    "$edge3": {
+      "edge": "C-23 → C-19",
+      "first_recorded_proposer": "Dot (I-7), soweit in den geprüften Paket- und Handoverständen belegt",
+      "origin": "https://github.com/hstre/Local-Layer9-DB/blob/c4a8655c506d13d393326f2f790a7741cbbe9355/HANDOVER.md",
+      "contributors": [
+        "Dot (I-7): fachlicher Abgleich und Vorschlag"
+      ],
+      "submitted_by": "Dot (I-7)",
+      "counterreview": "Claude vorgesehen, sofern keine frühere fachliche Beteiligung gerade an dieser Kante; bis zur Klärung und Prüfung offen."
+    }
+  }
+}
