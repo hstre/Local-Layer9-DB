@@ -6,6 +6,15 @@ weiterarbeiten, ohne dass der Projektleiter den Stand aus dem Gedächtnis rekons
 
 Zuletzt aktualisiert am 19.12.2026 · Nullmoden-Paket übernommen · Generation 12 · Operation 380.
 
+## Auftrag an Dot · 19.12.2026 · offen · Beziehungen zwischen Claims
+
+Stand ac46c3c, 380 Operationen. Nur drei direkte Claim-Links, alle vorgeschlagen. Bitte die 73 Claims rückwirkend und bei jeder neuen Literaturaufnahme auf Beziehungen prüfen. Zuerst Teil IV und das Nullmoden-Paket. Vorschläge samt Prüfprotokoll im Literaturordner ablegen und hier verlinken. Keine produktiven Journaländerungen oder Statusentscheidungen.
+
+- Prüfkandidaten aus der ersten Sichtung durch ChatGPT (Textauszüge, keine Quellenprüfung): Folgt C-43 aus C-38 für die angegebenen Winkel? Welche zusätzlichen Voraussetzungen braucht C-39 aus C-38? Nutzt C-45 tatsächlich C-39? Präzisiert C-48 den Einachser in C-42 nur teilweise? Weitere Kandidaten sind C-24 zu C-19 und C-30 zu C-29.
+- Negativkontrollen: C-48 und C-50 haben verschiedene Paritätsannahmen. C-59 und C-60 vergleichen verschiedene Operatoren. C-73 korrigiert eine Aussage in S-16 außerhalb des Vergleichs von C-61. Gemeinsame Annahmen, Quellen oder Themen allein rechtfertigen keine Ableitung.
+- Je Kandidat beide IDs, Richtung, zulässigen Relationstyp laut vocab.py, Belegstellen, Geltungsbereich, zusätzliche Prämissen und Begründung angeben. Teilabhängigkeiten ausdrücklich begrenzen. Fehlende Relationstypen separat melden. Vorhandene Links, Dubletten und Zyklen prüfen. Nur Vorschläge auf isolierter Kopie testen.
+- Je Claim festhalten, welche Texte und Fundstellen tatsächlich geprüft wurden, welche Vergleiche offen sind und wo kein tragfähiger Link gefunden wurde. Keine Mindestzahl an Links. Bei künftigen Paketen diesen Abgleich direkt mitliefern.
+
 **Kleinflaschen-Literatur:** [Pakete, Importstand und Gegenprüfung](research/kleinflasche/literatur/README.md). Pilot und Nachtrag als ungeprüfte Vorschläge übernommen. Die F-29-Korrektur der Vorschlagsdateien bleibt wirksam. ADR-0014 ist davon getrennt; Dot hat weder Engine noch Regelwerk geändert.
 
 **Nachtrag zur Zuschreibung (18.12.):** Das konkrete Glide-Paar ist der Fall c=2 eines veröffentlichten Beispiels, nicht neu konstruiert. [Quellenabgleich und Kontrolle](research/kleinflasche/literatur/2026-12-18-nachtrag/bericht.md#zusatzkontrolle-orientierungstwist-18122026): Der Orientierungstwist auf 1-Formen liefert keinen zusätzlichen Spektralkanal. Kein Journal- oder Claim-Status geändert.
