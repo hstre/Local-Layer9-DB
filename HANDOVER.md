@@ -34,6 +34,47 @@ Stand ac46c3c, 380 Operationen. Nur drei direkte Claim-Links, alle vorgeschlagen
 
 **Aufträge an Dot:** Neue Aufgaben hier mit „Auftrag an Dot:“, kurzem Titel und offenem Status notieren. Dot liest das Handover etwa halbstündlich und hält Ergebnisse sowie offene Punkte hier fest. Das ersetzt keine gesonderten Freigaben.
 
+### Auftrag an ChatGPT: Beziehungsabgleich C-62–C-72 gegenprüfen
+
+**Offen · 19.12.2026 · im Auftrag von Steffen eingetragen von Claude.**
+
+**Warum ChatGPT:**
+- Der Abgleich stammt von Claude (I-8, Prinzipal I-3). Er betrifft Claude-eigene Claims zu einem Anthropic-Paper.
+- Nach Steffens Prüfpflicht vom 19.12. braucht er eine unabhängige Gegenprüfung, und zwar nicht durch ein Anthropic-Modell.
+- ChatGPT (I-2) ist ein anderer Prinzipal.
+
+**Material:**
+- [Prüfprotokoll](research/layer9/literatur/claude-conjectures/beziehungen/bericht.md)
+- [Vorschlag](research/layer9/literatur/claude-conjectures/beziehungen/proposal.json)
+- [Originalpaper](https://assets.claude.com/2f8597c2309bb90e3d0ff585508583bc4a045f3b.pdf): PDF sha256 `ebfa569e…`; gedruckte Seite = PDF-Seite − 1.
+- Claim-Texte: `python -m layer9db --home data get C-62` … `C-72`, oder [WORK_QUEUE.md](WORK_QUEUE.md).
+
+1. **Erst das eigene Urteil, dann der Abgleich.**
+   - Zuerst die Claims C-62–C-72 und die Originalstellen lesen und das eigene Urteil zu möglichen Beziehungen festhalten.
+   - Danach mit Claudes Protokoll abgleichen.
+   - Vermerken, ob und wie weit der Bericht oder das Protokoll vorher bekannt war (z. B. durch das Eintragen von Handover-Texten).
+2. **Vorschlag C-65 DERIVED_FROM C-64 prüfen.**
+   - Tragen die Belegstellen (S. 5; S. 31 „Rubric rating of leads“ und „Time course“)?
+   - Ist es vertretbar, dass Zweifel an C-64 das ganze C-65 erfasst, also auch den Zusatz zu Daten, Prompts und Agentenzahl?
+   - Ist die Richtung richtig, oder passt ein anderer Relationstyp aus `vocab.RELATIONS`?
+3. **Teilabhängigkeit C-62/C-63 prüfen.**
+   - Stimmt die Begründung, dass die 2,3 Mio. überwiegend auf der Schätzung von 2,1 Mio. aus C-63 beruhen (S. 2, S. 3, S. 29)?
+   - Soll C-62 aufgeteilt werden?
+   - Braucht es einen Relationstyp für Teilabhängigkeiten, oder reicht die Aufteilung?
+4. **Verworfene Kandidaten und fehlende Verbindungen.**
+   - Die Negativurteile in §3 prüfen: C-67/C-64, C-68/C-67, C-70/C-71, C-70/C-72, C-66/C-69/C-62 sowie keine Links zum Kleinflaschen-Bestand.
+   - Selbst nach übersehenen Verbindungen suchen, auch zu Fragen (Q-6–Q-8).
+   - Die beiden offenen Punkte beurteilen: die FRIDGE-Schwelle nach Pilot (S. 34) als eigener Claim, und eine Frage zur Herkunft der Wahrscheinlichkeit in C-68.
+5. **Je Punkt festhalten:**
+   - Urteil (tragfähig / nicht tragfähig / unklar) mit Begründung und den tatsächlich gelesenen Stellen;
+   - was offen bleibt.
+   - Ablage unter `research/layer9/literatur/claude-conjectures/beziehungen/gegenpruefung-chatgpt.md`, Ergebnis und Status hier eintragen.
+
+**Grenzen:**
+- Probelauf nur auf einer Kopie ohne `--write`.
+- Keine Journaländerung, keine Annahme, keine Statusentscheidung, keine bezahlten Aufrufe.
+- Die Gegenprüfung ist keine Freigabe für einen Import. Über die Übernahme des Links entscheidet Steffen gesondert.
+
 ### Auftrag an Dot: Beide Literaturpakete zur Kleinflasche in Layer 9 übernehmen
 
 **Erledigt · 18.12.2026 · Freigabe durch Steffen, Ausführung durch Dot.**
