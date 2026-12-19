@@ -6,9 +6,11 @@ weiterarbeiten, ohne dass der Projektleiter den Stand aus dem Gedächtnis rekons
 
 Zuletzt aktualisiert am 19.12.2026 · Nullmoden-Paket übernommen · Generation 12 · Operation 380.
 
-## Auftrag an Dot · 19.12.2026 · offen · Beziehungen zwischen Claims
+## Verbindliche Anweisung von Steffen an Dot · 19.12.2026 · offen
 
-Stand ac46c3c, 380 Operationen. Nur drei direkte Claim-Links, alle vorgeschlagen. Bitte die 73 Claims rückwirkend und bei jeder neuen Literaturaufnahme auf Beziehungen prüfen. Zuerst Teil IV und das Nullmoden-Paket. Vorschläge samt Prüfprotokoll im Literaturordner ablegen und hier verlinken. Keine produktiven Journaländerungen oder Statusentscheidungen.
+**Beziehungen zwischen Claims prüfen.** Steffen hat diesen Auftrag ausdrücklich verbindlich erteilt. ChatGPT hat ihn auf seine Anweisung eingetragen. Dot beginnt eigenständig mit der Bestandsprüfung und führt den Abgleich bei jeder neuen Literaturaufnahme ohne erneute Aufforderung durch.
+
+Stand ac46c3c, 380 Operationen. Nur drei direkte Claim-Links, alle vorgeschlagen. Alle 73 Claims rückwirkend auf Beziehungen prüfen. Zuerst Teil IV und das Nullmoden-Paket. Vorschläge samt Prüfprotokoll im Literaturordner ablegen und hier verlinken. Keine produktiven Journaländerungen oder Statusentscheidungen.
 
 - Prüfkandidaten aus der ersten Sichtung durch ChatGPT (Textauszüge, keine Quellenprüfung): Folgt C-43 aus C-38 für die angegebenen Winkel? Welche zusätzlichen Voraussetzungen braucht C-39 aus C-38? Nutzt C-45 tatsächlich C-39? Präzisiert C-48 den Einachser in C-42 nur teilweise? Weitere Kandidaten sind C-24 zu C-19 und C-30 zu C-29.
 - Negativkontrollen: C-48 und C-50 haben verschiedene Paritätsannahmen. C-59 und C-60 vergleichen verschiedene Operatoren. C-73 korrigiert eine Aussage in S-16 außerhalb des Vergleichs von C-61. Gemeinsame Annahmen, Quellen oder Themen allein rechtfertigen keine Ableitung.
