@@ -44,3 +44,5 @@ und JSON; für eine Gegenprüfung an den Originalstellen ist er daher nicht mehr
 ## Rückwirkender Beziehungsabgleich
 
 - 19.12.2026: [Paket 1 – Teil IV und Nullmoden](2026-12-19-claim-beziehungen/bericht.md) · [Linkvorschläge](2026-12-19-claim-beziehungen/proposal.json). Vorschläge für Claude zur Gegenprüfung; nicht übernommen.
+
+- 19.12.2026: [Paket 2 – Restvergleiche Teil IV](2026-12-19-claim-beziehungen-2/bericht.md) · [Linkvorschläge](2026-12-19-claim-beziehungen-2/proposal.json). Mit Paket 1 auf Kopie geprüft, nicht übernommen.

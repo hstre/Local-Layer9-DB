@@ -1,0 +1,55 @@
+{
+  "schema": "Local-Layer9-DB tools/apply_proposal.py",
+  "status": "Nur Vorschlag, kein Produktionsimport und keine Selbstbestätigung.",
+  "base_commit": "2cd0b4aed1711a1ffc1de9498cfcad49a1476b75",
+  "base_journal": "b6c47f21afaa6ff036bd301c373625e8782b33c5354db5f5b27535e99f11cacb",
+  "attribution": "Dot, deklarierte Vorschläge; hypothetischer Operator I-1 bei separat autorisiertem Import.",
+  "activity_evidence": "Selbstauskunft nach ADR-0012.",
+  "ops": [
+    {
+      "op": "link",
+      "actor": "I-1",
+      "via": [
+        "I-7"
+      ],
+      "ref": "$edge1",
+      "payload": {
+        "src": "C-41",
+        "rel": "DERIVED_FROM",
+        "dst": "C-38",
+        "locator": "Teil IV, Prop. 1, Z. 61–69 und arithmetische Prüfung Z. 105–109",
+        "rationale": "C-38 liefert (a−b)². Zusätzlich: ganzzahliges reziprokes Restpolynom von Grad vier, endliche Ordnung und Paarung reeller Wurzeln; entweder zwei ganzzahlige quadratische Rotationsfaktoren oder ein quartischer Kreisteilungsfaktor. Die Liste klassifiziert keine realisierbaren affinen Wirkungen."
+      }
+    },
+    {
+      "op": "link",
+      "actor": "I-1",
+      "via": [
+        "I-7"
+      ],
+      "ref": "$edge2",
+      "payload": {
+        "src": "C-44",
+        "rel": "DERIVED_FROM",
+        "dst": "C-45",
+        "locator": "Teil IV, Z. 136–137, 157 und 226–229",
+        "rationale": "Für den einfachen Glide folgt U_X=U_X⁺/2 aus C-45. Zusätzlich müssen alle Translationen periodisch sein, damit auf dem Torus-Cover Bosonen und Fermionen mit gleichen Impulsgewichten im freien Multiplett wegfallen. Kein allgemeines Verschwinden bei anderen Spinzeichen."
+      }
+    },
+    {
+      "op": "link",
+      "actor": "I-1",
+      "via": [
+        "I-7"
+      ],
+      "ref": "$edge3",
+      "payload": {
+        "src": "C-46",
+        "rel": "DERIVED_FROM",
+        "dst": "C-45",
+        "locator": "Teil IV, Z. 136–143, 145–157 und 164–184",
+        "rationale": "Die Glide-Insertion fällt unter C-45 weg; für die dort fest gewählte antiperiodische α-Belegung folgt aus Poisson-Summation der Faktor 1−ε(n). Das Nullwindungsstück fehlt, positive Summanden verbleiben mit negativem Vorfaktor für positiv definites g. Das Vorzeichen folgt nicht aus der Halbierung allein."
+      }
+    }
+  ]
+}
