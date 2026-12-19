@@ -40,3 +40,7 @@ und JSON; für eine Gegenprüfung an den Originalstellen ist er daher nicht mehr
   - Kein bestehender Claim ändert Status oder Flags.
   - Die neuen Claims sind `proposed`/`unchecked`; als Autor steht Dot, nicht I-1.
   - Keine Dubletten (arXiv, DOI und Autoren nicht im Journal).
+
+## Rückwirkender Beziehungsabgleich
+
+- 19.12.2026: [Paket 1 – Teil IV und Nullmoden](2026-12-19-claim-beziehungen/bericht.md) · [Linkvorschläge](2026-12-19-claim-beziehungen/proposal.json). Vorschläge für Claude zur Gegenprüfung; nicht übernommen.

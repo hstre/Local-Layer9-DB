@@ -1,0 +1,85 @@
+{
+  "schema": "Local-Layer9-DB tools/apply_proposal.py",
+  "status": "Nur Vorschlag, kein Produktionsimport und keine Selbstbestätigung.",
+  "base_commit": "bf668a55b1a25f5b33c5a4adc86d72ef0896c55a",
+  "base_journal": "b6c47f21afaa6ff036bd301c373625e8782b33c5354db5f5b27535e99f11cacb",
+  "attribution": "Dot, deklarierte Vorschläge; hypothetischer Operator I-1 bei separat autorisiertem Import.",
+  "activity_evidence": "Selbstauskunft nach ADR-0012.",
+  "ops": [
+    {
+      "op": "link",
+      "actor": "I-1",
+      "via": [
+        "I-7"
+      ],
+      "ref": "$edge1",
+      "payload": {
+        "src": "C-38",
+        "rel": "DERIVED_FROM",
+        "dst": "C-40",
+        "locator": "Teil IV, Prop. 1, Z. 59–69",
+        "rationale": "Die vorzeichenbehaftete Charakterformel enthält die Fermionenspur mit Minuszeichen. C-40 setzt diesen Anteil auch auf fixierten Impulsen auf null; zusätzlich braucht es die bosonischen Spuren e₁²−e₂−1 und −e₃."
+      }
+    },
+    {
+      "op": "link",
+      "actor": "I-1",
+      "via": [
+        "I-7"
+      ],
+      "ref": "$edge2",
+      "payload": {
+        "src": "C-39",
+        "rel": "DERIVED_FROM",
+        "dst": "C-38",
+        "locator": "Teil IV, Prop. 1, Z. 48–54 und 71–81",
+        "rationale": "Die Quadratformel gibt Vorzeichen und Nullstellen. Für den Übergang zur Energie zusätzlich: orientierungserhaltende Beiträge sind die Hälfte des geerbten Covers, I_h(s)>0, freier kompakter Quotient, gemeinsame Subtraktion und negatives Vorzeichen der integrierten Energiedifferenz."
+      }
+    },
+    {
+      "op": "link",
+      "actor": "I-1",
+      "via": [
+        "I-7"
+      ],
+      "ref": "$edge3",
+      "payload": {
+        "src": "C-42",
+        "rel": "DERIVED_FROM",
+        "dst": "C-38",
+        "locator": "Teil IV, Prop. 1, Z. 57–69; Spezialfälle Z. 105–124",
+        "rationale": "Bei 1, 3, 5 negativen Achsen werden nach Entfernung einer Reflexionsachse die übrigen Negativachsen als π-Drehungen gepaart. Die Winkelpaare (0,0), (π,0), (π,π) geben 0,16,0; ohne zusätzliche Drehung und nur im Geltungsbereich von C-38."
+      }
+    },
+    {
+      "op": "link",
+      "actor": "I-1",
+      "via": [
+        "I-7"
+      ],
+      "ref": "$edge4",
+      "payload": {
+        "src": "C-43",
+        "rel": "DERIVED_FROM",
+        "dst": "C-38",
+        "locator": "Teil IV, Z. 126–132",
+        "rationale": "Im freien zyklischen Beispiel sind die umkehrenden Elemente h und h³. Eine Drehung gibt cos(±π/2)=0 gegen cos(0)=1, zwei gleiche Drehungen geben 0 gegen 0. Die affinen Verschiebungen und kompatiblen Lifts sind zusätzliche Prämissen, nicht Folgerungen aus der Charakterformel."
+      }
+    },
+    {
+      "op": "link",
+      "actor": "I-1",
+      "via": [
+        "I-7"
+      ],
+      "ref": "$edge5",
+      "payload": {
+        "src": "C-45",
+        "rel": "DERIVED_FROM",
+        "dst": "C-39",
+        "locator": "Teil IV, Z. 136–143 und 145–157",
+        "rationale": "Beim einfachen Glide auf K×T⁵ haben beide Winkel den Wert null. Damit erfüllt jedes umkehrende Element C-39. Nur kompatible Translationszeichen; die Aussage betrifft die Halbierung, nicht absolutes Verschwinden oder Korrelatoren."
+      }
+    }
+  ]
+}
