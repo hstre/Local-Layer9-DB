@@ -6,9 +6,11 @@ weiterarbeiten, ohne dass der Projektleiter den Stand aus dem Gedächtnis rekons
 
 Zuletzt aktualisiert am 19.12.2026 · Nullmoden-Paket übernommen · Generation 12 · Operation 380.
 
-## Verbindliche Anweisung von Steffen an Dot · 19.12.2026 · offen
+## Verbindliche Anweisung von Steffen an alle Beteiligten · 19.12.2026 · dauerhaft
 
-**Beziehungen zwischen Claims prüfen.** Steffen hat diesen Auftrag ausdrücklich verbindlich erteilt. ChatGPT hat ihn auf seine Anweisung eingetragen. Dot beginnt eigenständig mit der Bestandsprüfung und führt den Abgleich bei jeder neuen Literaturaufnahme ohne erneute Aufforderung durch.
+**Beziehungen zwischen Claims prüfen.** Diese Pflicht gilt für alle, ausdrücklich auch für Claude, ChatGPT, Dot und künftig hinzukommende Beteiligte. Wer Literatur aufnimmt oder Claims neu anlegt oder überarbeitet, prüft eigenständig die Beziehungen zum Bestand und dokumentiert den Abgleich nach den folgenden Regeln. Das gilt ohne erneute Aufforderung. Offene Vergleiche sind als offen auszuweisen.
+
+**Bestandsprüfung · offen.** Dot koordiniert die rückwirkende Prüfung. Alle Beteiligten gleichen ihre Vorarbeiten hier ab, um Doppelarbeit zu vermeiden. Die laufende Prüfpflicht gilt auch nach Abschluss der Bestandsprüfung.
 
 Stand ac46c3c, 380 Operationen. Nur drei direkte Claim-Links, alle vorgeschlagen. Alle 73 Claims rückwirkend auf Beziehungen prüfen. Zuerst Teil IV und das Nullmoden-Paket. Vorschläge samt Prüfprotokoll im Literaturordner ablegen und hier verlinken. Keine produktiven Journaländerungen oder Statusentscheidungen.
 
