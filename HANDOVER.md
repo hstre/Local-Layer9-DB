@@ -12,6 +12,8 @@ Zuletzt aktualisiert am 19.12.2026 · Nullmoden-Paket übernommen · Generation 
 
 **Bestandsprüfung · offen.** Dot koordiniert die rückwirkende Prüfung. Alle Beteiligten gleichen ihre Vorarbeiten hier ab, um Doppelarbeit zu vermeiden. Die laufende Prüfpflicht gilt auch nach Abschluss der Bestandsprüfung.
 
+**Gegenprüfung durch Claude · dauerhaft.** Claude überprüft Dots Bestandsabgleich und die laufenden Beziehungsvorschläge aller Beteiligten anhand der Originalstellen. Er prüft auch auf fehlende Verbindungen und dokumentiert je Vorschlag sein Urteil mit Begründung und offenen Punkten. Für eigene oder mitbearbeitete Vorschläge übernimmt eine unabhängige Partei die Gegenprüfung. Bis dahin bleibt sie offen. Die Gegenprüfung erteilt keine Freigabe für Journaländerungen oder Statusentscheidungen.
+
 Stand ac46c3c, 380 Operationen. Nur drei direkte Claim-Links, alle vorgeschlagen. Alle 73 Claims rückwirkend auf Beziehungen prüfen. Zuerst Teil IV und das Nullmoden-Paket. Vorschläge samt Prüfprotokoll im Literaturordner ablegen und hier verlinken. Keine produktiven Journaländerungen oder Statusentscheidungen.
 
 - Prüfkandidaten aus der ersten Sichtung durch ChatGPT (Textauszüge, keine Quellenprüfung): Folgt C-43 aus C-38 für die angegebenen Winkel? Welche zusätzlichen Voraussetzungen braucht C-39 aus C-38? Nutzt C-45 tatsächlich C-39? Präzisiert C-48 den Einachser in C-42 nur teilweise? Weitere Kandidaten sind C-24 zu C-19 und C-30 zu C-29.
