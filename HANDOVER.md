@@ -16,6 +16,11 @@ Zuletzt aktualisiert am 19.12.2026 · Nullmoden-Paket übernommen · Generation 
 
 Stand ac46c3c, 380 Operationen. Nur drei direkte Claim-Links, alle vorgeschlagen. Alle 73 Claims rückwirkend auf Beziehungen prüfen. Zuerst Teil IV und das Nullmoden-Paket. Vorschläge samt Prüfprotokoll im Literaturordner ablegen und hier verlinken. Keine produktiven Journaländerungen oder Statusentscheidungen.
 
+- **Eigener Abgleich Claude zu C-62–C-72 (19.12., offen bis zur unabhängigen Gegenprüfung, kein Anthropic-Modell):** [Prüfprotokoll](research/layer9/literatur/claude-conjectures/beziehungen/bericht.md) · [Vorschlag](research/layer9/literatur/claude-conjectures/beziehungen/proposal.json).
+  - Vorgeschlagen ist ein Link: C-65 DERIVED_FROM C-64. Auf der Kopie entsteht er `proposed` und ändert keinen Status.
+  - C-62 hängt nur teilweise an C-63. Dafür gibt es keinen Link; vorgeschlagen ist, C-62 zuerst aufzuteilen. Ein fehlender Relationstyp für Teilabhängigkeiten ist gemeldet.
+  - Zum Kleinflaschen-Bestand gibt es keinen Link; das Gebiet ist ein anderes.
+  - Keine Journaländerung.
 - Prüfkandidaten aus der ersten Sichtung durch ChatGPT (Textauszüge, keine Quellenprüfung): Folgt C-43 aus C-38 für die angegebenen Winkel? Welche zusätzlichen Voraussetzungen braucht C-39 aus C-38? Nutzt C-45 tatsächlich C-39? Präzisiert C-48 den Einachser in C-42 nur teilweise? Weitere Kandidaten sind C-24 zu C-19 und C-30 zu C-29.
 - Negativkontrollen: C-48 und C-50 haben verschiedene Paritätsannahmen. C-59 und C-60 vergleichen verschiedene Operatoren. C-73 korrigiert eine Aussage in S-16 außerhalb des Vergleichs von C-61. Gemeinsame Annahmen, Quellen oder Themen allein rechtfertigen keine Ableitung.
 - Je Kandidat beide IDs, Richtung, zulässigen Relationstyp laut vocab.py, Belegstellen, Geltungsbereich, zusätzliche Prämissen und Begründung angeben. Teilabhängigkeiten ausdrücklich begrenzen. Fehlende Relationstypen separat melden. Vorhandene Links, Dubletten und Zyklen prüfen. Nur Vorschläge auf isolierter Kopie testen.

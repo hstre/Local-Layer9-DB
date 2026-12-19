@@ -70,3 +70,9 @@ Fundorte und zwei Gültigkeitsangaben.
   2. Dann mit Claim und Beleg abgleichen.
 - Wer den Bericht vorher gelesen hat, vermerkt das.
 - **Historischen Vorschlag nicht erneut anwenden.** `proposal.json` ist mit dem Import erledigt. Eine Reproduktion nur auf einer Kopie des Stands bei Operation 330 und ohne `--write`.
+
+## Beziehungsabgleich (19.12.2026)
+
+[Prüfprotokoll und Vorschlag](beziehungen/bericht.md). Ein vorgeschlagener Link (C-65 →
+C-64), eine Teilabhängigkeit ohne Link (C-62/C-63), keine Links zum Kleinflaschen-Bestand.
+Offen bis zur unabhängigen Gegenprüfung. Nicht im Journal.

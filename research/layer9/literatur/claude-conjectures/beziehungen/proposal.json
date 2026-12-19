@@ -1,0 +1,13 @@
+{
+ "schema": "Local-Layer9-DB tools/apply_proposal.py",
+ "status": "Review only. Not applied to the shared journal.",
+ "base_commit": "fd13c06c6258d54e234fac5fb41e7a3b033a3afe",
+ "base_journal": "b6c47f21afaa6ff036bd301c373625e8782b33c5354db5f5b27535e99f11cacb",
+ "attribution": "Beziehungsabgleich durch Claude (I-8, Prinzipal I-3) zu eigenen Claims C-62–C-72; braucht eine unabhängige Gegenprüfung (kein Anthropic-Modell). I-1 ist nur Operator im Probelauf. Ein über I-8 eingebrachter Link entsteht als 'proposed' und wirkt nicht auf Status.",
+ "activity_evidence": "Selbstauskunft (ADR-0012); kein technischer Beobachter.",
+ "ops": [
+  {"op": "link", "actor": "I-1", "via": ["I-8"], "payload": {
+    "src": "C-65", "rel": "DERIVED_FROM", "dst": "C-64",
+    "reason": "Die Vergleichszahlen von C-65 (Anteil mit 3 oder höher, Top-Leads = Stufe 4–5) sind mit dem Bewertungsverfahren von C-64 gemessen: S. 5 'Using a five-point scale to rate the significance of leads (Fig. 2a-b; Methods)'; S. 31 'Time course': 'Model 7 rated a stratified sample of 15,368 … flagged leads'; Definition 'top-rated' in S. 31 'Rubric rating of leads'. Zweifel am Verfahren von C-64 trifft daher die Zahlen von C-65. Der Zusatz in C-65 (Perioden unterschieden sich auch in Daten, Prompts, Agentenzahl) hängt nicht an C-64."}}
+ ]
+}
