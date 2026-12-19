@@ -1,0 +1,40 @@
+{
+  "schema": "Local-Layer9-DB tools/apply_proposal.py",
+  "status": "Nur Vorschlag, kein Produktionsimport und keine Selbstbestätigung.",
+  "base_commit": "ccf336583cc7ea1afbf0881beade3f16943986ea",
+  "base_journal": "b6c47f21afaa6ff036bd301c373625e8782b33c5354db5f5b27535e99f11cacb",
+  "attribution": "Dot, deklarierte Vorschläge; hypothetischer Operator I-1 bei separat autorisiertem Import.",
+  "activity_evidence": "Selbstauskunft nach ADR-0012.",
+  "ops": [
+    {
+      "op": "link",
+      "actor": "I-1",
+      "via": [
+        "I-7"
+      ],
+      "ref": "$edge1",
+      "payload": {
+        "src": "C-24",
+        "rel": "DERIVED_FROM",
+        "dst": "C-19",
+        "locator": "Teil II, Satz Z. 232–241; Beispiel Z. 383–395; Schluss Z. 658–661",
+        "rationale": "Bei A=0 sind die Koeffizienten von F gewöhnlich ganzzahlig. Auf ℝP³×S¹ gilt für B=t und F=βℤ(t): F̄=t² und B∪F̄=t³≠0. Genau die notwendige Richtung von C-19 schließt diesen Lift aus. Torsions-Chernklasse, kein nichtverschwindender de-Rham-Fluss."
+      }
+    },
+    {
+      "op": "link",
+      "actor": "I-1",
+      "via": [
+        "I-7"
+      ],
+      "ref": "$edge2",
+      "payload": {
+        "src": "C-30",
+        "rel": "DERIVED_FROM",
+        "dst": "C-29",
+        "locator": "Teil III, Satz/Beweis Z. 234–257; projektives Beispiel Z. 287–327",
+        "rationale": "Bei k=0 ist e=0, und u=p* q hat j* u=q. Bei k=1 erzwingt Rückzug entlang der Markierung q∪β₂,₀(t)=0. Die Injektivität dieses Produkts auf beiden direkten Summanden schließt jedes nichttriviale q aus, auch bei nichtverschwindendem internem Fluss. Für den Unterschied bei F=0 braucht es zusätzlich den integralen Lift des ersten Summanden für gerades N."
+      }
+    }
+  ]
+}
