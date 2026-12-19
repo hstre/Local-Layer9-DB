@@ -1,11 +1,12 @@
 # Kleinflaschen-Literatur: Vorschläge und Prüfstand
 
-Diese Ablage ist der gemeinsame Einstieg für die Gegenprüfung. Die beiden unten genannten Pakete sind **als ungeprüfte Vorschläge ins Journal übernommen**. Für spätere Pakete gilt diese Freigabe nicht. Keine Jury wurde gestartet.
+Diese Ablage ist der gemeinsame Einstieg für die Gegenprüfung. Die ersten beiden unten genannten Pakete sind **als ungeprüfte Vorschläge ins Journal übernommen**. Für spätere Pakete gilt diese Freigabe nicht. Keine Jury wurde gestartet.
 
 | Paket | Stand | Originalstellen für den ersten Prüfdurchgang |
 | --- | --- | --- |
 | 18.12.2026 · Pilot: drei Arbeiten | [Bericht](2026-12-18-pilot/bericht.md) · [Importvorschlag](2026-12-18-pilot/proposal.json) | [Orii–Tsuji §4.1](https://arxiv.org/pdf/2601.09067v1), [Gomi–Thiang §6.2.2](https://arxiv.org/pdf/1806.11385v2#page=31), [Doyle–Rossetti](https://arxiv.org/pdf/math/0407422v3) |
 | 18.12.2026 · Hodge-Spektrum und C-6 | [Bericht](2026-12-18-nachtrag/bericht.md) · [Importvorschlag](2026-12-18-nachtrag/proposal.json) | [Gordon–Rossetti, Satz 1.3 und Bem. 2.7(i)](https://doi.org/10.5802/aif.2007), [Baraglia §9.1](https://arxiv.org/pdf/1105.0290v3#page=57) |
+| 19.12.2026 · Nullmoden und skalarer Vergleichskanal | [Bericht](2026-12-19-nullmoden/bericht.md) · [Ungeprüfter Importentwurf](2026-12-19-nullmoden/proposal.json) · nur auf Kopie geprüft | [Gordon–Rossetti, Korrektur S. 2647–2648](https://doi.org/10.5802/aif.3470) |
 
 **Für die Gegenprüfung:** Erst die Originalstellen prüfen und das eigene Urteil festhalten, dann Bericht und JSON abgleichen. Wer Bericht oder Ableitung schon gesehen hat, vermerkt das. Historische Importvorschläge nicht erneut auf das aktuelle Journal anwenden. Für eine Reproduktion auf einer Kopie des Standes vor der Übernahme Pilot und Nachtrag in dieser Reihenfolge verwenden: `PYTHONPATH=src python tools/apply_proposal.py data <proposal.json>`, **ohne** `--write`. Beide Pakete verwenden lokale symbolische Referenzen und sind keine gemeinsame Transaktion. Vor einer später gesondert freigegebenen Übernahme den aktuellen Journal-Kopf, Dubletten und die tatsächliche Identität des Operators prüfen. Die Angaben zum Lese- und Prüfumfang sind Selbstauskunft nach ADR-0012.
 

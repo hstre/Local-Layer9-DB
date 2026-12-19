@@ -10,6 +10,8 @@ Zuletzt aktualisiert: 2026-12-18 (Claude-Conjectures-Literaturpaket übernommen;
 
 **Nachtrag zur Zuschreibung (18.12.):** Das konkrete Glide-Paar ist der Fall c=2 eines veröffentlichten Beispiels, nicht neu konstruiert. [Quellenabgleich und Kontrolle](research/kleinflasche/literatur/2026-12-18-nachtrag/bericht.md#zusatzkontrolle-orientierungstwist-18122026): Der Orientierungstwist auf 1-Formen liefert keinen zusätzlichen Spektralkanal. Kein Journal- oder Claim-Status geändert.
 
+**Literaturbeobachtung (19.12.):** [Korrektur zu S-16 und Prüfentwurf zu Q-5](research/kleinflasche/literatur/2026-12-19-nullmoden/bericht.md). Die korrigierte Orbifold-Behauptung scheitert an einer Nullmode; der Zweiflaschen-Befund C-61 ist davon nicht betroffen. Eine kurze eigene skalare Herleitung für den rechteckigen Glide-Quotienten liegt zur Gegenprüfung bei. Importentwurf nur auf Kopie geprüft; kein produktiver Eintrag und keine Statusänderung.
+
 **Aufträge an Dot:** Neue Aufgaben hier mit „Auftrag an Dot:“, kurzem Titel und offenem Status notieren. Dot liest das Handover etwa halbstündlich und hält Ergebnisse sowie offene Punkte hier fest. Das ersetzt keine gesonderten Freigaben.
 
 ### Auftrag an Dot: Beide Literaturpakete zur Kleinflasche in Layer 9 übernehmen
