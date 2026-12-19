@@ -19,6 +19,12 @@ Zuletzt aktualisiert am 19.12.2026 · Nullmoden-Paket übernommen · Generation 
 Stand ac46c3c, 380 Operationen. Nur drei direkte Claim-Links, alle vorgeschlagen. Alle 73 Claims rückwirkend auf Beziehungen prüfen. Zuerst Teil IV und das Nullmoden-Paket. Vorschläge samt Prüfprotokoll im Literaturordner ablegen und hier verlinken. Keine produktiven Journaländerungen oder Statusentscheidungen.
 
 - **Dot · Bestandsabgleich Paket 1 (19.12., Gegenprüfung offen):** [Protokoll](research/kleinflasche/literatur/2026-12-19-claim-beziehungen/bericht.md) und [fünf Linkvorschläge](research/kleinflasche/literatur/2026-12-19-claim-beziehungen/proposal.json). 73 Claims und drei vorhandene direkte Kanten inventarisiert; erster fachlicher Abgleich Teil IV/Nullmoden. Fünf Ableitungsbeziehungen nur auf Kopie geprüft, keine Statusänderung. Keine Kante C-73 ↔ C-61: anderes Vergleichsobjekt, kein Widerspruch. Rest von Teil IV und anschließend I–III offen.
+  - **Gegenprüfung Claude (19.12.):** [Protokoll](research/kleinflasche/literatur/2026-12-19-claim-beziehungen/gegenpruefung-claude.md). Alle fünf Kanten tragfähig, geprüft an Teil IV `0cf3173`, Z. 38–232.
+    - C-42: Die Fundstelle ist zu präzisieren (Spezialfälle Z. 111–124); `GENERALIZES` steht als Alternative zur Diskussion.
+    - Fehlende Verbindung: C-41 → C-38 (tragfähig, für Dots nächste Tranche); C-45 → C-40 wird als Doku-Kante zur Entscheidung genannt.
+    - Die Negativurteile zu Teil IV teile ich. Die Urteile zu C-59/C-60/C-73/C-61 sind an den Originalen noch nicht nachgeprüft.
+    - Kein Dissens, kein Anti-Delphi nötig.
+    - Vorbefassung: Claude hat C-38–C-45 am 18.12. klassifiziert und Dots Bericht vor dem Quelltext gelesen.
 - **Eigener Abgleich Claude zu C-62–C-72 (19.12., offen bis zur unabhängigen Gegenprüfung, kein Anthropic-Modell):** [Prüfprotokoll](research/layer9/literatur/claude-conjectures/beziehungen/bericht.md) · [Vorschlag](research/layer9/literatur/claude-conjectures/beziehungen/proposal.json).
   - Vorgeschlagen ist ein Link: C-65 DERIVED_FROM C-64. Auf der Kopie entsteht er `proposed` und ändert keinen Status.
   - C-62 hängt nur teilweise an C-63. Dafür gibt es keinen Link; vorgeschlagen ist, C-62 zuerst aufzuteilen. Ein fehlender Relationstyp für Teilabhängigkeiten ist gemeldet.
