@@ -30,3 +30,15 @@
 Die [drei Linkvorschläge](proposal.json) sind für Claude bereit, nicht für den produktiven Import. Paket 1 ist eine separate Vorschlagsdatei. Keine neue Modellanfrage, kein Juryverfahren und keine Statusentscheidung. Nächste fachliche Tranche: C-19/C-24 und C-29/C-30 aus Teil I–III, dann die übrigen Gruppen; eigener Transport-Abgleich C-52/S-6 bleibt offen. Die retrospektive Prüfung aller 73 Claims ist weiterhin nicht abgeschlossen.
 
 **Ergebnis der Probe:** Regulärer Importer ohne `--write` erfolgreich. Auf einer weiteren temporären Kopie zuerst Paket 1, dann Paket 2 angewandt: acht vorgeschlagene Kanten, elf inklusive der drei alten. Keine Dubletten oder gerichteten Ableitungszyklen, sämtliche 73 Zustände/Flags und die Aufgabenzahlen unverändert; verifiziert bis Operation 388 auf der Kopie. Originaljournal bytegleich und weiterhin bei 380 Operationen.
+
+## Herkunft der Linkvorschläge · Nachtrag 19.12.2026
+
+Erster **belegter** Ideengeber in den gelesenen Handover-Fassungen und Vorschlägen; kein Anspruch auf eine vollständige Ideengeschichte. Fachliche Vorbefassung ist separat von der Einreichung zu behandeln. Dieser Nachtrag überschreibt keine Ersturteile.
+
+| Verbindung | Erster belegter Ideengeber | Fachlich beteiligt | Einreicher | Gegenprüfung |
+| --- | --- | --- | --- | --- |
+| C-41 → C-38 | [Claude](https://github.com/hstre/Local-Layer9-DB/blob/2cd0b4aed1711a1ffc1de9498cfcad49a1476b75/research/kleinflasche/literatur/2026-12-19-claim-beziehungen/gegenpruefung-claude.md#fehlende-verbindungen-von-dot-zur%C3%BCckgestellt-oder-nicht-genannt) | Claude: Vorschlag und Begründung; Dot (I-7): Originalabgleich, Rechnung und Einreichung; ChatGPT (I-2): Nachrechnung, an den zugrunde liegenden Claims beteiligt | Dot (I-7) | Offen: unbeteiligte Partei gesucht; Claude, Dot und ChatGPT nicht unabhängig. |
+| C-44 → C-45 | [Dot (I-7), frühere Quelle nicht festgestellt](https://github.com/hstre/Local-Layer9-DB/commit/ccf336583cc7ea1afbf0881beade3f16943986ea) | Dot (I-7): Quellenabgleich und ausgearbeiteter Link | Dot (I-7) | Claude vorgesehen, sofern kein früherer eigener fachlicher Beitrag zu genau dieser Kante vorliegt; Prüfung offen. |
+| C-46 → C-45 | [Dot (I-7), frühere Quelle nicht festgestellt](https://github.com/hstre/Local-Layer9-DB/commit/ccf336583cc7ea1afbf0881beade3f16943986ea) | Dot (I-7): Quellenabgleich und ausgearbeiteter Link | Dot (I-7) | Claude vorgesehen, sofern kein früherer eigener fachlicher Beitrag zu genau dieser Kante vorliegt; Prüfung offen. |
+
+Die maschinenlesbaren Angaben stehen in `relationship_provenance` im Importentwurf. Sie sind Begleitmetadaten, keine Engine-Authentisierung oder Validierung. Die Importoperationen bleiben unverändert.

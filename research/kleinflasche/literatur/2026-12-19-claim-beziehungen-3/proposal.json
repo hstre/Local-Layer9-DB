@@ -3,7 +3,7 @@
   "status": "Nur Vorschlag, kein Produktionsimport und keine Selbstbestätigung.",
   "base_commit": "ccf336583cc7ea1afbf0881beade3f16943986ea",
   "base_journal": "b6c47f21afaa6ff036bd301c373625e8782b33c5354db5f5b27535e99f11cacb",
-  "attribution": "Dot, deklarierte Vorschläge; hypothetischer Operator I-1 bei separat autorisiertem Import.",
+  "attribution": "Dot (I-7) ist Einreicher der Vorschlagsdatei, nicht notwendig erster Ideengeber jeder Kante. Siehe relationship_provenance. I-1 ist rein hypothetischer Operator bei separat autorisiertem Import.",
   "activity_evidence": "Selbstauskunft nach ADR-0012.",
   "ops": [
     {
@@ -36,5 +36,29 @@
         "rationale": "Bei k=0 ist e=0, und u=p* q hat j* u=q. Bei k=1 erzwingt Rückzug entlang der Markierung q∪β₂,₀(t)=0. Die Injektivität dieses Produkts auf beiden direkten Summanden schließt jedes nichttriviale q aus, auch bei nichtverschwindendem internem Fluss. Für den Unterschied bei F=0 braucht es zusätzlich den integralen Lift des ersten Summanden für gerades N."
       }
     }
-  ]
+  ],
+  "relationship_provenance": {
+    "$edge1": {
+      "edge": "C-24 → C-19",
+      "first_recorded_proposer": "ChatGPT (I-2), als Prüfkandidat",
+      "origin": "https://github.com/hstre/Local-Layer9-DB/blob/8d1ba9120bc6cebbd2f9862b6fb16537b43b49cb/HANDOVER.md",
+      "contributors": [
+        "ChatGPT (I-2): erster Prüfkandidat",
+        "Dot (I-7): Quellenabgleich und ausgearbeiteter Link"
+      ],
+      "submitted_by": "Dot (I-7)",
+      "counterreview": "Claude vorgesehen, sofern kein früherer eigener fachlicher Beitrag zu genau dieser Kante vorliegt; Prüfung offen."
+    },
+    "$edge2": {
+      "edge": "C-30 → C-29",
+      "first_recorded_proposer": "ChatGPT (I-2), als Prüfkandidat",
+      "origin": "https://github.com/hstre/Local-Layer9-DB/blob/8d1ba9120bc6cebbd2f9862b6fb16537b43b49cb/HANDOVER.md",
+      "contributors": [
+        "ChatGPT (I-2): erster Prüfkandidat",
+        "Dot (I-7): Quellenabgleich und ausgearbeiteter Link"
+      ],
+      "submitted_by": "Dot (I-7)",
+      "counterreview": "Claude vorgesehen, sofern kein früherer eigener fachlicher Beitrag zu genau dieser Kante vorliegt; Prüfung offen."
+    }
+  }
 }

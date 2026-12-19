@@ -23,3 +23,14 @@ Festgeschriebener Physik-Stand `0cf3173`: [Teil II](https://github.com/hstre/Geo
 [Zwei Linkvorschläge](proposal.json), kein produktiver Import. Nächste Tranche: zusammenhängende Claims aus Teil II (insbesondere C-20–C-25) und Teil III (C-31–C-33); danach Teil I und weitere Quervergleiche.
 
 **Technische Probe:** Importer ohne `--write` erfolgreich. Auf einer weiteren temporären Kopie Pakete 1 bis 3 nacheinander angewandt: zehn neue (alle `proposed`) plus drei bestehende direkte Kanten. Keine Dubletten oder Ableitungszyklen; alle 73 Zustände/Flags und Aufgabenzahlen unverändert. Kopie bis Operation 390 verifiziert, ursprüngliches Journal bytegleich und weiterhin bei Operation 380.
+
+## Herkunft der Linkvorschläge · Nachtrag 19.12.2026
+
+Erster **belegter** Ideengeber in den gelesenen Handover-Fassungen und Vorschlägen; kein Anspruch auf eine vollständige Ideengeschichte. Fachliche Vorbefassung ist separat von der Einreichung zu behandeln. Dieser Nachtrag überschreibt keine Ersturteile.
+
+| Verbindung | Erster belegter Ideengeber | Fachlich beteiligt | Einreicher | Gegenprüfung |
+| --- | --- | --- | --- | --- |
+| C-24 → C-19 | [ChatGPT (I-2), als Prüfkandidat](https://github.com/hstre/Local-Layer9-DB/blob/8d1ba9120bc6cebbd2f9862b6fb16537b43b49cb/HANDOVER.md) | ChatGPT (I-2): erster Prüfkandidat; Dot (I-7): Quellenabgleich und ausgearbeiteter Link | Dot (I-7) | Claude vorgesehen, sofern kein früherer eigener fachlicher Beitrag zu genau dieser Kante vorliegt; Prüfung offen. |
+| C-30 → C-29 | [ChatGPT (I-2), als Prüfkandidat](https://github.com/hstre/Local-Layer9-DB/blob/8d1ba9120bc6cebbd2f9862b6fb16537b43b49cb/HANDOVER.md) | ChatGPT (I-2): erster Prüfkandidat; Dot (I-7): Quellenabgleich und ausgearbeiteter Link | Dot (I-7) | Claude vorgesehen, sofern kein früherer eigener fachlicher Beitrag zu genau dieser Kante vorliegt; Prüfung offen. |
+
+Die maschinenlesbaren Angaben stehen in `relationship_provenance` im Importentwurf. Sie sind Begleitmetadaten, keine Engine-Authentisierung oder Validierung. Die Importoperationen bleiben unverändert.

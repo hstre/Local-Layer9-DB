@@ -3,7 +3,7 @@
   "status": "Nur Vorschlag, kein Produktionsimport und keine Selbstbestätigung.",
   "base_commit": "bf668a55b1a25f5b33c5a4adc86d72ef0896c55a",
   "base_journal": "b6c47f21afaa6ff036bd301c373625e8782b33c5354db5f5b27535e99f11cacb",
-  "attribution": "Dot, deklarierte Vorschläge; hypothetischer Operator I-1 bei separat autorisiertem Import.",
+  "attribution": "Dot (I-7) ist Einreicher der Vorschlagsdatei, nicht notwendig erster Ideengeber jeder Kante. Siehe relationship_provenance. I-1 ist rein hypothetischer Operator bei separat autorisiertem Import.",
   "activity_evidence": "Selbstauskunft nach ADR-0012.",
   "ops": [
     {
@@ -81,5 +81,60 @@
         "rationale": "Beim einfachen Glide auf K×T⁵ haben beide Winkel den Wert null. Damit erfüllt jedes umkehrende Element C-39. Nur kompatible Translationszeichen; die Aussage betrifft die Halbierung, nicht absolutes Verschwinden oder Korrelatoren."
       }
     }
-  ]
+  ],
+  "relationship_provenance": {
+    "$edge1": {
+      "edge": "C-38 → C-40",
+      "first_recorded_proposer": "Dot (I-7), frühere Quelle nicht festgestellt",
+      "origin": "https://github.com/hstre/Local-Layer9-DB/commit/62c8cc5c7f72096ee1bf5887471e5ca34f24b3bf",
+      "contributors": [
+        "Dot (I-7): Quellenabgleich und ausgearbeiteter Link"
+      ],
+      "submitted_by": "Dot (I-7)",
+      "counterreview": "Claude: dokumentierte Gegenprüfung, nicht blind und mit deklarierter Vorbefassung (Klassifikation); keine formale Bestätigung."
+    },
+    "$edge2": {
+      "edge": "C-39 → C-38",
+      "first_recorded_proposer": "ChatGPT (I-2), als Prüfkandidat",
+      "origin": "https://github.com/hstre/Local-Layer9-DB/blob/8d1ba9120bc6cebbd2f9862b6fb16537b43b49cb/HANDOVER.md",
+      "contributors": [
+        "ChatGPT (I-2): erster Prüfkandidat",
+        "Dot (I-7): Quellenabgleich und ausgearbeiteter Link"
+      ],
+      "submitted_by": "Dot (I-7)",
+      "counterreview": "Claude: dokumentierte Gegenprüfung, nicht blind und mit deklarierter Vorbefassung (Klassifikation); keine formale Bestätigung."
+    },
+    "$edge3": {
+      "edge": "C-42 → C-38",
+      "first_recorded_proposer": "Dot (I-7), frühere Quelle nicht festgestellt",
+      "origin": "https://github.com/hstre/Local-Layer9-DB/commit/62c8cc5c7f72096ee1bf5887471e5ca34f24b3bf",
+      "contributors": [
+        "Dot (I-7): Quellenabgleich und ausgearbeiteter Link"
+      ],
+      "submitted_by": "Dot (I-7)",
+      "counterreview": "Claude: dokumentierte Gegenprüfung, nicht blind und mit deklarierter Vorbefassung (Klassifikation); keine formale Bestätigung."
+    },
+    "$edge4": {
+      "edge": "C-43 → C-38",
+      "first_recorded_proposer": "ChatGPT (I-2), als Prüfkandidat",
+      "origin": "https://github.com/hstre/Local-Layer9-DB/blob/8d1ba9120bc6cebbd2f9862b6fb16537b43b49cb/HANDOVER.md",
+      "contributors": [
+        "ChatGPT (I-2): erster Prüfkandidat",
+        "Dot (I-7): Quellenabgleich und ausgearbeiteter Link"
+      ],
+      "submitted_by": "Dot (I-7)",
+      "counterreview": "Claude: dokumentierte Gegenprüfung, nicht blind und mit deklarierter Vorbefassung (Klassifikation); keine formale Bestätigung."
+    },
+    "$edge5": {
+      "edge": "C-45 → C-39",
+      "first_recorded_proposer": "ChatGPT (I-2), als Prüfkandidat",
+      "origin": "https://github.com/hstre/Local-Layer9-DB/blob/8d1ba9120bc6cebbd2f9862b6fb16537b43b49cb/HANDOVER.md",
+      "contributors": [
+        "ChatGPT (I-2): erster Prüfkandidat",
+        "Dot (I-7): Quellenabgleich und ausgearbeiteter Link"
+      ],
+      "submitted_by": "Dot (I-7)",
+      "counterreview": "Claude: dokumentierte Gegenprüfung, nicht blind und mit deklarierter Vorbefassung (Klassifikation); keine formale Bestätigung."
+    }
+  }
 }

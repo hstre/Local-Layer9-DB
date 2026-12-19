@@ -3,7 +3,7 @@
   "status": "Nur Vorschlag, kein Produktionsimport und keine Selbstbestätigung.",
   "base_commit": "2cd0b4aed1711a1ffc1de9498cfcad49a1476b75",
   "base_journal": "b6c47f21afaa6ff036bd301c373625e8782b33c5354db5f5b27535e99f11cacb",
-  "attribution": "Dot, deklarierte Vorschläge; hypothetischer Operator I-1 bei separat autorisiertem Import.",
+  "attribution": "Dot (I-7) ist Einreicher der Vorschlagsdatei, nicht notwendig erster Ideengeber jeder Kante. Siehe relationship_provenance. I-1 ist rein hypothetischer Operator bei separat autorisiertem Import.",
   "activity_evidence": "Selbstauskunft nach ADR-0012.",
   "ops": [
     {
@@ -51,5 +51,39 @@
         "rationale": "Die Glide-Insertion fällt unter C-45 weg; für die dort fest gewählte antiperiodische α-Belegung folgt aus Poisson-Summation der Faktor 1−ε(n). Das Nullwindungsstück fehlt, positive Summanden verbleiben mit negativem Vorfaktor für positiv definites g. Das Vorzeichen folgt nicht aus der Halbierung allein."
       }
     }
-  ]
+  ],
+  "relationship_provenance": {
+    "$edge1": {
+      "edge": "C-41 → C-38",
+      "first_recorded_proposer": "Claude",
+      "origin": "https://github.com/hstre/Local-Layer9-DB/blob/2cd0b4aed1711a1ffc1de9498cfcad49a1476b75/research/kleinflasche/literatur/2026-12-19-claim-beziehungen/gegenpruefung-claude.md#fehlende-verbindungen-von-dot-zur%C3%BCckgestellt-oder-nicht-genannt",
+      "contributors": [
+        "Claude: Vorschlag und Begründung",
+        "Dot (I-7): Originalabgleich, Rechnung und Einreichung",
+        "ChatGPT (I-2): Nachrechnung, an den zugrunde liegenden Claims beteiligt"
+      ],
+      "submitted_by": "Dot (I-7)",
+      "counterreview": "Offen: unbeteiligte Partei gesucht; Claude, Dot und ChatGPT nicht unabhängig."
+    },
+    "$edge2": {
+      "edge": "C-44 → C-45",
+      "first_recorded_proposer": "Dot (I-7), frühere Quelle nicht festgestellt",
+      "origin": "https://github.com/hstre/Local-Layer9-DB/commit/ccf336583cc7ea1afbf0881beade3f16943986ea",
+      "contributors": [
+        "Dot (I-7): Quellenabgleich und ausgearbeiteter Link"
+      ],
+      "submitted_by": "Dot (I-7)",
+      "counterreview": "Claude vorgesehen, sofern kein früherer eigener fachlicher Beitrag zu genau dieser Kante vorliegt; Prüfung offen."
+    },
+    "$edge3": {
+      "edge": "C-46 → C-45",
+      "first_recorded_proposer": "Dot (I-7), frühere Quelle nicht festgestellt",
+      "origin": "https://github.com/hstre/Local-Layer9-DB/commit/ccf336583cc7ea1afbf0881beade3f16943986ea",
+      "contributors": [
+        "Dot (I-7): Quellenabgleich und ausgearbeiteter Link"
+      ],
+      "submitted_by": "Dot (I-7)",
+      "counterreview": "Claude vorgesehen, sofern kein früherer eigener fachlicher Beitrag zu genau dieser Kante vorliegt; Prüfung offen."
+    }
+  }
 }
