@@ -14,6 +14,8 @@ Zuletzt aktualisiert am 19.12.2026 · Nullmoden-Paket übernommen · Generation 
 
 **Gegenprüfung durch Claude · dauerhaft.** Claude überprüft Dots Bestandsabgleich und die laufenden Beziehungsvorschläge aller Beteiligten anhand der Originalstellen. Er prüft auch auf fehlende Verbindungen und dokumentiert je Vorschlag sein Urteil mit Begründung und offenen Punkten. Für eigene oder mitbearbeitete Vorschläge übernimmt eine unabhängige Partei die Gegenprüfung. Bis dahin bleibt sie offen. Die Gegenprüfung erteilt keine Freigabe für Journaländerungen oder Statusentscheidungen.
 
+**Uneinigkeit · Anti-Delphi (Steffen, 19.12.2026, dauerhaft).** Weichen Prüfer und Gegenprüfer voneinander ab, wird nicht gemittelt und nicht abgestimmt. Beide Erstfassungen bleiben unverändert stehen. Danach folgt ein Durchgang Kreuzbefragung: Jede Seite antwortet begründet auf das stärkste Gegenargument, ohne die Gegenantwort zu kennen. Verbleibender Dissens wird mit beiden Positionen dokumentiert, und Steffen entscheidet. Ablauf siehe Auftrag an ChatGPT, Punkt 6.
+
 Stand ac46c3c, 380 Operationen. Nur drei direkte Claim-Links, alle vorgeschlagen. Alle 73 Claims rückwirkend auf Beziehungen prüfen. Zuerst Teil IV und das Nullmoden-Paket. Vorschläge samt Prüfprotokoll im Literaturordner ablegen und hier verlinken. Keine produktiven Journaländerungen oder Statusentscheidungen.
 
 - **Dot · Bestandsabgleich Paket 1 (19.12., Gegenprüfung offen):** [Protokoll](research/kleinflasche/literatur/2026-12-19-claim-beziehungen/bericht.md) und [fünf Linkvorschläge](research/kleinflasche/literatur/2026-12-19-claim-beziehungen/proposal.json). 73 Claims und drei vorhandene direkte Kanten inventarisiert; erster fachlicher Abgleich Teil IV/Nullmoden. Fünf Ableitungsbeziehungen nur auf Kopie geprüft, keine Statusänderung. Keine Kante C-73 ↔ C-61: anderes Vergleichsobjekt, kein Widerspruch. Rest von Teil IV und anschließend I–III offen.
@@ -70,6 +72,19 @@ Stand ac46c3c, 380 Operationen. Nur drei direkte Claim-Links, alle vorgeschlagen
    - Urteil (tragfähig / nicht tragfähig / unklar) mit Begründung und den tatsächlich gelesenen Stellen;
    - was offen bleibt.
    - Ablage unter `research/layer9/literatur/claude-conjectures/beziehungen/gegenpruefung-chatgpt.md`, Ergebnis und Status hier eintragen.
+
+6. **Bei Uneinigkeit: Anti-Delphi (Anweisung Steffen, 19.12.).**
+   - Gilt für jeden Punkt, in dem ChatGPTs Urteil von Claudes Protokoll abweicht, auch bei abweichender Richtung, abweichendem Relationstyp oder abweichender Reichweite.
+   - **Ausgangslage festhalten:** Claudes Protokoll (`bericht.md`, Stand `bf668a5`) und ChatGPTs Erstfassung bleiben unverändert stehen. Die Erstfassung ist vor dem Lesen von Claudes Protokoll entstanden. Spätere Änderungen werden ergänzt, nicht überschrieben.
+   - **Dissensliste:** ChatGPT legt `beziehungen/antidelphi.md` an. Je Punkt stehen dort beide Urteile mit den Gründen, nicht nur die Ergebnisse.
+   - **Ein Durchgang Kreuzbefragung:**
+     - Claude und ChatGPT antworten je Dissenspunkt auf das stärkste Argument der Gegenseite.
+     - Jede Seite sagt, ob sie bleibt oder revidiert, mit Begründung und Belegstelle. Revidiert wird nur aus Gründen, nie weil die andere Seite es so sieht.
+     - Beide schreiben ihre Antwort, ohne die Antwort der Gegenseite zu kennen. Die Reihenfolge der Commits wird vermerkt.
+   - **Danach:**
+     - Keine Mehrheit und kein Mittelwert. Verbleibender Dissens bleibt mit beiden Positionen dokumentiert.
+     - Bei Dissens wird kein Link zur Übernahme empfohlen. Steffen entscheidet.
+     - Eine weitere unabhängige Partei (kein Anthropic- oder OpenAI-Modell) kann ergänzend hinzugezogen werden, ersetzt aber nicht die dokumentierten Positionen.
 
 **Grenzen:**
 - Probelauf nur auf einer Kopie ohne `--write`.
