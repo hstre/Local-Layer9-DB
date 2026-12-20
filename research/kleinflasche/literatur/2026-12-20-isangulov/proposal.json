@@ -1,0 +1,178 @@
+{
+  "schema": "Local-Layer9-DB tools/apply_proposal.py",
+  "status": "Ungeprüfter Vorschlag; kein produktiver Import.",
+  "base_commit": "04cdc70a3e1b8b6f696fb932be1797da1a1b2021",
+  "base_journal": "b6c47f21afaa6ff036bd301c373625e8782b33c5354db5f5b27535e99f11cacb",
+  "attribution": "Dot (I-7) extrahiert und reicht ein. I-1 ist hypothetischer Operator bei separat autorisiertem Import.",
+  "activity_evidence": "Selbstauskunft nach ADR-0012; kein technischer Lesenachweis.",
+  "comparisons_not_asserted": [
+    "C-59/C-60: anderes Objekt (orientierbare flache 3-Mannigfaltigkeiten). C-61: anderer Operator (1-Formen). C-73: Orbifold/1-Formen, nicht die hier betrachtete glatte Fläche. Q-5: Positivkontrolle für den gewöhnlichen Skalar-Kanal, keine Aussage zum gewichteten Supertrace oder zu Pin-Lifts."
+  ],
+  "ops": [
+    {
+      "op": "register_identity",
+      "actor": "I-1",
+      "ref": "$dot",
+      "payload": {
+        "kind": "llm",
+        "label": "dot · Kleinflaschen-Literaturpilot",
+        "model_family": "openai",
+        "declared_model": "Hosted Dot; declared, genaue Modellversion nicht attestiert"
+      }
+    },
+    {
+      "op": "create",
+      "actor": "I-1",
+      "via": [
+        "$dot"
+      ],
+      "ref": "$src",
+      "payload": {
+        "type": "source",
+        "kind": "paper",
+        "title": "Изоспектральные плоские бутылки Клейна (Isospectral flat Klein bottles)",
+        "authors": [
+          "Ruslan R. Isangulov"
+        ],
+        "publication_status": "published",
+        "published": "2000",
+        "journal": "Mat. Zamet. YAGU, 7(2), 39–48",
+        "zbmath": "0983.58016",
+        "peer_review_status": "nicht separat belegt",
+        "url": "https://www.researchgate.net/publication/269027933_Isospectral_flat_Klein_bottles",
+        "full_text": "https://www.researchgate.net/profile/Ruslan-Isangulov/publication/269027933_Isospectral_flat_Klein_bottles/links/5e38e0e4a6fdccd96584773d/Isospectral-flat-Klein-bottles.pdf",
+        "sha256": "50104255375b5dc1f78d1804f08335db9fcd95039c4f65d9b534162a6d63bfbc",
+        "hash_scope": "Vom Autor hochgeladener Scan; sechs Doppelseiten einschließlich Nachbarartikel.",
+        "sections_inspected": "Gezielte visuelle Sichtung S. 39–48; Vertiefung Satz 1, Satz 2 und Lemma 2; keine unabhängige Prüfung aller Beweisschritte."
+      }
+    },
+    {
+      "op": "claim",
+      "actor": "I-1",
+      "via": [
+        "$dot"
+      ],
+      "ref": "$heat",
+      "payload": {
+        "statement": "Für die gewöhnliche skalare Wärmespur der flachen Kleinflasche enthält Isangulovs Bildsumme neben dem Translationsgitter einen Gleitanteil mit halbzahlig verschobener Länge in Gleitrichtung und Vorfaktor proportional zu t⁻¹ᐟ².",
+        "category": "MODEL",
+        "modality": "suggestion",
+        "scope": "Glatte geschlossene flache Kleinflaschen, ungetwistete Funktionen, Δ=−div grad und rechteckiger orientierender Überlagerungstorus.",
+        "assumptions": [
+          {
+            "new": "ℓ₁ ist die Torusperiode entlang der Gleitverschiebung, ℓ₂ quer dazu; das Fundamentalrechteck von K hat Seiten ℓ₁/2 und ℓ₂."
+          }
+        ],
+        "domain_context": "Wiedergabe Satz 1, keine Spin- oder SUGRA-Spur.",
+        "conditions": {
+          "Methode": "Wärmekerne über reguläre Überlagerungen summieren und die reflektierte Variable integrieren.",
+          "Gegenprüfung": "Glied für reine Translation und Glied für Gleitung samt Fläche und Faktor getrennt reproduzieren."
+        }
+      }
+    },
+    {
+      "op": "claim",
+      "actor": "I-1",
+      "via": [
+        "$dot"
+      ],
+      "ref": "$rigid",
+      "payload": {
+        "statement": "Zwei geschlossene flache Kleinflaschen mit identischem gewöhnlichem skalarem Laplace-Spektrum einschließlich Multiplizitäten sind isometrisch.",
+        "category": "MODEL",
+        "modality": "suggestion",
+        "scope": "Satz 2 von Isangulov für geschlossene glatte flache Kleinflaschen; keine Aussage über höhere Dimensionen, Formen oder variable Krümmung.",
+        "assumptions": [
+          {
+            "new": "Verglichen werden vollständige skalare Spektren des ungetwisteten Laplace-Beltrami-Operators."
+          }
+        ],
+        "domain_context": "Autorenaussage. Das Rechendetail am Ende von Lemma 2 bedarf beim Abdruck einer Korrektur (siehe Bericht); die rekonstruierbaren Perioden ändern sich dadurch nicht.",
+        "conditions": {
+          "Methode": "Fläche und kürzeste Exponentenskala aus der Wärmespur; Grenzwert trennt Gleitterm von kürzester reiner Translation.",
+          "Gegenprüfung": "Unabhängige Herleitung für ℓ₁/2<ℓ₂, ℓ₁/2=ℓ₂, ℓ₁/2>ℓ₂. Vergleich mit dem Dualgitterbeweis aus dem älteren Buch."
+        }
+      }
+    },
+    {
+      "op": "create",
+      "actor": "I-1",
+      "via": [
+        "$dot"
+      ],
+      "ref": "$e1",
+      "payload": {
+        "type": "evidence",
+        "source": "$src",
+        "locator": "Satz 1, S. 40–41, Beweisschluss S. 45 (PDF-Doppelseiten 2 und 4)",
+        "evidence_kind": "textual"
+      }
+    },
+    {
+      "op": "create",
+      "actor": "I-1",
+      "via": [
+        "$dot"
+      ],
+      "ref": "$e2",
+      "payload": {
+        "type": "evidence",
+        "source": "$src",
+        "locator": "Satz 2, S. 41; Proposition 2 und Lemma 2 S. 46–47; Beweisschluss S. 48 (PDF-Doppelseiten 2, 5 und 6)",
+        "evidence_kind": "textual"
+      }
+    },
+    {
+      "op": "link",
+      "actor": "I-1",
+      "via": [
+        "$dot"
+      ],
+      "payload": {
+        "src": "$heat",
+        "rel": "HAS_EVIDENCE",
+        "dst": "$e1"
+      }
+    },
+    {
+      "op": "link",
+      "actor": "I-1",
+      "via": [
+        "$dot"
+      ],
+      "payload": {
+        "src": "$rigid",
+        "rel": "HAS_EVIDENCE",
+        "dst": "$e2"
+      }
+    },
+    {
+      "op": "link",
+      "actor": "I-1",
+      "via": [
+        "$dot"
+      ],
+      "ref": "$edge",
+      "payload": {
+        "src": "$rigid",
+        "rel": "DERIVED_FROM",
+        "dst": "$heat",
+        "locator": "S. 41 unmittelbar nach Satz 2; Lemma 2 S. 46–47",
+        "rationale": "Isangulovs Wärmebeweis verwendet Satz 1 explizit. Dazu kommen die Flächenrekonstruktion, Unterscheidung der minimalen Exponenten und die Bestimmung der zweiten Periode aus dem Flächenprodukt. Die Gleichheit der Spektren liefert die gleiche Wärmespur; der Präfaktor im Abdruck wird im Bericht separat eingegrenzt."
+      }
+    }
+  ],
+  "relationship_provenance": {
+    "$edge": {
+      "edge": "Satz 2 → Satz 1",
+      "first_recorded_proposer": "R. R. Isangulov, explizite Begründung im Original",
+      "origin": "https://www.researchgate.net/profile/Ruslan-Isangulov/publication/269027933_Isospectral_flat_Klein_bottles/links/5e38e0e4a6fdccd96584773d/Isospectral-flat-Klein-bottles.pdf#page=2",
+      "contributors": [
+        "R. R. Isangulov: wissenschaftlicher Beweis",
+        "Dot (I-7): Extraktion, Prüfrechnung und Vorschlagsfassung"
+      ],
+      "submitted_by": "Dot (I-7)",
+      "counterreview": "Offen; keine Zuweisung vorgenommen, keine Selbstprüfung als Bestätigung."
+    }
+  }
+}

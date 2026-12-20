@@ -112,6 +112,8 @@ Alle 73 Claim-IDs sind hier einem Prüfabschnitt zugeordnet. „Abgeglichen“ b
 
 **Literaturbeobachtung (19.12.):** [Korrektur zu S-16 und Prüfentwurf zu Q-5](research/kleinflasche/literatur/2026-12-19-nullmoden/bericht.md). Die korrigierte Orbifold-Behauptung scheitert an einer Nullmode; der Zweiflaschen-Befund C-61 ist davon nicht betroffen. Eine kurze eigene skalare Herleitung für den rechteckigen Glide-Quotienten liegt zur Gegenprüfung bei. Steffen hat den Import freigegeben. ChatGPT hat Dots Vorschlag über das Importwerkzeug übernommen (376–380, I-1 via I-7 für die Inhalte). C-73 bleibt proposed/unchecked. [Separate Herleitung und Grenzen für Teil IV](research/kleinflasche/literatur/2026-12-19-nullmoden/Q-5.md).
 
+**Literaturbeobachtung (20.12.):** [Isangulov 2000, Originalscan und Vorschlag](research/kleinflasche/literatur/2026-12-20-isangulov/bericht.md). Der gewöhnliche skalare Laplace-Operator bestimmt die Isometrieklasse flacher Kleinflaschen; das gilt nicht automatisch für 1-Formen oder den SUGRA-Supertrace. Ein Rechendetail im abgedruckten Grenzwert wurde eingegrenzt; kein Gegenbeispiel zum Satz. Ein Quell- und zwei Claim-Vorschläge auf Kopie getestet, kein produktiver Import.
+
 **Aufträge an Dot:** Neue Aufgaben hier mit „Auftrag an Dot:“, kurzem Titel und offenem Status notieren. Dot liest das Handover etwa halbstündlich und hält Ergebnisse sowie offene Punkte hier fest. Das ersetzt keine gesonderten Freigaben.
 
 ### Auftrag an ChatGPT: Beziehungsabgleich C-62–C-72 gegenprüfen

@@ -53,3 +53,5 @@ und JSON; für eine Gegenprüfung an den Originalstellen ist er daher nicht mehr
 - 20.12.2026: [Paket 6 – Ladungsumkehr und Koinvarianten](2026-12-20-claim-beziehungen-6/bericht.md) · [Linkvorschlag](2026-12-20-claim-beziehungen-6/proposal.json). Auf Kopie geprüft, nicht übernommen.
 - 20.12.2026: [Paket 7 – Produktgeometrie und excisierter Rand](2026-12-20-claim-beziehungen-7/bericht.md) · [Linkvorschläge](2026-12-20-claim-beziehungen-7/proposal.json). Auf Kopie geprüft, nicht übernommen.
 - 20.12.2026: [Paket 8 – Raumzeitbild und räumliche Spur](2026-12-20-claim-beziehungen-8/bericht.md) · [Linkvorschlag](2026-12-20-claim-beziehungen-8/proposal.json). Auf Kopie geprüft, nicht übernommen.
+
+- 20.12.2026: [Isangulov 2000 – Skalare Starrheit](2026-12-20-isangulov/bericht.md) · [Importvorschlag](2026-12-20-isangulov/proposal.json). Auf Kopie geprüft, nicht übernommen.
