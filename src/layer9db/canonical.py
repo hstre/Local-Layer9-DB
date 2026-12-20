@@ -36,6 +36,27 @@ def canonical_json(obj: Any) -> str:
     return json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
 
 
+class DuplicateKeyError(ValueError):
+    """A JSON object names a key twice. Only the key is reported, never a value."""
+
+
+def _no_duplicate_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    seen: dict[str, Any] = {}
+    for k, v in pairs:
+        if k in seen:
+            raise DuplicateKeyError(f"duplicate JSON key {k!r}: ambiguous, refused "
+                                    "(the later value would silently replace the earlier)")
+        seen[k] = v
+    return seen
+
+
+def loads_strict(text: str) -> Any:
+    """``json.loads`` that refuses a key given twice in any object at any depth, also when the
+    values are equal or the keys only coincide after decoding escapes (``"\\u0024e"`` = ``"$e"``).
+    Same rule as the answer parser of ADR-0008 §5 (``research/prompts.py``, frozen there)."""
+    return json.loads(text, object_pairs_hook=_no_duplicate_keys)
+
+
 def sha256_hex(data: str | bytes) -> str:
     if isinstance(data, str):
         data = data.encode("utf-8")

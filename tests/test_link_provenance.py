@@ -385,3 +385,84 @@ def test_counter_check_during_a_blind_round_is_embargoed(w, edge):
     assert any("embargoed" in n for n in res.notes)
     assert linkprov.view(w.db.conn, edge)["reviews"] == []                 # public reader
     assert linkprov.view(w.db.conn, edge, reader=outsider)["reviews"]      # its author
+
+
+# ── 7. duplicate JSON keys (Nachauftrag 20.12.: counter-check on eea2158) ───────────────────
+
+_P = ('{"schema":"l9-link-provenance-1","originator":{"external":"A","locator":"LOC"},'
+      '"contributors":[],"counterreviewer":{"open":"x"}}')
+_OPS = ('[{"op":"claim","actor":"I-1","ref":"$a","payload":{"statement":"a","category":"MODEL",'
+        '"modality":"hypothesis"}},'
+        '{"op":"claim","actor":"I-1","ref":"$b","payload":{"statement":"b","category":"MODEL",'
+        '"modality":"hypothesis"}},'
+        '{"op":"link","actor":"I-1","ref":"$edge","payload":{"src":"$b","rel":"DERIVED_FROM",'
+        '"dst":"$a"EXTRA}}]')
+
+
+def _p(loc: str) -> str:
+    return _P.replace("LOC", loc)
+
+
+def _ops_raw(extra: str = "") -> str:
+    return _OPS.replace("EXTRA", extra)
+
+
+def _raw(ops: str, prov: str) -> str:
+    return '{"ops":' + ops + ',"relationship_provenance":{' + prov + '}}'
+
+
+RAW_OK = _raw(_ops_raw(), '"$edge":' + _p("S. 41"))
+RAW_DUP = {
+    # the counter-check's case: two provenance entries, contradictory locators
+    "provenance_entry": _raw(_ops_raw(), '"$edge":' + _p("S. 99") + ',"$edge":' + _p("S. 41")),
+    "identical_values": _raw(_ops_raw(), '"$edge":' + _p("S. 41") + ',"$edge":' + _p("S. 41")),
+    "unicode_escape": _raw(_ops_raw(),
+                           '"$edge":' + _p("S. 99") + ',"\\u0024edge":' + _p("S. 41")),
+    "root": '{"ops":' + _ops_raw() + ',"ops":' + _ops_raw()
+            + ',"relationship_provenance":{"$edge":' + _p("S. 41") + '}}',
+    "operation": RAW_OK.replace('{"op":"link","actor":"I-1",',
+                                '{"op":"link","actor":"I-1","actor":"I-1",'),
+    "payload": _raw(_ops_raw(',"dst":"$b"'), '"$edge":' + _p("S. 41")),
+    "inside_provenance": RAW_OK.replace('"locator":"S. 41"',
+                                        '"locator":"S. 41","locator":"S. 99"'),
+}
+
+
+@pytest.mark.parametrize("case", sorted(RAW_DUP))
+@pytest.mark.parametrize("write", [False, True])
+def test_duplicate_json_keys_are_refused_at_every_level(node, tmp_path, case, write, capsys):
+    p = tmp_path / "dup.json"
+    p.write_text(RAW_DUP[case], encoding="utf-8")
+    before_journal = _ops(node)
+    db = Layer9(node)
+    before = _dump(db)
+    db.close()
+    assert apply_proposal.main([str(node), str(p), *(["--write"] if write else [])]) == 1
+    err = capsys.readouterr().err
+    assert "duplicate JSON key" in err
+    assert "S. 99" not in err and "S. 41" not in err           # no payload values in the message
+    assert _ops(node) == before_journal
+    db = Layer9(node)
+    try:
+        assert _dump(db) == before
+    finally:
+        db.close()
+
+
+def test_same_field_names_in_separate_objects_stay_valid_and_survive_rebuild(node, tmp_path):
+    assert RAW_OK.count('"actor"') == 3 and RAW_OK.count('"statement"') == 2
+    p = tmp_path / "ok.json"
+    p.write_text(RAW_OK, encoding="utf-8")
+    assert apply_proposal.main([str(node), str(p), "--write"]) == 0
+    db = Layer9(node)
+    edge = db.conn.execute("SELECT handle FROM links WHERE rel='DERIVED_FROM'").fetchone()[0]
+    want = linkprov.view(db.conn, edge)
+    db.close()
+    shutil.rmtree(node / ".cache")
+    db = Layer9(node)
+    try:
+        got = linkprov.view(db.conn, edge)
+        assert got == want
+        assert got["versions"][0]["originator"]["locator"] == "S. 41"
+    finally:
+        db.close()

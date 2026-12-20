@@ -31,6 +31,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import apply_proposal  # noqa: E402
 
 from layer9db import Layer9, linkprov  # noqa: E402
+from layer9db.canonical import loads_strict  # noqa: E402
 
 # Bare names in older records → identity. Claude's handles I-3/I-4/I-8 are one principal (one
 # fingerprint); I-3 is its canonical member. To be confirmed by the project lead.
@@ -105,7 +106,7 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
     mapping: dict[str, Any] = {}
     for f in args.proposals:
-        prop = json.loads(Path(f).read_text(encoding="utf-8"))
+        prop = loads_strict(Path(f).read_text(encoding="utf-8"))
         old = prop.get(apply_proposal.PROVENANCE_KEY) or {}
         conv = {}
         for key, rec in old.items():

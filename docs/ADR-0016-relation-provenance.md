@@ -153,6 +153,11 @@
   es in den Knoten. Eine Abweisung in der Engine, etwa wegen eines beteiligten Gegenprüfers,
   hinterlässt so keinen Teilimport.
 
+- Nachtrag 20.12. (Gegenprüfung auf `eea2158`): Vorschläge werden mit
+  `canonical.loads_strict` eingelesen. Ein doppelter JSON-Schlüssel auf beliebiger Ebene führt
+  zur Abweisung vor dem ersten Schreiben. Vorher überschrieb `json.loads` einen widersprüchlichen
+  Herkunftseintrag stillschweigend.
+
 ### E5 Generation 13
 
 - `ENGINE_GENERATION = 13`.

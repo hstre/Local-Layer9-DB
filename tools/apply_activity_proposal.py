@@ -20,7 +20,6 @@ one). ``--write`` needs the explicit approval of the project lead.
 from __future__ import annotations
 
 import argparse
-import json
 import shutil
 import tempfile
 from pathlib import Path
@@ -28,6 +27,7 @@ from typing import Any
 
 from layer9db import Layer9
 from layer9db.activity import Activity, ActivityError, export
+from layer9db.canonical import loads_strict
 
 
 def _resolve(obj: Any, refs: dict[str, str]) -> Any:
@@ -82,7 +82,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("proposal", type=Path)
     ap.add_argument("--write", action="store_true", help="apply for real (needs approval)")
     a = ap.parse_args(argv)
-    proposal = json.loads(a.proposal.read_text())
+    proposal = loads_strict(a.proposal.read_text(encoding="utf-8"))   # refuses duplicate keys
     if a.write:
         main_db = Layer9(a.home)
         verdicts = apply(main_db, a.activity, proposal)

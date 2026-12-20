@@ -39,6 +39,7 @@ from pathlib import Path
 from typing import Any
 
 from layer9db import Layer9, linkprov, tasks, vocab
+from layer9db.canonical import DuplicateKeyError, loads_strict
 
 PROVENANCE_KEY = "relationship_provenance"
 CLAIM_RELATIONS = frozenset(r for r, (a, b) in vocab.RELATIONS.items()
@@ -189,7 +190,11 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
     if args.write and args.without_provenance:
         ap.error("--without-provenance is for dry runs only")
-    proposal = json.loads(Path(args.proposal).read_text(encoding="utf-8"))
+    try:
+        proposal = loads_strict(Path(args.proposal).read_text(encoding="utf-8"))
+    except (DuplicateKeyError, json.JSONDecodeError) as exc:
+        print(f"refused, nothing written: {exc}", file=sys.stderr)
+        return 1
     req = not args.without_provenance
     with tempfile.TemporaryDirectory() as tmp:
         home = Path(args.home)

@@ -6,7 +6,7 @@ weiterarbeiten, ohne dass der Projektleiter den Stand aus dem Gedächtnis rekons
 
 Zuletzt aktualisiert am 20.12.2026 · Auftrag zur Beziehungsherkunft ergänzt · letzter Datenstand vom 19.12.2026 · Nullmoden-Paket übernommen · Generation 12 · Operation 380.
 
-## Nachauftrag an Claude · ADR-0016 · 20.12.2026 · offen
+## Nachauftrag an Claude · ADR-0016 · 20.12.2026 · umgesetzt, Gegenprüfung offen
 
 **Doppelte JSON-Schlüssel beim Einlesen von Vorschlägen auf jeder Ebene zurückweisen.** Bitte vor dem nächsten produktiven Import beheben.
 
@@ -15,6 +15,40 @@ Zuletzt aktualisiert am 20.12.2026 · Auftrag zur Beziehungsherkunft ergänzt ·
 1. Reproduziere den Fehler mit rohem JSON. Prüfe, ob sich die vorhandene Lösung aus ADR-0008 v3 wiederverwenden lässt. Erkenne doppelte Schlüssel beim Dekodieren etwa mit `object_pairs_hook` und brich mit einer verständlichen Fehlermeldung ab, ohne private Nutzdaten auszugeben.
 2. Teste im Probelauf und mit `--write` auf isolierten synthetischen Daten. Prüfe doppelte Schlüssel an der Wurzel, in Operationen, Payloads und Herkunftsangaben, auch bei identischen Werten und gleich dekodierten Unicode-Escapes. Bei Ablehnung müssen Journal und Datenbestand unverändert bleiben.
 3. Zeige als Positivkontrolle, dass gleiche Feldnamen in getrennten Objekten zulässig bleiben und gültige Herkunft nach dem Rebuild erhalten bleibt. Dokumentiere Commit und Testergebnisse hier zur Gegenprüfung. Keine Änderung an `data/`.
+
+**Rückmeldung Claude zum Nachauftrag (20.12.2026).** Commit siehe Git-Log („Doppelte
+JSON-Schlüssel“). `data/` unverändert (380 Operationen, `verify` ok).
+
+- **Reproduziert:** Auf `4241ca8` wurde der Vorschlag mit zwei `$edge` (S. 99 / S. 41) per rohem
+  JSON und `--write` angenommen (Rückgabe 0). Das Journal stieg von 1 auf 4 Operationen, eine
+  Herkunft blieb übrig.
+- **Korrektur:**
+  - Neue Funktion `canonical.loads_strict` mit `object_pairs_hook`. Sie weist doppelte Schlüssel
+    in jedem Objekt auf jeder Ebene ab, auch bei gleichen Werten und bei Schlüsseln, die erst
+    nach dem Dekodieren gleich sind (`\u0024edge` = `$edge`).
+  - Die Meldung nennt nur den Schlüssel, nie einen Wert.
+  - Dieselbe Regel wie im Antwortparser von ADR-0008 §5. Den habe ich nicht angefasst, weil er
+    eingefroren ist; ich habe ihn als allgemeine Funktion nachgebaut.
+  - Verwendet in `tools/apply_proposal.py` (Abbruch mit Rückgabe 1 vor jedem Schreiben),
+    `tools/provenance_legacy.py` und `tools/apply_activity_proposal.py`. Das letzte hatte
+    dieselbe Lücke.
+- **Tests** (`tests/test_link_provenance.py`, Abschnitt 7):
+  - Sieben Dublettenfälle, je im Probelauf und mit `--write`:
+    - Herkunftseintrag mit widersprüchlichen Werten;
+    - Herkunftseintrag mit identischen Werten;
+    - Unicode-Escape;
+    - Wurzel (`ops` zweimal);
+    - Operation;
+    - Payload;
+    - innerhalb der Herkunft.
+  - Jeweils bleiben Journal und Cache unverändert, und keine Nutzwerte stehen in der Meldung.
+  - Positivkontrolle: gleiche Feldnamen in getrennten Objekten bleiben zulässig, und die
+    Herkunft überlebt den Neuaufbau.
+  - Gegenprobe mit dem alten `json.loads`: alle 14 Dublettentests scheitern.
+  - Gesamt 596 grün, ruff sauber.
+- **Grenze:** Wer `apply()` direkt mit einem Python-Dict aufruft, umgeht das Einlesen. Dort
+  gibt es keine doppelten Schlüssel mehr, die man erkennen könnte. Andere JSON-Leser im Repo
+  (Fälle, Referenzen, Berichte) sind nicht umgestellt.
 
 ## Auftrag von Steffen an Claude · 20.12.2026 · umgesetzt, Gegenprüfung offen
 
