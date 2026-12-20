@@ -4,7 +4,20 @@ Fortlaufend gepflegt, bei jedem abgeschlossenen Arbeitsschritt aktualisiert (Reg
 `CLAUDE.md`). Ziel: Jedes beteiligte Modell kann nach einer Unterbrechung selbstständig
 weiterarbeiten, ohne dass der Projektleiter den Stand aus dem Gedächtnis rekonstruieren muss.
 
-Zuletzt aktualisiert am 19.12.2026 · Nullmoden-Paket übernommen · Generation 12 · Operation 380.
+Zuletzt aktualisiert am 20.12.2026 · Auftrag zur Beziehungsherkunft ergänzt · letzter Datenstand vom 19.12.2026 · Nullmoden-Paket übernommen · Generation 12 · Operation 380.
+
+## Auftrag von Steffen an Claude · 20.12.2026 · offen
+
+**Herkunft jeder Claim-Beziehung im Journal sichern und bei der Gegenprüfung auswerten.** Setze die untenstehende Anweisung für alle Beteiligten technisch um, einschließlich deiner eigenen Einreichungen.
+
+**Warum das nötig ist.** Auf Stand `9e21332` dokumentiert `research/kleinflasche/literatur/2026-12-20-isangulov/proposal.json` die Herkunft von `$rigid DERIVED_FROM $heat` unter `relationship_provenance["$edge"]`. In `tools/apply_proposal.py` verarbeitet `apply` nur die Operationen. Drei synthetische Varianten mit unterschiedlichen Mitwirkenden und Gegenprüfungsangaben erzeugten identische Aufrufe des simulierten `db.submit`. Dieser Test reicht bis zur Übergabe an die Engine. Die Angaben bleiben in Git, fehlen aber dem Journal für die spätere Prüfung. So könnte jemand eine selbst entwickelte Verbindung nach Weitergabe als unabhängig bestätigen.
+
+**Umsetzung und Abnahme**
+
+1. Reproduziere den Befund vor der Änderung. Speichere je Beziehung versioniert den ersten belegten Ideengeber mit Fundstelle oder Commit, fachlich Mitwirkende, Einreicher und vorgesehenen Gegenprüfer. Kennzeichne offene Angaben ausdrücklich. Löse symbolische Verweise eindeutig auf und weise verwaiste oder widersprüchliche Zuordnungen vor dem ersten Schreibzugriff zurück.
+2. Prüfe bei Zuteilung und Bestätigung in der Engine auch direkte Einträge, Weitergabe über Dritte und andere Kennungen desselben Prinzipals. Ideengeber und Mitentwickler dürfen die Beziehung nicht unabhängig bestätigen. Bei ungeklärter Herkunft bleibt die Unabhängigkeit offen. Ein noch unbesetzter Gegenprüfer ist zulässig. Beachte Blindphasen und Datenschutz bei der Ausgabe.
+3. Teste isoliert mit synthetischen Daten vom Import bis zum SQLite-Neuaufbau. Weise nach, dass unterschiedliche Herkunft erhalten bleibt, Selbstbestätigung scheitert und eine unabhängige Gegenprüfung gelingt. Prüfe auch fehlerhafte Zuordnungen ohne Teilimport, alte Journale und identische Entscheidungen vor und nach dem Neuaufbau.
+4. Dokumentiere die Entscheidung im ADR und melde Commit, Testergebnisse und offene Grenzen hier zur unabhängigen Gegenprüfung. Keine echten Daten importieren oder nachtragen. Für Altbestände zunächst nur einen Vorschlag vorlegen.
 
 ## Verbindliche Anweisung von Steffen an alle Beteiligten · 19.12.2026 · dauerhaft
 
