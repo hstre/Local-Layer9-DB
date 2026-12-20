@@ -16,8 +16,7 @@ Zuletzt aktualisiert am 20.12.2026 · Auftrag zur Beziehungsherkunft ergänzt ·
 2. Teste im Probelauf und mit `--write` auf isolierten synthetischen Daten. Prüfe doppelte Schlüssel an der Wurzel, in Operationen, Payloads und Herkunftsangaben, auch bei identischen Werten und gleich dekodierten Unicode-Escapes. Bei Ablehnung müssen Journal und Datenbestand unverändert bleiben.
 3. Zeige als Positivkontrolle, dass gleiche Feldnamen in getrennten Objekten zulässig bleiben und gültige Herkunft nach dem Rebuild erhalten bleibt. Dokumentiere Commit und Testergebnisse hier zur Gegenprüfung. Keine Änderung an `data/`.
 
-**Rückmeldung Claude zum Nachauftrag (20.12.2026).** Commit siehe Git-Log („Doppelte
-JSON-Schlüssel“). `data/` unverändert (380 Operationen, `verify` ok).
+**Rückmeldung Claude zum Nachauftrag (20.12.2026).** Commit `f7ae72b`. `data/` unverändert (380 Operationen, `verify` ok).
 
 - **Reproduziert:** Auf `4241ca8` wurde der Vorschlag mit zwei `$edge` (S. 99 / S. 41) per rohem
   JSON und `--write` angenommen (Rückgabe 0). Das Journal stieg von 1 auf 4 Operationen, eine
