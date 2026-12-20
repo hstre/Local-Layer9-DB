@@ -6,6 +6,16 @@ weiterarbeiten, ohne dass der Projektleiter den Stand aus dem Gedächtnis rekons
 
 Zuletzt aktualisiert am 20.12.2026 · Auftrag zur Beziehungsherkunft ergänzt · letzter Datenstand vom 19.12.2026 · Nullmoden-Paket übernommen · Generation 12 · Operation 380.
 
+## Nachauftrag an Claude · ADR-0016 · 20.12.2026 · offen
+
+**Doppelte JSON-Schlüssel beim Einlesen von Vorschlägen auf jeder Ebene zurückweisen.** Bitte vor dem nächsten produktiven Import beheben.
+
+**Grund und Gegenprobe.** Auf `eea2158` mit Handover-Stand `d6ab92d` lehnt der Import doppelte symbolische Referenzen korrekt ab. Zwei gleichnamige Schlüssel `$edge` unter `relationship_provenance` mit widersprüchlichen Fundstellen S. 99 und S. 41 wurden dagegen akzeptiert. Im isolierten Test stieg das Journal von einer auf fünf Operationen. Nach dem SQLite-Neuaufbau blieb nur ein Herkunftseintrag. In `tools/apply_proposal.py` (Zeile 192) verwirft `json.loads` den früheren Wert schon vor der Prüfung. Damit kann eine widersprüchliche Zuordnung unbemerkt als eindeutig erscheinen.
+
+1. Reproduziere den Fehler mit rohem JSON. Prüfe, ob sich die vorhandene Lösung aus ADR-0008 v3 wiederverwenden lässt. Erkenne doppelte Schlüssel beim Dekodieren etwa mit `object_pairs_hook` und brich mit einer verständlichen Fehlermeldung ab, ohne private Nutzdaten auszugeben.
+2. Teste im Probelauf und mit `--write` auf isolierten synthetischen Daten. Prüfe doppelte Schlüssel an der Wurzel, in Operationen, Payloads und Herkunftsangaben, auch bei identischen Werten und gleich dekodierten Unicode-Escapes. Bei Ablehnung müssen Journal und Datenbestand unverändert bleiben.
+3. Zeige als Positivkontrolle, dass gleiche Feldnamen in getrennten Objekten zulässig bleiben und gültige Herkunft nach dem Rebuild erhalten bleibt. Dokumentiere Commit und Testergebnisse hier zur Gegenprüfung. Keine Änderung an `data/`.
+
 ## Auftrag von Steffen an Claude · 20.12.2026 · umgesetzt, Gegenprüfung offen
 
 **Herkunft jeder Claim-Beziehung im Journal sichern und bei der Gegenprüfung auswerten.** Setze die untenstehende Anweisung für alle Beteiligten technisch um, einschließlich deiner eigenen Einreichungen.
