@@ -51,3 +51,4 @@ und JSON; für eine Gegenprüfung an den Originalstellen ist er daher nicht mehr
 - 19.12.2026: [Paket 4 – Integraler Flusstest](2026-12-19-claim-beziehungen-4/bericht.md) · [Linkvorschläge](2026-12-19-claim-beziehungen-4/proposal.json). Auf Kopie geprüft, nicht übernommen.
 - 20.12.2026: [Paket 5 – Orientierungskoeffizienten und Monodromie](2026-12-20-claim-beziehungen-5/bericht.md) · [Linkvorschläge](2026-12-20-claim-beziehungen-5/proposal.json). Auf Kopie geprüft, nicht übernommen.
 - 20.12.2026: [Paket 6 – Ladungsumkehr und Koinvarianten](2026-12-20-claim-beziehungen-6/bericht.md) · [Linkvorschlag](2026-12-20-claim-beziehungen-6/proposal.json). Auf Kopie geprüft, nicht übernommen.
+- 20.12.2026: [Paket 7 – Produktgeometrie und excisierter Rand](2026-12-20-claim-beziehungen-7/bericht.md) · [Linkvorschläge](2026-12-20-claim-beziehungen-7/proposal.json). Auf Kopie geprüft, nicht übernommen.

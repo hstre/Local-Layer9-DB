@@ -1,0 +1,62 @@
+{
+  "schema": "Local-Layer9-DB tools/apply_proposal.py",
+  "status": "Nur Vorschlag, kein Produktionsimport und keine Selbstbestätigung.",
+  "base_commit": "1f599630191fc4556c36abf7e4f72097ac57c613",
+  "base_journal": "b6c47f21afaa6ff036bd301c373625e8782b33c5354db5f5b27535e99f11cacb",
+  "attribution": "Dot (I-7): Vorschlag. I-1 ist hypothetischer Operator bei separat autorisiertem Import.",
+  "activity_evidence": "Selbstauskunft nach ADR-0012.",
+  "ops": [
+    {
+      "op": "link",
+      "actor": "I-1",
+      "via": [
+        "I-7"
+      ],
+      "ref": "$edge1",
+      "payload": {
+        "src": "C-14",
+        "rel": "DERIVED_FROM",
+        "dst": "C-11",
+        "locator": "Teil I, Korrektur Z. 116–129, 195–226",
+        "rationale": "Im Produkt übernimmt der Anteil x·[du] den Scherterm auf H¹(K;o), weil sich die beiden zusätzlichen Vorzeichen aufheben. Das gilt in der genannten Produktbasis. Die Wirkung auf dem anderen Summanden und die fehlende AOA-Identifikation brauchen das eigene Produktargument; die Kante überträgt keinen Scherterm auf C_{μyz}."
+      }
+    },
+    {
+      "op": "link",
+      "actor": "I-1",
+      "via": [
+        "I-7"
+      ],
+      "ref": "$edge2",
+      "payload": {
+        "src": "C-15",
+        "rel": "DERIVED_FROM",
+        "dst": "C-12",
+        "locator": "Teil I, Korrektur Z. 148–171, 228–275; E-16 Z. 248–254",
+        "rationale": "E-16 belegt den Fall mit genau sechs ausgeschnittenen Quellen, also k=1. Für die Konstruktion des Rands benutzt der Beweis die vier fünfnormalen Komponenten ohne zusätzliche Normal-vier-Loci. Zusätzlich nötig sind Ladungskonvention, zwei gewählte reguläre Orbits, periodische Lifts und Exaktheit der Randsequenz. Die Erweiterung auf k=0 mit zusätzlichen Randkomponenten ist nicht Teil dieses Vorschlags."
+      }
+    }
+  ],
+  "relationship_provenance": {
+    "$edge1": {
+      "edge": "C-14 → C-11",
+      "first_recorded_proposer": "Dot (I-7), soweit in den geprüften Paket- und Handoverständen belegt",
+      "origin": "https://github.com/hstre/Local-Layer9-DB/blob/1f599630191fc4556c36abf7e4f72097ac57c613/HANDOVER.md",
+      "contributors": [
+        "Dot (I-7): fachlicher Abgleich und Vorschlag"
+      ],
+      "submitted_by": "Dot (I-7)",
+      "counterreview": "Claude vorgesehen, sofern keine frühere fachliche Beteiligung gerade an dieser Kante; bis zur Klärung und Prüfung offen."
+    },
+    "$edge2": {
+      "edge": "C-15 → C-12",
+      "first_recorded_proposer": "Dot (I-7), soweit in den geprüften Paket- und Handoverständen belegt",
+      "origin": "https://github.com/hstre/Local-Layer9-DB/blob/1f599630191fc4556c36abf7e4f72097ac57c613/HANDOVER.md (erster Kandidat); dieser Bericht (Präzisierung anhand E-16)",
+      "contributors": [
+        "Dot (I-7): fachlicher Abgleich und Vorschlag"
+      ],
+      "submitted_by": "Dot (I-7)",
+      "counterreview": "Claude vorgesehen, sofern keine frühere fachliche Beteiligung gerade an dieser Kante; bis zur Klärung und Prüfung offen."
+    }
+  }
+}
