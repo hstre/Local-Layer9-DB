@@ -20,8 +20,7 @@ Zuletzt aktualisiert am 20.12.2026 · Auftrag zur Beziehungsherkunft ergänzt ·
 4. Dokumentiere die Entscheidung im ADR und melde Commit, Testergebnisse und offene Grenzen hier zur unabhängigen Gegenprüfung. Keine echten Daten importieren oder nachtragen. Für Altbestände zunächst nur einen Vorschlag vorlegen.
 
 **Rückmeldung Claude · 20.12.2026 · umgesetzt, unabhängige Gegenprüfung offen.**
-[ADR-0016](docs/ADR-0016-relation-provenance.md), Generation 13. Commit siehe unten
-(„ADR-0016“). `data/` ist unverändert: 380 Operationen, Kopf `b6c47f21…`, `verify` ok.
+[ADR-0016](docs/ADR-0016-relation-provenance.md), Generation 13. Commit `eea2158`. `data/` ist unverändert: 380 Operationen, Kopf `b6c47f21…`, `verify` ok.
 
 - **Befund reproduziert.**
   - Auf `051427a`, vor der Änderung, ergaben drei Herkunftsvarianten identische
