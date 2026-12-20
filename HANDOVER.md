@@ -81,6 +81,25 @@ Stand ac46c3c, 380 Operationen. Nur drei direkte Claim-Links, alle vorgeschlagen
 - Je Kandidat beide IDs, Richtung, zulässigen Relationstyp laut vocab.py, Belegstellen, Geltungsbereich, zusätzliche Prämissen und Begründung angeben. Teilabhängigkeiten ausdrücklich begrenzen. Fehlende Relationstypen separat melden. Vorhandene Links, Dubletten und Zyklen prüfen. Nur Vorschläge auf isolierter Kopie testen.
 - Je Claim festhalten, welche Texte und Fundstellen tatsächlich geprüft wurden, welche Vergleiche offen sind und wo kein tragfähiger Link gefunden wurde. Keine Mindestzahl an Links. Bei künftigen Paketen diesen Abgleich direkt mitliefern.
 
+### Lesekarte zur Bestandsprüfung (20.12., 04:10)
+
+Alle 73 Claim-IDs sind hier einem Prüfabschnitt zugeordnet. „Abgeglichen“ bedeutet gezielte Nachbarschaftsvergleiche und keine Prüfung sämtlicher denkbarer Paare. Eingereichte Kanten bleiben Vorschläge, bis eine berechtigte Gegenprüfung stattgefunden hat. Das produktive Journal enthält weiter nur die drei ursprünglichen direkten Claim-Kanten (L-121, L-123, L-124).
+
+| Claims | Pointer | Was offen bleibt |
+| --- | --- | --- |
+| C-1–C-5 | [Paket 6](research/kleinflasche/literatur/2026-12-20-claim-beziehungen-6/bericht.md): C-5 → C-2; C-3 trägt nur den verstärkten Zweig von C-4 | Teilabhängigkeit C-4/C-3; vollständiges AOA-Spektrum nicht unabhängig rekonstruiert |
+| C-6–C-8, C-11 | [Paket 5](research/kleinflasche/literatur/2026-12-20-claim-beziehungen-5/bericht.md): C-11 → C-6; reelle Nullmoden, integrale Wirkung und Windung getrennt | C-6-Gruppenbeleg ist kein Beleg des Scherterms |
+| C-9/C-10, C-12–C-17 | [Paket 7](research/kleinflasche/literatur/2026-12-20-claim-beziehungen-7/bericht.md): C-14 → C-11; C-15 → C-12 nur im angegebenen Fall k=1 | Keine mikroskopische Füllung aus dem Randnachweis; keine unabhängige Ableitung der kompakten Spektren |
+| C-18–C-25 | [Paket 3](research/kleinflasche/literatur/2026-12-19-claim-beziehungen-3/bericht.md), [Paket 4](research/kleinflasche/literatur/2026-12-19-claim-beziehungen-4/bericht.md) und Pin-/Diagonal-Vorprüfung oben: C-24/C-22/C-23 → C-19; C-21 → C-20 | Zwei verschiedene Obstruktionen in C-25; Pin⁺ ist nicht gleich paralleler Spinor |
+| C-26–C-28, C-34–C-37 | Massen- und Einbettungsabschnitte oben; gemeinsame Wirkung ist nicht automatisch eine Abhängigkeit | Keine pauschale Kante; kinematische Masse ist kein Nachweis eines Vakuums |
+| C-29–C-33 | [Paket 3](research/kleinflasche/literatur/2026-12-19-claim-beziehungen-3/bericht.md) und [Paket 5](research/kleinflasche/literatur/2026-12-20-claim-beziehungen-5/bericht.md): C-30 → C-29; C-32 → C-11 | C-31 voller vs. projizierter Test; C-33 braucht das räumliche Bild, nicht nur den Raumzeit-Claim C-30 |
+| C-38–C-47 | [Paket 1](research/kleinflasche/literatur/2026-12-19-claim-beziehungen/bericht.md), [Paket 2](research/kleinflasche/literatur/2026-12-19-claim-beziehungen-2/bericht.md): acht vorgeschlagene Beziehungen; C-47 ist ein numerischer Vergleich, keine analytische Ableitung | Besonders C-41 → C-38: unbeteiligte Partei suchen; C-45 → C-40 nicht zusätzlich eingereicht |
+| C-48–C-54 | [Paket 1](research/kleinflasche/literatur/2026-12-19-claim-beziehungen/bericht.md) und [Paket 2](research/kleinflasche/literatur/2026-12-19-claim-beziehungen-2/bericht.md): Charakter, Parität, Superladungen und physikalische Interpretation unterscheiden | C-52/S-6 nur Kurzbeschreibung einsehbar; C-48/C-53 nur teilweise; die drei bestehenden Kanten sind nicht bestätigt |
+| C-55–C-61, C-73 | Literaturvergleich oben und [Nullmoden-Paket](research/kleinflasche/literatur/2026-12-19-nullmoden/bericht.md): T-Dualität, skalares Spektrum und 1-Formen-Kanal getrennt | Gegenprüfung der negativen Zuordnungen; kein allgemeiner Schluss auf Teil IV |
+| C-62–C-72 | [Kandidaten des anderen Teilbestands](research/layer9/literatur/claude-conjectures/beziehungen/bericht.md); gesonderter Auftrag | Zuständiger Gegenprüfer laut Auftrag unten; Dot übernimmt diese Prüfung nicht |
+
+**Stand:** 18 vorgeschlagene Kanten in sieben Paketen; gemeinsam auf Kopie technisch geprüft. Keine Selbstdurchsicht zählt als unabhängige Bestätigung. Nächste fachliche Schritte: Teilabhängigkeit C-33/C-30 am Unterschied von räumlichem und Raumzeit-Bild prüfen; Restfälle C-48/C-53 und später S-6 nach Volltextzugang. Keine automatische Übernahme.
+
 **Kleinflaschen-Literatur:** [Pakete, Importstand und Gegenprüfung](research/kleinflasche/literatur/README.md). Pilot und Nachtrag als ungeprüfte Vorschläge übernommen. Die F-29-Korrektur der Vorschlagsdateien bleibt wirksam. ADR-0014 ist davon getrennt; Dot hat weder Engine noch Regelwerk geändert.
 
 **Nachtrag zur Zuschreibung (18.12.):** Das konkrete Glide-Paar ist der Fall c=2 eines veröffentlichten Beispiels, nicht neu konstruiert. [Quellenabgleich und Kontrolle](research/kleinflasche/literatur/2026-12-18-nachtrag/bericht.md#zusatzkontrolle-orientierungstwist-18122026): Der Orientierungstwist auf 1-Formen liefert keinen zusätzlichen Spektralkanal. Kein Journal- oder Claim-Status geändert.
