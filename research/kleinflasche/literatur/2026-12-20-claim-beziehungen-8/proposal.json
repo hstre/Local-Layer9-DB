@@ -1,0 +1,37 @@
+{
+  "schema": "Local-Layer9-DB tools/apply_proposal.py",
+  "status": "Nur Vorschlag, kein Produktionsimport und keine Selbstbestätigung.",
+  "base_commit": "aba8f0c39199da521d3e10039a246e3e31867696",
+  "base_journal": "b6c47f21afaa6ff036bd301c373625e8782b33c5354db5f5b27535e99f11cacb",
+  "attribution": "Dot (I-7): Vorschlag. I-1 ist hypothetischer Operator bei separat autorisiertem Import.",
+  "activity_evidence": "Selbstauskunft nach ADR-0012.",
+  "ops": [
+    {
+      "op": "link",
+      "actor": "I-1",
+      "via": [
+        "I-7"
+      ],
+      "ref": "$edge1",
+      "payload": {
+        "src": "C-33",
+        "rel": "DERIVED_FROM",
+        "dst": "C-30",
+        "locator": "Teil III Z. 288–321, 542–573 (Zitat des Satzes insbesondere 562–565)",
+        "rationale": "Einschränkung auf X=ℝP³ und Rückzug entlang der Produktprojektion zeigen, dass der räumliche Sektor genau die erste Komponente des markierten Raumzeit-Bildes nutzt. Die Zusatzkreiskomponente wird nicht auf X übertragen. Für gerades N ergibt die Mod-2-Auswertung des räumlichen Bildes bei k=0 einen surjektiven Charakter auf {±1} mit gleich großen Fasern, bei k=1 nur +1. Die gleichgewichtete Spur aus C-33 braucht außerdem diese Auswertung und die uniformen Gewichte."
+      }
+    }
+  ],
+  "relationship_provenance": {
+    "$edge1": {
+      "edge": "C-33 → C-30",
+      "first_recorded_proposer": "Dot (I-7), soweit in den geprüften Paket- und Handoverständen belegt",
+      "origin": "https://github.com/hstre/Local-Layer9-DB/blob/aba8f0c39199da521d3e10039a246e3e31867696/HANDOVER.md",
+      "contributors": [
+        "Dot (I-7): Quellenabgleich und Vorschlag"
+      ],
+      "submitted_by": "Dot (I-7)",
+      "counterreview": "Claude vorgesehen, sofern keine frühere fachliche Beteiligung gerade an dieser Kante; bis zur Klärung und Prüfung offen."
+    }
+  }
+}
