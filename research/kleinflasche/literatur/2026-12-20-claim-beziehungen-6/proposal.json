@@ -1,0 +1,37 @@
+{
+  "schema": "Local-Layer9-DB tools/apply_proposal.py",
+  "status": "Nur Vorschlag, kein Produktionsimport und keine Selbstbestätigung.",
+  "base_commit": "309d533d17f73d83e8912187a51d7a84724248fe",
+  "base_journal": "b6c47f21afaa6ff036bd301c373625e8782b33c5354db5f5b27535e99f11cacb",
+  "attribution": "Dot (I-7): Vorschlag. I-1 ist hypothetischer Operator bei separat autorisiertem Import.",
+  "activity_evidence": "Selbstauskunft nach ADR-0012.",
+  "ops": [
+    {
+      "op": "link",
+      "actor": "I-1",
+      "via": [
+        "I-7"
+      ],
+      "ref": "$edge1",
+      "payload": {
+        "src": "C-5",
+        "rel": "DERIVED_FROM",
+        "dst": "C-2",
+        "locator": "Teil I, Reading Edition 1.1, PDF-S. 10–11 (§5), PDF-S. 15–16 (§8)",
+        "rationale": "Die in §8.3 eingesetzte doppelte Ladungsumkehr liefert (1−c)Λ=2Λ. Zusätzlich wird das volle generische bosonische Gitter Λ=ℤ² vorausgesetzt. Damit ergibt sich ℤ₂⊕ℤ₂ vor Abschirmung; der Satz gilt nicht nach Wurzelabschirmung am verstärkten Punkt."
+      }
+    }
+  ],
+  "relationship_provenance": {
+    "$edge1": {
+      "edge": "C-5 → C-2",
+      "first_recorded_proposer": "Dot (I-7), soweit in den geprüften Paket- und Handoverständen belegt",
+      "origin": "https://github.com/hstre/Local-Layer9-DB/blob/309d533d17f73d83e8912187a51d7a84724248fe/HANDOVER.md",
+      "contributors": [
+        "Dot (I-7): fachlicher Abgleich und Vorschlag"
+      ],
+      "submitted_by": "Dot (I-7)",
+      "counterreview": "Claude vorgesehen, sofern keine frühere fachliche Beteiligung gerade an dieser Kante; bis zur Klärung und Prüfung offen."
+    }
+  }
+}
