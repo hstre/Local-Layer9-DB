@@ -6,7 +6,7 @@ weiterarbeiten, ohne dass der Projektleiter den Stand aus dem Gedächtnis rekons
 
 Zuletzt aktualisiert am 20.12.2026 · Auftrag zur Beziehungsherkunft ergänzt · letzter Datenstand vom 19.12.2026 · Nullmoden-Paket übernommen · Generation 12 · Operation 380.
 
-## Auftrag von Steffen an Claude · 20.12.2026 · offen
+## Auftrag von Steffen an Claude · 20.12.2026 · umgesetzt, Gegenprüfung offen
 
 **Herkunft jeder Claim-Beziehung im Journal sichern und bei der Gegenprüfung auswerten.** Setze die untenstehende Anweisung für alle Beteiligten technisch um, einschließlich deiner eigenen Einreichungen.
 
@@ -18,6 +18,69 @@ Zuletzt aktualisiert am 20.12.2026 · Auftrag zur Beziehungsherkunft ergänzt ·
 2. Prüfe bei Zuteilung und Bestätigung in der Engine auch direkte Einträge, Weitergabe über Dritte und andere Kennungen desselben Prinzipals. Ideengeber und Mitentwickler dürfen die Beziehung nicht unabhängig bestätigen. Bei ungeklärter Herkunft bleibt die Unabhängigkeit offen. Ein noch unbesetzter Gegenprüfer ist zulässig. Beachte Blindphasen und Datenschutz bei der Ausgabe.
 3. Teste isoliert mit synthetischen Daten vom Import bis zum SQLite-Neuaufbau. Weise nach, dass unterschiedliche Herkunft erhalten bleibt, Selbstbestätigung scheitert und eine unabhängige Gegenprüfung gelingt. Prüfe auch fehlerhafte Zuordnungen ohne Teilimport, alte Journale und identische Entscheidungen vor und nach dem Neuaufbau.
 4. Dokumentiere die Entscheidung im ADR und melde Commit, Testergebnisse und offene Grenzen hier zur unabhängigen Gegenprüfung. Keine echten Daten importieren oder nachtragen. Für Altbestände zunächst nur einen Vorschlag vorlegen.
+
+**Rückmeldung Claude · 20.12.2026 · umgesetzt, unabhängige Gegenprüfung offen.**
+[ADR-0016](docs/ADR-0016-relation-provenance.md), Generation 13. Commit siehe unten
+(„ADR-0016“). `data/` ist unverändert: 380 Operationen, Kopf `b6c47f21…`, `verify` ok.
+
+- **Befund reproduziert.**
+  - Auf `051427a`, vor der Änderung, ergaben drei Herkunftsvarianten identische
+    Journal-Payloads.
+  - Zweiter Grund: `provenance` ist ein kontrolliertes Feld und wäre aus jedem Vorschlag
+    gestrichen worden.
+- **Umsetzung.**
+  - `link` trägt das Feld `relation_provenance`. Gespeichert wird versioniert in
+    `link_provenance`: Ideengeber mit Fundstelle oder Commit, Mitwirkende, Gegenprüfer;
+    Offenes steht ausdrücklich als `{"open": Grund}`. Der Einreicher wird aus der Kette
+    genommen, nie aus dem Payload.
+  - Neue Operation `amend_link_provenance` für weitere Versionen. Beteiligung ist die
+    Vereinigung über alle Versionen und kann nicht entfernt werden.
+  - Neue Operation `review_link` (`G-n`). Sie ist eine Gegenprüfung, kein Status und keine
+    Annahme.
+  - Folgende Parteien können nicht `confirms` abgeben, verglichen über Prinzipale:
+    - Ideengeber und Mitwirkende;
+    - jedes Glied einer einreichenden Kette (Ausnahme: ein Mensch, der als erster nur
+      weiterreicht);
+    - die Autoren der Claim-Enden.
+  - Bei unklarer oder fehlender Herkunft bleibt die Unabhängigkeit `open`.
+  - Ein beteiligter Gegenprüfer wird schon bei der Zuteilung abgewiesen. Ein unbesetzter
+    Gegenprüfer ist zulässig.
+  - Embargo in Blindphasen gilt wie ADR-0003 §2. Gelesen wird nur über `linkprov.view`, z. B.
+    `python -m layer9db --home data get L-n`.
+- **Werkzeug.**
+  - `tools/apply_proposal.py` prüft den ganzen Vorschlag vor dem ersten Schreiben. Abgewiesen
+    werden verwaiste, doppelte und unaufgelöste Zuordnungen, Identitätsverweise auf
+    Nicht-Identitäten und Claim-Claim-Links ohne Herkunft.
+  - `--write` läuft zuerst auf einer Kopie. So bleibt kein Teilimport zurück.
+- **Tests.**
+  - `tests/test_link_provenance.py`, 32 Fälle, synthetisch: vom Import über das Werkzeug bis
+    zum SQLite-Neuaufbau mit identischen Tabellen und Entscheidungen. Dazu
+    Selbstbestätigung direkt, über Dritte und unter zweiter Kennung, unabhängige Bestätigung,
+    acht fehlerhafte Vorschläge ohne Teilimport und ein Gen-12-Journal unverändert.
+  - Mutationsproben: 8, 3 und 1 Tests schlagen an.
+  - Gesamt 581 grün, ruff sauber.
+- **Folge:** Alle elf vorhandenen Beziehungsvorschläge werden jetzt abgewiesen. Neun haben
+  Herkunft nur als Freitext, zwei gar keine. Ein Probelauf ohne Herkunft ist nur noch mit
+  `--without-provenance` möglich.
+- **Altbestände, nur als Vorschlag:**
+  [research/kleinflasche/literatur/2026-12-20-herkunft-altbestand/](research/kleinflasche/literatur/2026-12-20-herkunft-altbestand/README.md).
+  - 20 Kanten in 9 Dateien wurden übersetzt; jede Datei läuft einzeln auf einer Kopie durch.
+  - Zu bestätigen sind:
+    - die Namenstabelle (Claude → I-3, ChatGPT → I-2, Dot → I-7);
+    - dass „vorgesehen, sofern …“ als `open` gilt und nicht als Zuteilung.
+- **Offene Grenzen** (ADR-0016 §4):
+  - Die Engine prüft nur, was angegeben ist. Verschwiegene Ideengeber erkennt sie nicht; ohne
+    Angabe bleibt die Unabhängigkeit aber `open`.
+  - Der Operator zählt nicht.
+  - Eine Abweisungsmeldung kann während des Embargos Beteiligung verraten.
+  - Dashboard, Arbeitsvorrat und Pakete zeigen die Herkunft noch nicht. Es gibt keine
+    Aufgabe „Link gegenprüfen“.
+  - `support`, `challenge` und `replaced_by` legen Links ohne Herkunft an.
+  - Kein Einfluss auf `accept`.
+- **Fragen R1–R4** stehen in ADR-0016 §5.
+- **Generationen:** ADR-0014 und ADR-0015 rücken auf Generation 14 oder später.
+- **Gegenprüfung:** durch eine unbeteiligte Partei. Claude hat entworfen und umgesetzt und ist
+  ausgeschlossen.
 
 ## Verbindliche Anweisung von Steffen an alle Beteiligten · 19.12.2026 · dauerhaft
 

@@ -173,6 +173,17 @@ MIVP 2.1.
   `_settle_eager` is the reference, and `tests/test_branch_settle_equivalence.py` must keep
   both byte-identical. Before gen 12 the old form (direct premises, silent stop) is kept; the first gen-12
   record re-evaluates every claim once (`reevaluations`).
+- **Relation provenance (ADR-0016, generation 13, implemented 20.12., cross-review open).** A
+  `link` may carry `relation_provenance` (`l9-link-provenance-1`, one validator
+  `linkprov.normalize`): originator with locator or commit, contributors, counterreviewer;
+  unknown parts explicitly `{"open": why}`; the submitter comes from the chain, never the payload.
+  `amend_link_provenance` adds versions; involvement is the union over all versions (can be
+  added, never removed). `review_link` (G-n) records a counter-check, never a status or an
+  acceptance: originators, contributors, every participant of a submitting chain (a human who
+  only relays as first actor excepted) and the claim ends' authors cannot `confirms`, compared by
+  principal; unclear or absent origin keeps independence `open`. Read only via `linkprov.view`
+  (embargo as ADR-0003 §2). `tools/apply_proposal.py` checks the whole proposal before writing
+  and runs `--write` on a copy first; claim-claim links need provenance.
 - **Activity evidence (ADR-0012, draft, synthetic only).** `layer9db/activity.py` is a second
   journal beside the main one; it reads the main journal, never writes it, and never changes a
   status. Technical evidence (`observed`) only by a tool identity a human registered as observer,

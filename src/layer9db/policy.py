@@ -32,6 +32,8 @@ PROPOSAL_OPS = frozenset(
         "task_create", "task_claim", "task_renew", "task_release", "task_submit",
         # commit-reveal (ADR-0005 §3): a sealed initial review
         "commit_review",
+        # ADR-0016 (generation 13): provenance of a relation and its counter-check
+        "amend_link_provenance", "review_link",
     }
 )
 # Regular procedure steps that may run without a human (ADR-0005 §4): a human-only chain, or a

@@ -421,3 +421,37 @@ CREATE TABLE classifications (
     seq        INTEGER NOT NULL
 );
 CREATE INDEX ix_classifications_claim ON classifications (claim);
+
+-- Generation 13 (ADR-0016): provenance of a relation, versioned, and counter-checks of links.
+-- kind 'submission' (with the link op; its chain participants count as involved) or 'amendment'
+-- (amend_link_provenance; the recorder is not involved by recording). Involvement is the union
+-- over all versions: a later version can add, never remove, an originator or contributor.
+CREATE TABLE link_provenance (
+    link              TEXT NOT NULL REFERENCES links (handle),
+    version           INTEGER NOT NULL,
+    seq               INTEGER NOT NULL,
+    kind              TEXT NOT NULL CHECK (kind IN ('submission', 'amendment')),
+    recorded_by       TEXT NOT NULL,
+    operator          TEXT,
+    participants_json TEXT NOT NULL,
+    reason            TEXT,
+    data_json         TEXT NOT NULL,
+    PRIMARY KEY (link, version)
+);
+
+-- A counter-check of a link (review_link). Never a status, never an acceptance. ``independence``
+-- is the value when recorded (independent / open / involved); readers re-derive the current one.
+CREATE TABLE link_reviews (
+    handle            TEXT PRIMARY KEY,           -- G-3
+    link              TEXT NOT NULL REFERENCES links (handle),
+    verdict           TEXT NOT NULL CHECK (verdict IN ('confirms', 'disputes')),
+    reason            TEXT NOT NULL,
+    reviewer          TEXT NOT NULL,
+    participants_json TEXT NOT NULL,
+    independence      TEXT NOT NULL CHECK (independence IN ('independent', 'open', 'involved')),
+    assigned          INTEGER NOT NULL,
+    seq               INTEGER NOT NULL,
+    actor             TEXT,
+    via_json          TEXT NOT NULL
+);
+CREATE INDEX ix_link_reviews_link ON link_reviews (link, seq);

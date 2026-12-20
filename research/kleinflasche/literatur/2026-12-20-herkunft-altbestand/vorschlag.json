@@ -1,0 +1,580 @@
+{
+ "research/kleinflasche/literatur/2026-12-19-claim-beziehungen-2/proposal.json": {
+  "dry_run_on_copy": "ok",
+  "edges": {
+   "$edge1": {
+    "edge": "C-41 → C-38",
+    "new": {
+     "schema": "l9-link-provenance-1",
+     "originator": {
+      "identity": "I-3",
+      "locator": "https://github.com/hstre/Local-Layer9-DB/blob/2cd0b4aed1711a1ffc1de9498cfcad49a1476b75/research/kleinflasche/literatur/2026-12-19-claim-beziehungen/gegenpruefung-claude.md#fehlende-verbindungen-von-dot-zur%C3%BCckgestellt-oder-nicht-genannt",
+      "commit": "2cd0b4aed1711a1ffc1de9498cfcad49a1476b75"
+     },
+     "contributors": [
+      {
+       "identity": "I-3",
+       "role": "Vorschlag und Begründung"
+      },
+      {
+       "identity": "I-7",
+       "role": "Originalabgleich, Rechnung und Einreichung"
+      },
+      {
+       "identity": "I-2",
+       "role": "Nachrechnung, an den zugrunde liegenden Claims beteiligt"
+      }
+     ],
+     "counterreviewer": {
+      "open": "Offen: unbeteiligte Partei gesucht; Claude, Dot und ChatGPT nicht unabhängig."
+     },
+     "submitter": {
+      "identity": "I-7"
+     }
+    },
+    "notes": [
+     "Name 'Claude' über NAMES auf I-3 abgebildet",
+     "Name in 'Claude' über NAMES abgebildet"
+    ]
+   },
+   "$edge2": {
+    "edge": "C-44 → C-45",
+    "new": {
+     "schema": "l9-link-provenance-1",
+     "originator": {
+      "identity": "I-7",
+      "note": "frühere Quelle nicht festgestellt",
+      "locator": "https://github.com/hstre/Local-Layer9-DB/commit/ccf336583cc7ea1afbf0881beade3f16943986ea",
+      "commit": "ccf336583cc7ea1afbf0881beade3f16943986ea"
+     },
+     "contributors": [
+      {
+       "identity": "I-7",
+       "role": "Quellenabgleich und ausgearbeiteter Link"
+      }
+     ],
+     "counterreviewer": {
+      "open": "Claude vorgesehen, sofern kein früherer eigener fachlicher Beitrag zu genau dieser Kante vorliegt; Prüfung offen."
+     },
+     "submitter": {
+      "identity": "I-7"
+     }
+    },
+    "notes": []
+   },
+   "$edge3": {
+    "edge": "C-46 → C-45",
+    "new": {
+     "schema": "l9-link-provenance-1",
+     "originator": {
+      "identity": "I-7",
+      "note": "frühere Quelle nicht festgestellt",
+      "locator": "https://github.com/hstre/Local-Layer9-DB/commit/ccf336583cc7ea1afbf0881beade3f16943986ea",
+      "commit": "ccf336583cc7ea1afbf0881beade3f16943986ea"
+     },
+     "contributors": [
+      {
+       "identity": "I-7",
+       "role": "Quellenabgleich und ausgearbeiteter Link"
+      }
+     ],
+     "counterreviewer": {
+      "open": "Claude vorgesehen, sofern kein früherer eigener fachlicher Beitrag zu genau dieser Kante vorliegt; Prüfung offen."
+     },
+     "submitter": {
+      "identity": "I-7"
+     }
+    },
+    "notes": []
+   }
+  }
+ },
+ "research/kleinflasche/literatur/2026-12-19-claim-beziehungen-3/proposal.json": {
+  "dry_run_on_copy": "ok",
+  "edges": {
+   "$edge1": {
+    "edge": "C-24 → C-19",
+    "new": {
+     "schema": "l9-link-provenance-1",
+     "originator": {
+      "identity": "I-2",
+      "note": "als Prüfkandidat",
+      "locator": "https://github.com/hstre/Local-Layer9-DB/blob/8d1ba9120bc6cebbd2f9862b6fb16537b43b49cb/HANDOVER.md",
+      "commit": "8d1ba9120bc6cebbd2f9862b6fb16537b43b49cb"
+     },
+     "contributors": [
+      {
+       "identity": "I-2",
+       "role": "erster Prüfkandidat"
+      },
+      {
+       "identity": "I-7",
+       "role": "Quellenabgleich und ausgearbeiteter Link"
+      }
+     ],
+     "counterreviewer": {
+      "open": "Claude vorgesehen, sofern kein früherer eigener fachlicher Beitrag zu genau dieser Kante vorliegt; Prüfung offen."
+     },
+     "submitter": {
+      "identity": "I-7"
+     }
+    },
+    "notes": []
+   },
+   "$edge2": {
+    "edge": "C-30 → C-29",
+    "new": {
+     "schema": "l9-link-provenance-1",
+     "originator": {
+      "identity": "I-2",
+      "note": "als Prüfkandidat",
+      "locator": "https://github.com/hstre/Local-Layer9-DB/blob/8d1ba9120bc6cebbd2f9862b6fb16537b43b49cb/HANDOVER.md",
+      "commit": "8d1ba9120bc6cebbd2f9862b6fb16537b43b49cb"
+     },
+     "contributors": [
+      {
+       "identity": "I-2",
+       "role": "erster Prüfkandidat"
+      },
+      {
+       "identity": "I-7",
+       "role": "Quellenabgleich und ausgearbeiteter Link"
+      }
+     ],
+     "counterreviewer": {
+      "open": "Claude vorgesehen, sofern kein früherer eigener fachlicher Beitrag zu genau dieser Kante vorliegt; Prüfung offen."
+     },
+     "submitter": {
+      "identity": "I-7"
+     }
+    },
+    "notes": []
+   }
+  }
+ },
+ "research/kleinflasche/literatur/2026-12-19-claim-beziehungen-4/proposal.json": {
+  "dry_run_on_copy": "ok",
+  "edges": {
+   "$edge1": {
+    "edge": "C-21 → C-20",
+    "new": {
+     "schema": "l9-link-provenance-1",
+     "originator": {
+      "identity": "I-7",
+      "note": "soweit in den geprüften Paket- und Handoverständen belegt",
+      "locator": "https://github.com/hstre/Local-Layer9-DB/blob/c4a8655c506d13d393326f2f790a7741cbbe9355/HANDOVER.md",
+      "commit": "c4a8655c506d13d393326f2f790a7741cbbe9355"
+     },
+     "contributors": [
+      {
+       "identity": "I-7",
+       "role": "fachlicher Abgleich und Vorschlag"
+      }
+     ],
+     "counterreviewer": {
+      "open": "Claude vorgesehen, sofern keine frühere fachliche Beteiligung gerade an dieser Kante; bis zur Klärung und Prüfung offen."
+     },
+     "submitter": {
+      "identity": "I-7"
+     }
+    },
+    "notes": []
+   },
+   "$edge2": {
+    "edge": "C-22 → C-19",
+    "new": {
+     "schema": "l9-link-provenance-1",
+     "originator": {
+      "identity": "I-7",
+      "note": "soweit in den geprüften Paket- und Handoverständen belegt",
+      "locator": "https://github.com/hstre/Local-Layer9-DB/blob/c4a8655c506d13d393326f2f790a7741cbbe9355/HANDOVER.md",
+      "commit": "c4a8655c506d13d393326f2f790a7741cbbe9355"
+     },
+     "contributors": [
+      {
+       "identity": "I-7",
+       "role": "fachlicher Abgleich und Vorschlag"
+      }
+     ],
+     "counterreviewer": {
+      "open": "Claude vorgesehen, sofern keine frühere fachliche Beteiligung gerade an dieser Kante; bis zur Klärung und Prüfung offen."
+     },
+     "submitter": {
+      "identity": "I-7"
+     }
+    },
+    "notes": []
+   },
+   "$edge3": {
+    "edge": "C-23 → C-19",
+    "new": {
+     "schema": "l9-link-provenance-1",
+     "originator": {
+      "identity": "I-7",
+      "note": "soweit in den geprüften Paket- und Handoverständen belegt",
+      "locator": "https://github.com/hstre/Local-Layer9-DB/blob/c4a8655c506d13d393326f2f790a7741cbbe9355/HANDOVER.md",
+      "commit": "c4a8655c506d13d393326f2f790a7741cbbe9355"
+     },
+     "contributors": [
+      {
+       "identity": "I-7",
+       "role": "fachlicher Abgleich und Vorschlag"
+      }
+     ],
+     "counterreviewer": {
+      "open": "Claude vorgesehen, sofern keine frühere fachliche Beteiligung gerade an dieser Kante; bis zur Klärung und Prüfung offen."
+     },
+     "submitter": {
+      "identity": "I-7"
+     }
+    },
+    "notes": []
+   }
+  }
+ },
+ "research/kleinflasche/literatur/2026-12-19-claim-beziehungen/proposal.json": {
+  "dry_run_on_copy": "ok",
+  "edges": {
+   "$edge1": {
+    "edge": "C-38 → C-40",
+    "new": {
+     "schema": "l9-link-provenance-1",
+     "originator": {
+      "identity": "I-7",
+      "note": "frühere Quelle nicht festgestellt",
+      "locator": "https://github.com/hstre/Local-Layer9-DB/commit/62c8cc5c7f72096ee1bf5887471e5ca34f24b3bf",
+      "commit": "62c8cc5c7f72096ee1bf5887471e5ca34f24b3bf"
+     },
+     "contributors": [
+      {
+       "identity": "I-7",
+       "role": "Quellenabgleich und ausgearbeiteter Link"
+      }
+     ],
+     "counterreviewer": {
+      "open": "Claude: dokumentierte Gegenprüfung, nicht blind und mit deklarierter Vorbefassung (Klassifikation); keine formale Bestätigung."
+     },
+     "submitter": {
+      "identity": "I-7"
+     }
+    },
+    "notes": []
+   },
+   "$edge2": {
+    "edge": "C-39 → C-38",
+    "new": {
+     "schema": "l9-link-provenance-1",
+     "originator": {
+      "identity": "I-2",
+      "note": "als Prüfkandidat",
+      "locator": "https://github.com/hstre/Local-Layer9-DB/blob/8d1ba9120bc6cebbd2f9862b6fb16537b43b49cb/HANDOVER.md",
+      "commit": "8d1ba9120bc6cebbd2f9862b6fb16537b43b49cb"
+     },
+     "contributors": [
+      {
+       "identity": "I-2",
+       "role": "erster Prüfkandidat"
+      },
+      {
+       "identity": "I-7",
+       "role": "Quellenabgleich und ausgearbeiteter Link"
+      }
+     ],
+     "counterreviewer": {
+      "open": "Claude: dokumentierte Gegenprüfung, nicht blind und mit deklarierter Vorbefassung (Klassifikation); keine formale Bestätigung."
+     },
+     "submitter": {
+      "identity": "I-7"
+     }
+    },
+    "notes": []
+   },
+   "$edge3": {
+    "edge": "C-42 → C-38",
+    "new": {
+     "schema": "l9-link-provenance-1",
+     "originator": {
+      "identity": "I-7",
+      "note": "frühere Quelle nicht festgestellt",
+      "locator": "https://github.com/hstre/Local-Layer9-DB/commit/62c8cc5c7f72096ee1bf5887471e5ca34f24b3bf",
+      "commit": "62c8cc5c7f72096ee1bf5887471e5ca34f24b3bf"
+     },
+     "contributors": [
+      {
+       "identity": "I-7",
+       "role": "Quellenabgleich und ausgearbeiteter Link"
+      }
+     ],
+     "counterreviewer": {
+      "open": "Claude: dokumentierte Gegenprüfung, nicht blind und mit deklarierter Vorbefassung (Klassifikation); keine formale Bestätigung."
+     },
+     "submitter": {
+      "identity": "I-7"
+     }
+    },
+    "notes": []
+   },
+   "$edge4": {
+    "edge": "C-43 → C-38",
+    "new": {
+     "schema": "l9-link-provenance-1",
+     "originator": {
+      "identity": "I-2",
+      "note": "als Prüfkandidat",
+      "locator": "https://github.com/hstre/Local-Layer9-DB/blob/8d1ba9120bc6cebbd2f9862b6fb16537b43b49cb/HANDOVER.md",
+      "commit": "8d1ba9120bc6cebbd2f9862b6fb16537b43b49cb"
+     },
+     "contributors": [
+      {
+       "identity": "I-2",
+       "role": "erster Prüfkandidat"
+      },
+      {
+       "identity": "I-7",
+       "role": "Quellenabgleich und ausgearbeiteter Link"
+      }
+     ],
+     "counterreviewer": {
+      "open": "Claude: dokumentierte Gegenprüfung, nicht blind und mit deklarierter Vorbefassung (Klassifikation); keine formale Bestätigung."
+     },
+     "submitter": {
+      "identity": "I-7"
+     }
+    },
+    "notes": []
+   },
+   "$edge5": {
+    "edge": "C-45 → C-39",
+    "new": {
+     "schema": "l9-link-provenance-1",
+     "originator": {
+      "identity": "I-2",
+      "note": "als Prüfkandidat",
+      "locator": "https://github.com/hstre/Local-Layer9-DB/blob/8d1ba9120bc6cebbd2f9862b6fb16537b43b49cb/HANDOVER.md",
+      "commit": "8d1ba9120bc6cebbd2f9862b6fb16537b43b49cb"
+     },
+     "contributors": [
+      {
+       "identity": "I-2",
+       "role": "erster Prüfkandidat"
+      },
+      {
+       "identity": "I-7",
+       "role": "Quellenabgleich und ausgearbeiteter Link"
+      }
+     ],
+     "counterreviewer": {
+      "open": "Claude: dokumentierte Gegenprüfung, nicht blind und mit deklarierter Vorbefassung (Klassifikation); keine formale Bestätigung."
+     },
+     "submitter": {
+      "identity": "I-7"
+     }
+    },
+    "notes": []
+   }
+  }
+ },
+ "research/kleinflasche/literatur/2026-12-20-claim-beziehungen-5/proposal.json": {
+  "dry_run_on_copy": "ok",
+  "edges": {
+   "$edge1": {
+    "edge": "C-11 → C-6",
+    "new": {
+     "schema": "l9-link-provenance-1",
+     "originator": {
+      "identity": "I-7",
+      "note": "soweit in den geprüften Paket- und Handoverständen belegt",
+      "locator": "https://github.com/hstre/Local-Layer9-DB/blob/5532b0ba39daa83e23f1d950724d9702804fefaa/HANDOVER.md",
+      "commit": "5532b0ba39daa83e23f1d950724d9702804fefaa"
+     },
+     "contributors": [
+      {
+       "identity": "I-7",
+       "role": "fachlicher Abgleich und Vorschlag"
+      }
+     ],
+     "counterreviewer": {
+      "open": "Claude vorgesehen, sofern keine frühere fachliche Beteiligung gerade an dieser Kante; bis zur Klärung und Prüfung offen."
+     },
+     "submitter": {
+      "identity": "I-7"
+     }
+    },
+    "notes": []
+   },
+   "$edge2": {
+    "edge": "C-32 → C-11",
+    "new": {
+     "schema": "l9-link-provenance-1",
+     "originator": {
+      "identity": "I-7",
+      "note": "soweit in den geprüften Paket- und Handoverständen belegt",
+      "locator": "https://github.com/hstre/Local-Layer9-DB/blob/5532b0ba39daa83e23f1d950724d9702804fefaa/HANDOVER.md",
+      "commit": "5532b0ba39daa83e23f1d950724d9702804fefaa"
+     },
+     "contributors": [
+      {
+       "identity": "I-7",
+       "role": "fachlicher Abgleich und Vorschlag"
+      }
+     ],
+     "counterreviewer": {
+      "open": "Claude vorgesehen, sofern keine frühere fachliche Beteiligung gerade an dieser Kante; bis zur Klärung und Prüfung offen."
+     },
+     "submitter": {
+      "identity": "I-7"
+     }
+    },
+    "notes": []
+   }
+  }
+ },
+ "research/kleinflasche/literatur/2026-12-20-claim-beziehungen-6/proposal.json": {
+  "dry_run_on_copy": "ok",
+  "edges": {
+   "$edge1": {
+    "edge": "C-5 → C-2",
+    "new": {
+     "schema": "l9-link-provenance-1",
+     "originator": {
+      "identity": "I-7",
+      "note": "soweit in den geprüften Paket- und Handoverständen belegt",
+      "locator": "https://github.com/hstre/Local-Layer9-DB/blob/309d533d17f73d83e8912187a51d7a84724248fe/HANDOVER.md",
+      "commit": "309d533d17f73d83e8912187a51d7a84724248fe"
+     },
+     "contributors": [
+      {
+       "identity": "I-7",
+       "role": "fachlicher Abgleich und Vorschlag"
+      }
+     ],
+     "counterreviewer": {
+      "open": "Claude vorgesehen, sofern keine frühere fachliche Beteiligung gerade an dieser Kante; bis zur Klärung und Prüfung offen."
+     },
+     "submitter": {
+      "identity": "I-7"
+     }
+    },
+    "notes": []
+   }
+  }
+ },
+ "research/kleinflasche/literatur/2026-12-20-claim-beziehungen-7/proposal.json": {
+  "dry_run_on_copy": "ok",
+  "edges": {
+   "$edge1": {
+    "edge": "C-14 → C-11",
+    "new": {
+     "schema": "l9-link-provenance-1",
+     "originator": {
+      "identity": "I-7",
+      "note": "soweit in den geprüften Paket- und Handoverständen belegt",
+      "locator": "https://github.com/hstre/Local-Layer9-DB/blob/1f599630191fc4556c36abf7e4f72097ac57c613/HANDOVER.md",
+      "commit": "1f599630191fc4556c36abf7e4f72097ac57c613"
+     },
+     "contributors": [
+      {
+       "identity": "I-7",
+       "role": "fachlicher Abgleich und Vorschlag"
+      }
+     ],
+     "counterreviewer": {
+      "open": "Claude vorgesehen, sofern keine frühere fachliche Beteiligung gerade an dieser Kante; bis zur Klärung und Prüfung offen."
+     },
+     "submitter": {
+      "identity": "I-7"
+     }
+    },
+    "notes": []
+   },
+   "$edge2": {
+    "edge": "C-15 → C-12",
+    "new": {
+     "schema": "l9-link-provenance-1",
+     "originator": {
+      "identity": "I-7",
+      "note": "soweit in den geprüften Paket- und Handoverständen belegt",
+      "locator": "https://github.com/hstre/Local-Layer9-DB/blob/1f599630191fc4556c36abf7e4f72097ac57c613/HANDOVER.md (erster Kandidat); dieser Bericht (Präzisierung anhand E-16)",
+      "commit": "1f599630191fc4556c36abf7e4f72097ac57c613"
+     },
+     "contributors": [
+      {
+       "identity": "I-7",
+       "role": "fachlicher Abgleich und Vorschlag"
+      }
+     ],
+     "counterreviewer": {
+      "open": "Claude vorgesehen, sofern keine frühere fachliche Beteiligung gerade an dieser Kante; bis zur Klärung und Prüfung offen."
+     },
+     "submitter": {
+      "identity": "I-7"
+     }
+    },
+    "notes": []
+   }
+  }
+ },
+ "research/kleinflasche/literatur/2026-12-20-claim-beziehungen-8/proposal.json": {
+  "dry_run_on_copy": "ok",
+  "edges": {
+   "$edge1": {
+    "edge": "C-33 → C-30",
+    "new": {
+     "schema": "l9-link-provenance-1",
+     "originator": {
+      "identity": "I-7",
+      "note": "soweit in den geprüften Paket- und Handoverständen belegt",
+      "locator": "https://github.com/hstre/Local-Layer9-DB/blob/aba8f0c39199da521d3e10039a246e3e31867696/HANDOVER.md",
+      "commit": "aba8f0c39199da521d3e10039a246e3e31867696"
+     },
+     "contributors": [
+      {
+       "identity": "I-7",
+       "role": "Quellenabgleich und Vorschlag"
+      }
+     ],
+     "counterreviewer": {
+      "open": "Claude vorgesehen, sofern keine frühere fachliche Beteiligung gerade an dieser Kante; bis zur Klärung und Prüfung offen."
+     },
+     "submitter": {
+      "identity": "I-7"
+     }
+    },
+    "notes": []
+   }
+  }
+ },
+ "research/kleinflasche/literatur/2026-12-20-isangulov/proposal.json": {
+  "dry_run_on_copy": "ok",
+  "edges": {
+   "$edge": {
+    "edge": "Satz 2 → Satz 1",
+    "new": {
+     "schema": "l9-link-provenance-1",
+     "originator": {
+      "external": "R. R. Isangulov",
+      "note": "explizite Begründung im Original",
+      "locator": "https://www.researchgate.net/profile/Ruslan-Isangulov/publication/269027933_Isospectral_flat_Klein_bottles/links/5e38e0e4a6fdccd96584773d/Isospectral-flat-Klein-bottles.pdf#page=2"
+     },
+     "contributors": [
+      {
+       "external": "R. R. Isangulov",
+       "role": "wissenschaftlicher Beweis"
+      },
+      {
+       "identity": "I-7",
+       "role": "Extraktion, Prüfrechnung und Vorschlagsfassung"
+      }
+     ],
+     "counterreviewer": {
+      "open": "Offen; keine Zuweisung vorgenommen, keine Selbstprüfung als Bestätigung."
+     },
+     "submitter": {
+      "identity": "I-7"
+     }
+    },
+    "notes": []
+   }
+  }
+ }
+}

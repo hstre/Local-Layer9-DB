@@ -12,7 +12,7 @@ import os
 import sys
 from pathlib import Path
 
-from . import metrics, packets, query, tasks
+from . import linkprov, metrics, packets, query, tasks
 from .engine import Layer9, OpError
 from .journal import JournalError
 
@@ -27,7 +27,8 @@ def main(argv: list[str] | None = None) -> int:
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("verify", help="verify the journal hash chain and the cache")
     sub.add_parser("rebuild", help="rebuild the SQLite cache from the journal")
-    g = sub.add_parser("get", help="show one object with all derived fields")
+    g = sub.add_parser("get", help="show one object with all derived fields; for a link "
+                                      "its provenance and counter-checks (ADR-0016)")
     g.add_argument("handle")
     g.add_argument("--reader", help="identity reading (sealed review content: own only)")
     s = sub.add_parser("search", help="full-text search")
@@ -89,7 +90,9 @@ def main(argv: list[str] | None = None) -> int:
             db.rebuild()
             print("rebuilt")
         elif args.cmd == "get":
-            node = query.get(db.conn, args.handle, reader=args.reader)
+            node = (linkprov.view(db.conn, args.handle, reader=args.reader)
+                    if args.handle.startswith("L-") else
+                    query.get(db.conn, args.handle, reader=args.reader))
             if node is None:
                 print(f"{args.handle}: not found", file=sys.stderr)
                 return 1

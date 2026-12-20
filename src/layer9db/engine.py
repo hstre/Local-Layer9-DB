@@ -19,7 +19,7 @@ from importlib import resources
 from pathlib import Path
 from typing import Any
 
-from . import access, conflicts, mivp, packets, policy, rules, sealing, tasks, vocab
+from . import access, conflicts, linkprov, mivp, packets, policy, rules, sealing, tasks, vocab
 from .canonical import (
     GENESIS_HASH,
     IDENTITY_VERSION,
@@ -36,7 +36,7 @@ from .journal import Journal, JournalError, seal_record
 # Engine generation stamped on every new journal record. Validation behaviour that would refuse
 # or reshape operations differently is gated on it, so records written by an older engine replay
 # to exactly the state they produced (records without ``gen`` are generation 2 = ADR-0002).
-ENGINE_GENERATION = 12  # 5: ADR-0009 (methods with check kind, recorded checks)
+ENGINE_GENERATION = 13  # 5: ADR-0009 (methods with check kind, recorded checks)
                         # 6: ADR-0010 (classifications, method examination, method fields)
                         # 7: F-11/F-12 (a task result must match method, check, question)
                         # 8: F-14, review-round and source-check tasks (an offer is not taken)
@@ -47,6 +47,8 @@ ENGINE_GENERATION = 12  # 5: ADR-0009 (methods with check kind, recorded checks)
                         #     avoid; task keys are rebuilt in the pack form of their generation
                         # 12: ADR-0013, doubt (incl. contested) inherited along the whole
                         #     DERIVED_FROM branch; recompute without a silent stop
+                        # 13: ADR-0016, provenance of a relation in the journal; originators,
+                        #     contributors and submitters cannot confirm a link independently
 
 
 class OpError(Exception):
@@ -1353,7 +1355,114 @@ class Layer9:
                 or not data["derivation"].strip()):
             raise OpError("bad_field", "derivation names an alternative derivation route of a "
                           "DERIVED_FROM link: a non-empty text (ADR-0013)")
-        self._new_link(ctx, _require(p, "src"), _require(p, "rel"), _require(p, "dst"), data)
+        prov = None
+        if ctx.gen >= linkprov.GEN and linkprov.FIELD in data:
+            prov = self._normalize_provenance(data.pop(linkprov.FIELD))
+        h = self._new_link(ctx, _require(p, "src"), _require(p, "rel"), _require(p, "dst"),
+                           data)
+        if prov is not None:
+            self._record_provenance(ctx, h, prov, "submission", None)
+
+    # ── ADR-0016: provenance of a relation and its counter-check (generation 13) ────────────
+
+    def _normalize_provenance(self, raw: Any) -> dict[str, Any]:
+        try:
+            norm = linkprov.normalize(raw)
+        except linkprov.ProvenanceError as exc:
+            raise OpError(exc.code, exc.message) from exc
+        for h in sorted(linkprov.named_identities(norm)):
+            if self.conn.execute("SELECT 1 FROM identities WHERE handle=?", (h,)
+                                 ).fetchone() is None:
+                raise OpError("unknown_identity", f"{linkprov.FIELD} names {h!r}, which is "
+                              "not registered")
+        return norm
+
+    def _record_provenance(self, ctx: _Ctx, link: str, norm: dict[str, Any], kind: str,
+                           reason: str | None) -> None:
+        author = ctx.author["handle"] if ctx.author else "-"
+        sub = (norm.get("submitter") or {}).get("identity")
+        if sub is not None and not conflicts.same_principal(self.conn, sub, author):
+            raise OpError("conflicting_provenance",
+                          f"submitter {sub} contradicts the identity chain (content by {author}); "
+                          "the submitter is taken from the chain, never from the payload")
+        operator = (ctx.chain[0]["handle"] if len(ctx.chain) > 1
+                    and ctx.chain[0]["kind"] == "human" else None)
+        n = self.conn.execute("SELECT COALESCE(MAX(version), 0) FROM link_provenance "
+                              "WHERE link=?", (link,)).fetchone()[0]
+        self.conn.execute(
+            "INSERT INTO link_provenance (link, version, seq, kind, recorded_by, operator, "
+            "participants_json, reason, data_json) VALUES (?,?,?,?,?,?,?,?,?)",
+            (link, n + 1, ctx.seq, kind, author, operator,
+             json.dumps(linkprov.chain_participants(ctx.chain)), reason, canonical_json(norm)),
+        )
+        cr = (norm.get("counterreviewer") or {}).get("identity")
+        if cr is not None:
+            inv = linkprov.involved(self.conn, link)
+            p = conflicts.principal(self.conn, cr)
+            if p in inv:
+                raise OpError("not_independent",
+                              f"counterreviewer {cr} cannot check {link} independently: "
+                              + "; ".join(inv[p]))
+        self._link_embargo_note(ctx, link)
+
+    def _link_embargo_note(self, ctx: _Ctx, link: str) -> None:
+        row = self._link_row(link)
+        basis = access.frozen_basis(self.conn)
+        hit = sorted(x for x in (row["src"], row["dst"]) if x in basis and ctx.seq > basis[x])
+        if hit:
+            ctx.notes.append("recorded, but embargoed: " + ", ".join(hit) + " belong(s) to the "
+                             "frozen basis of a review round in its blind phase (ADR-0003 §2)")
+
+    def _op_amend_link_provenance(self, ctx: _Ctx) -> None:
+        if ctx.gen < linkprov.GEN:
+            raise OpError("unsupported", "amend_link_provenance exists from generation 13")
+        p = ctx.payload
+        link = _require(p, "target")
+        if not link.startswith(vocab.LINK_PREFIX + "-"):
+            raise OpError("bad_field", "target must be a link (L-n)")
+        self._link_row(link)
+        reason = _justification(p.get("reason"), "reason")
+        norm = self._normalize_provenance(p.get(linkprov.FIELD))
+        self._record_provenance(ctx, link, norm, "amendment", reason)
+
+    def _op_review_link(self, ctx: _Ctx) -> None:
+        if ctx.gen < linkprov.GEN:
+            raise OpError("unsupported", "review_link exists from generation 13")
+        p = ctx.payload
+        link = _require(p, "target")
+        if not link.startswith(vocab.LINK_PREFIX + "-"):
+            raise OpError("bad_field", "target must be a link (L-n)")
+        row = self._link_row(link)
+        if row["state"] == "retired":
+            raise OpError("bad_state", f"{link} is retired")
+        verdict = _require(p, "verdict")
+        if verdict not in linkprov.VERDICTS:
+            raise OpError("bad_field", f"verdict must be one of {linkprov.VERDICTS}")
+        reason = _justification(p.get("reason"), "reason")
+        parts = linkprov.chain_participants(ctx.chain)
+        if not parts:
+            raise OpError("no_actor", "a review needs an identity")
+        inv = linkprov.involved(self.conn, link)
+        hit = {h: inv[pr] for h in parts if (pr := conflicts.principal(self.conn, h)) in inv}
+        if hit and verdict == "confirms":
+            raise OpError("not_independent", "no self-confirmation (ADR-0016): " + "; ".join(
+                f"{h} — {', '.join(r)}" for h, r in sorted(hit.items())))
+        ind = linkprov.independence(self.conn, link, parts)
+        author = ctx.author["handle"]
+        cr = linkprov.counterreviewer(self.conn, link)
+        g = self._next(linkprov.REVIEW_PREFIX)
+        self.conn.execute(
+            "INSERT INTO link_reviews (handle, link, verdict, reason, reviewer, participants_json,"
+            " independence, assigned, seq, actor, via_json) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+            (g, link, verdict, reason, author, json.dumps(parts), ind,
+             int(cr is not None and conflicts.same_principal(self.conn, cr, author)), ctx.seq,
+             ctx.rec.get("actor") or "-", json.dumps(ctx.rec.get("via") or [])),
+        )
+        ctx.handles.append(g)
+        if ind != "independent":
+            ctx.notes.append(f"{g} recorded; independence {ind}"
+                             + (" (origin of the link not documented)" if ind == "open" else ""))
+        self._link_embargo_note(ctx, link)
 
     # ── Synapse roles ────────────────────────────────────────────────────────────────────────
 
