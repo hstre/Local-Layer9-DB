@@ -1,0 +1,197 @@
+{
+  "schema": "Local-Layer9-DB tools/apply_proposal.py",
+  "status": "Ungeprüfter Vorschlag; kein produktiver Import.",
+  "base_commit": "925faa6d5abef298e78950b1531cdc16c22c4550",
+  "base_journal": "b6c47f21afaa6ff036bd301c373625e8782b33c5354db5f5b27535e99f11cacb",
+  "attribution": "Dot I-7 extrahiert, kein produktiver Einreicher; I-1 hypothetischer Operator.",
+  "activity_evidence": "Selbstauskunft ADR-0012.",
+  "comparisons_not_asserted": [
+    "C-18, C-52 und C-53 betreffen andere Räume, Lifts bzw. Feldinhalte; A.1/A.2 liefern eine Prüfung für die Unterscheidung Existenz einer Pin-Struktur und Nullmodus, keine Begründung dieser Claims.",
+    "C-40 ist eine integrierte 11D-Gravitinospur auf physikalischen Polarisationen; hier lokaler 6D-Dirac-Stresstensor. Keine DERIVED_FROM-, REPRODUCES- oder CONTRADICTS-Beziehung. Q-5 bleibt offen."
+  ],
+  "ops": [
+    {
+      "op": "register_identity",
+      "actor": "I-1",
+      "ref": "$dot",
+      "payload": {
+        "kind": "llm",
+        "label": "dot · Kleinflaschen-Literaturpilot",
+        "model_family": "openai",
+        "declared_model": "Hosted Dot; declared, genaue Modellversion nicht attestiert"
+      }
+    },
+    {
+      "op": "create",
+      "actor": "I-1",
+      "via": [
+        "$dot"
+      ],
+      "ref": "$src",
+      "payload": {
+        "type": "source",
+        "kind": "paper",
+        "title": "Compactification Without Orientation, or a Topological Scenario for CP Violation",
+        "authors": [
+          "Brian Greene",
+          "Daniel Kabat",
+          "Janna Levin",
+          "Massimo Porrati"
+        ],
+        "published": "2026",
+        "publication_status": "published",
+        "journal": "Physical Review D",
+        "doi": "10.1103/fp2t-9xwj",
+        "arxiv": "2510.05270v2",
+        "peer_review_status": "Zeitschriftenfassung identifiziert; gelesen wurde arXiv v2",
+        "url": "https://doi.org/10.1103/fp2t-9xwj",
+        "full_text": "https://arxiv.org/html/2510.05270v2",
+        "sections_inspected": "V2 §4 bei Gl. (85)–(96), Anhang A.1 Gl. (113)–(115), A.2 Gl. (140); gezielte HTML-Auszüge, kein PDF-Hash."
+      }
+    },
+    {
+      "op": "claim",
+      "actor": "I-1",
+      "via": [
+        "$dot"
+      ],
+      "ref": "$plus",
+      "payload": {
+        "statement": "In der masselosen freien 6D-Dirac-Theorie von Greene et al. auf ℝ³˒¹ × K₂ projizieren die angegebenen R₄⁺-Randbedingungen die beiden Torus-Nullmoden auf genau einen 4D-Dirac-Nullmodus.",
+        "category": "MODEL",
+        "modality": "suggestion",
+        "scope": "Freie 6D-Theorie auf ℝ³˒¹ × glatter flacher Kleinflasche in arXiv:2510.05270v2; keine 11D-Supergravitation.",
+        "assumptions": [
+          {
+            "new": "Positive Pin-Wahl R₄⁺ wie Gl. (40); kein zusätzlicher Twist, keine Wechselwirkung."
+          }
+        ],
+        "conditions": {
+          "Gegenprüfung": "Die Gleichung χ₂=−iγ̄χ₁ und die unabhängigen Komponenten reproduzieren."
+        }
+      }
+    },
+    {
+      "op": "create",
+      "actor": "I-1",
+      "via": [
+        "$dot"
+      ],
+      "ref": "$e_plus",
+      "payload": {
+        "type": "evidence",
+        "source": "$src",
+        "locator": "Anhang A.1 Gl. (113)–(115)",
+        "evidence_kind": "textual"
+      }
+    },
+    {
+      "op": "link",
+      "actor": "I-1",
+      "via": [
+        "$dot"
+      ],
+      "payload": {
+        "src": "$plus",
+        "rel": "HAS_EVIDENCE",
+        "dst": "$e_plus"
+      }
+    },
+    {
+      "op": "claim",
+      "actor": "I-1",
+      "via": [
+        "$dot"
+      ],
+      "ref": "$minus",
+      "payload": {
+        "statement": "Für die R₄⁻-Randbedingungen von Greene et al. gibt es in derselben freien masselosen Theorie keinen Kaluza-Klein-Nullmodus, weil k₅ nur halbzahlige Einheiten von 1/(2r₅) annimmt.",
+        "category": "MODEL",
+        "modality": "suggestion",
+        "scope": "Freie 6D-Theorie auf ℝ³˒¹ × glatter flacher Kleinflasche in arXiv:2510.05270v2; keine 11D-Supergravitation.",
+        "assumptions": [
+          {
+            "new": "Endlicher Radius r₅>0; antiperiodische x⁵-Torusperiode 4πr₅."
+          }
+        ],
+        "conditions": {
+          "Gegenprüfung": "Randphasen und untere Schranke |k₅|≥1/(4r₅) kontrollieren."
+        }
+      }
+    },
+    {
+      "op": "create",
+      "actor": "I-1",
+      "via": [
+        "$dot"
+      ],
+      "ref": "$e_minus",
+      "payload": {
+        "type": "evidence",
+        "source": "$src",
+        "locator": "Anhang A.2 Gl. (140), R₄⁻",
+        "evidence_kind": "textual"
+      }
+    },
+    {
+      "op": "link",
+      "actor": "I-1",
+      "via": [
+        "$dot"
+      ],
+      "payload": {
+        "src": "$minus",
+        "rel": "HAS_EVIDENCE",
+        "dst": "$e_minus"
+      }
+    },
+    {
+      "op": "claim",
+      "actor": "I-1",
+      "via": [
+        "$dot"
+      ],
+      "ref": "$density",
+      "payload": {
+        "statement": "Bei einem freien minimal gekoppelten 6D-Dirac-Feld auf der flachen Kleinflasche von Greene et al. trägt der reflektierte Bildterm nichts zur lokalen Erwartung von T₀₀ bei.",
+        "category": "MODEL",
+        "modality": "suggestion",
+        "scope": "Freie 6D-Theorie auf ℝ³˒¹ × glatter flacher Kleinflasche in arXiv:2510.05270v2; keine 11D-Supergravitation.",
+        "assumptions": [
+          {
+            "new": "Freies, minimal gekoppeltes Bulk-Dirac-Feld; T₀₀ wie Gl. (96) und die dort verwendeten Propagatoren."
+          }
+        ],
+        "conditions": {
+          "Gegenprüfung": "Dirac-Spuren des reflektierten Bildterms mit den Autoren-Konventionen nachrechnen; Torusanteil separat lassen."
+        }
+      }
+    },
+    {
+      "op": "create",
+      "actor": "I-1",
+      "via": [
+        "$dot"
+      ],
+      "ref": "$e_density",
+      "payload": {
+        "type": "evidence",
+        "source": "$src",
+        "locator": "§4, Gl. (96) und unmittelbar folgender Absatz",
+        "evidence_kind": "textual"
+      }
+    },
+    {
+      "op": "link",
+      "actor": "I-1",
+      "via": [
+        "$dot"
+      ],
+      "payload": {
+        "src": "$density",
+        "rel": "HAS_EVIDENCE",
+        "dst": "$e_density"
+      }
+    }
+  ]
+}

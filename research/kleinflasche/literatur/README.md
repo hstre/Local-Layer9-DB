@@ -55,3 +55,5 @@ und JSON; für eine Gegenprüfung an den Originalstellen ist er daher nicht mehr
 - 20.12.2026: [Paket 8 – Raumzeitbild und räumliche Spur](2026-12-20-claim-beziehungen-8/bericht.md) · [Linkvorschlag](2026-12-20-claim-beziehungen-8/proposal.json). Auf Kopie geprüft, nicht übernommen.
 
 - 20.12.2026: [Isangulov 2000 – Skalare Starrheit](2026-12-20-isangulov/bericht.md) · [Importvorschlag](2026-12-20-isangulov/proposal.json). Auf Kopie geprüft, nicht übernommen.
+
+- 21.12.2026: [Greene et al. – Pin-Nullmoden und lokale Energiedichte](2026-12-21-greene-kabat/bericht.md) · [Importvorschlag](2026-12-21-greene-kabat/proposal.json). Auf Kopie geprüft, nicht übernommen.

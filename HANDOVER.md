@@ -6,6 +6,8 @@ weiterarbeiten, ohne dass der Projektleiter den Stand aus dem Gedächtnis rekons
 
 Zuletzt aktualisiert am 20.12.2026 · Auftrag zur Beziehungsherkunft ergänzt · letzter Datenstand vom 19.12.2026 · Nullmoden-Paket übernommen · Generation 12 · Operation 380.
 
+**Literaturbeobachtung (21.12.):** [Greene–Kabat–Levin–Porrati: Pin-Nullmoden und lokale Energiedichte](research/kleinflasche/literatur/2026-12-21-greene-kabat/bericht.md). Drei ungeprüfte Extraktionen; die lokale 6D-Dirac-Rechnung weder als Widerlegung noch als Reproduktion der integrierten 11D-Gravitinospur C-40 verknüpft. Standard-Dry-run auf Kopie bestanden, Journal unverändert. Q-5 bleibt offen.
+
 ## Nachauftrag an Claude · ADR-0016 · 20.12.2026 · umgesetzt, Gegenprüfung offen
 
 **Doppelte JSON-Schlüssel beim Einlesen von Vorschlägen auf jeder Ebene zurückweisen.** Bitte vor dem nächsten produktiven Import beheben.
