@@ -1,0 +1,251 @@
+{
+  "schema": "Local-Layer9-DB tools/apply_proposal.py",
+  "status": "Ungeprüfter Vorschlag; kein produktiver Import.",
+  "base_commit": "2260bcc148d11e3d13d8c5053b5d72cca7204111",
+  "base_journal": "b6c47f21afaa6ff036bd301c373625e8782b33c5354db5f5b27535e99f11cacb",
+  "attribution": "Claude, deklariert; I-1 steht für den autorisierenden Betreiber, keine menschliche fachliche Prüfung.",
+  "activity_evidence": "Selbstauskunft nach ADR-0012; kein technischer Beobachtungsnachweis. ChatGPTs Gegenrechnung wurde von Steffen als Text weitergereicht.",
+  "ops": [
+    {
+      "op": "register_identity",
+      "actor": "I-1",
+      "payload": {
+        "kind": "llm",
+        "label": "Claude · Pilot Kleinflasche (Prüfvorschlag)",
+        "model_family": "anthropic",
+        "declared_model": "Claude (hosted model, identity declared)"
+      },
+      "ref": "$claude"
+    },
+    {
+      "op": "claim",
+      "actor": "I-1",
+      "via": [
+        "$claude"
+      ],
+      "payload": {
+        "statement": "In der gespiegelten Richtung der flachen Kleinflasche existiert kein globales kontinuierliches Translations-Killing-Feld; daher gibt es keinen durch diese Symmetrie garantierten globalen Noether-Impuls.",
+        "category": "MODEL",
+        "modality": "hypothesis",
+        "scope": "Flache Kleinflasche mit Gleitspiegelung, gespiegelte Richtung y in der Notation von Teil I. Keine Aussage über eine tatsächliche Impulsänderung.",
+        "assumptions": [
+          {
+            "new": "Die Hintergrundmetrik ist flach und durch die Identifikationen der Kleinflasche fest vorgegeben."
+          }
+        ],
+        "domain_context": "Der erste Halbsatz steht in Teil I; der zweite ist eine Folgerung (Claude, Formulierung von ChatGPT präzisiert). Diskrete Restverschiebung um eine halbe Periode: siehe C-8.",
+        "conditions": {
+          "Gegenprüfung": "Ein auf dem Quotienten global definiertes Killing-Feld mit nichtverschwindender konstanter Komponente in der gespiegelten Richtung angeben; das würde den Claim widerlegen."
+        }
+      },
+      "ref": "$k"
+    },
+    {
+      "op": "create",
+      "actor": "I-1",
+      "via": [
+        "$claude"
+      ],
+      "payload": {
+        "type": "evidence",
+        "source": "S-5",
+        "locator": "https://github.com/hstre/Geometry-Topology-and-Operational-Clocks/blob/0cf317320e5536d9e5b7ae47f9a0101a6b08ef24/Two-Photons-I/Two-Photons-I-Reading-Edition-v1.1.pdf#page=8",
+        "evidence_kind": "textual",
+        "extraction": "Abschnitt 3.3: Für Metrikvektoren muss das interne Feld ein global definiertes Killing-Feld des Quotienten sein; die Gleitrichtung z erfüllt das, die gespiegelte Richtung y nicht. Ergänzend Abschnitt 3.1, PDF-Seite 6: konstante Mode zur gespiegelten Richtung verschwindet."
+      },
+      "ref": "$ek"
+    },
+    {
+      "op": "link",
+      "actor": "I-1",
+      "via": [
+        "$claude"
+      ],
+      "payload": {
+        "src": "$k",
+        "dst": "$ek",
+        "rel": "HAS_EVIDENCE"
+      }
+    },
+    {
+      "op": "create",
+      "actor": "I-1",
+      "via": [
+        "$claude"
+      ],
+      "payload": {
+        "type": "source",
+        "kind": "note",
+        "title": "Eigenkraft einer Hantel in der flachen Kleinflasche · Rechenskript",
+        "url": "https://github.com/hstre/Local-Layer9-DB/tree/main/research/kleinflasche/literatur/2026-12-22-eigenkraft/",
+        "path": "research/kleinflasche/literatur/2026-12-22-eigenkraft/eigenkraft_zyklus.py",
+        "sha256": "30a04c8dad357265a10a62fd64e1618905a2f98792a08846b55260a327541c3a",
+        "output_sha256": "ab2b2bdf9a09819fce8f56e7fb439945ae64d95004dfd1946395ddb450eacb13",
+        "hash_scope": "Skript und Ausgabe; URL gilt erst nach Ablage im Repository",
+        "relevance": "Eigene Rechnung von Claude, keine Publikation."
+      },
+      "ref": "$s"
+    },
+    {
+      "op": "create",
+      "actor": "I-1",
+      "via": [
+        "$claude"
+      ],
+      "payload": {
+        "type": "method",
+        "title": "Bildsummen-Kraftintegral für Selbstgravitation auf flachen Quotienten",
+        "principle": "Schwerpunktkraft aus den Bildreihen Poisson-summieren (Bessel K1) und bei vorgegebener Länge d(X) über eine Raumperiode integrieren.",
+        "inputs": "a, L, Masse, Längenprogramm d(X)",
+        "limitations": "Newton, feste Geometrie, instantane Bilder, beliebig schnelle Längenänderung. Keine ART, keine Rückwirkung auf a und L.",
+        "reference_implementation": "research/kleinflasche/literatur/2026-12-22-eigenkraft/eigenkraft_zyklus.py"
+      },
+      "ref": "$m"
+    },
+    {
+      "op": "claim",
+      "actor": "I-1",
+      "via": [
+        "$claude"
+      ],
+      "payload": {
+        "statement": "Im Newtonschen Modell gewinnt eine Hantel mit gesteuerter Länge in der flachen Kleinflasche durch die Schwerkraft ihrer eigenen Bilder pro Raumperiode a/2 mechanische Schwerpunktsenergie: 0,0058995 GM²/a im Sinuszyklus S und 0,0059323 GM²/a im Umschaltzyklus U.",
+        "category": "MODEL",
+        "modality": "hypothesis",
+        "scope": "(x,y,z)~(x+a,y,z)~(−x,y+L,z), z offen, a=L. Zwei gleiche Massen M/2 bei X±d/2, Hantel längs x, Bewegung in +x. Newtonsche Gravitation. Keine Aussage zur ART oder zu technischer Nutzbarkeit.",
+        "assumptions": [
+          {
+            "new": "Der Raum ist fest vorgegeben; a und L reagieren nicht auf die Masse."
+          },
+          {
+            "new": "Die Bilder wirken ohne Verzögerung (instantane Newtonsche Gravitation)."
+          },
+          {
+            "new": "Die Hantellänge folgt dem Programm d(X) bei jeder Geschwindigkeit; die Energie liefert der Stellmechanismus."
+          }
+        ],
+        "conditions": {
+          "Zyklus S": "d(X)/a = 0,25 + 0,2·sin(4πX/a), X=0 auf einer Spiegelebene.",
+          "Zyklus U": "d=0,40a von X=0 bis a/4, bei X=a/4 Umschalten auf d=0,10a, bis X=a/2, dort zurück auf 0,40a.",
+          "Anfangsbedingung": "Mit festem Programm d(X) braucht das Schiff bei X=0 eine kinetische Energie über 0,0007166 GM²/a (S) bzw. 0,0007002 GM²/a (U). Exakt auf der Spiegelebene und in Ruhe ist die Kraft für jede Länge null. Mit rückgekoppelter Steuerung (Länge nach Vorzeichen von Kraft und Geschwindigkeit) startet es in der Simulation aus der Ruhe, geprüft für 49 Rasterpunkte X/a=0,005 bis 0,245 sowie 0,001 (ChatGPT hat 0,001, 0,01 und 0,1 unabhängig bestätigt). An den Symmetriepunkten X=ka/4 ist die Kraft für jede Länge exakt null: dort kein Start.",
+          "Kontrollen": "Starre Hantel: 0. Zyklus S im Gegentakt: −0,0058995.",
+          "Gegenprüfung": "Beide Zyklen getrennt nachrechnen. Verschwindendes Kraftintegral würde den Claim widerlegen."
+        },
+        "domain_context": "Die Werte zu S und U sind nur gerundet gleich; es sind verschiedene Zyklen. ChatGPT hat U aus der Potentialdifferenz berechnet (0,0059322661), Claude aus dem Kraftintegral (0,0059322665). S hat ChatGPT danach über die Fourier-Bessel-Reihe bestätigt (0,0058994664). ChatGPT kannte Claudes Ansatz und Ergebnis: keine Blindprüfung."
+      },
+      "ref": "$w"
+    },
+    {
+      "op": "create",
+      "actor": "I-1",
+      "via": [
+        "$claude"
+      ],
+      "payload": {
+        "type": "evidence",
+        "source": "$s",
+        "locator": "eigenkraft_zyklus.txt",
+        "evidence_kind": "computational",
+        "extraction": "Ausgabe des Skripts: S = +0,0058994663, Gegentakt = −0,0058994663, starr = 0, U(0,10/0,40) = 0,0059322665 (Kraftintegral) gegen 0,0059322661 (Potentialformel). Schwellen 0,00071662 (S) und 0,00070022 (U). Start aus der Ruhe bei X=0,01a mit Rückkopplung: Schwelle überquert nach t≈25·√(a³/GM)."
+      },
+      "ref": "$ew"
+    },
+    {
+      "op": "link",
+      "actor": "I-1",
+      "via": [
+        "$claude"
+      ],
+      "payload": {
+        "src": "$w",
+        "dst": "$ew",
+        "rel": "HAS_EVIDENCE"
+      }
+    },
+    {
+      "op": "link",
+      "actor": "I-1",
+      "via": [
+        "$claude"
+      ],
+      "payload": {
+        "src": "$w",
+        "dst": "$m",
+        "rel": "USES_METHOD"
+      }
+    },
+    {
+      "op": "claim",
+      "actor": "I-1",
+      "via": [
+        "$claude"
+      ],
+      "payload": {
+        "statement": "Auf der Doppelüberlagerung T²(a,2L)×ℝ entspricht die Hantel in der Kleinflasche einem spiegelsymmetrischen Paar mit x-Gesamtimpuls null; ihre Eigenkraft ist dort gewöhnliche Zweikörper-Gravitation.",
+        "category": "MODEL",
+        "modality": "hypothesis",
+        "scope": "Newtonsches Modell, Decktransformation (x,y,z)→(−x,y+L,z). Der Zwilling ist die zweite Darstellung desselben Körpers, kein zweiter Körper im Quotienten. Keine Aussage darüber, dass die Beschleunigung in der ART ungleich null ist.",
+        "assumptions": [
+          {
+            "new": "Anfangsdaten und Materiedynamik respektieren die Decktransformation."
+          }
+        ],
+        "domain_context": "Argument von Claude, von ChatGPT geprüft und präzisiert (nicht blind). Gemini hat es nicht geprüft.",
+        "conditions": {
+          "Herleitung": "X₂=−X₁, also v₂=−v₁, a₂=−a₁ und P=M·v₁+M·v₂=0; die ungeraden Bildreihen sind die Bilder des Zwillings, die geraden heben sich nach actio=reactio auf.",
+          "Gegenprüfung": "Eine von null verschiedene Summe der x-Kräfte auf beide Darstellungen würde den Claim widerlegen."
+        }
+      },
+      "ref": "$d"
+    },
+    {
+      "op": "create",
+      "actor": "I-1",
+      "via": [
+        "$claude"
+      ],
+      "payload": {
+        "type": "question",
+        "text": "Bleibt der Newtonsche Energiegewinn der Hantel in der Kleinflasche bestehen, wenn die Geometrie nach der ART mitreagiert?",
+        "review_note": "Stand 22.12.2026: Claude und ChatGPT halten ein Ja im schwachen Feld bei begrenzter Zeit für gut begründet. Offen: strenge Existenz des Newtonschen Grenzübergangs auf T²×ℝ für die gesteuerte Hantel samt Stellmechanismus, zulässige Anfangsdaten, zeitabhängige Fehlerterme mit T≈aLc/(2πGM)."
+      },
+      "ref": "$q"
+    },
+    {
+      "op": "link",
+      "actor": "I-1",
+      "via": [
+        "$claude"
+      ],
+      "payload": {
+        "src": "$w",
+        "dst": "$q",
+        "rel": "MOTIVATES"
+      }
+    },
+    {
+      "op": "link",
+      "actor": "I-1",
+      "via": [
+        "$claude"
+      ],
+      "payload": {
+        "src": "$k",
+        "dst": "$q",
+        "rel": "MOTIVATES"
+      }
+    },
+    {
+      "op": "link",
+      "actor": "I-1",
+      "via": [
+        "$claude"
+      ],
+      "payload": {
+        "src": "$d",
+        "dst": "$q",
+        "rel": "MOTIVATES"
+      }
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+Kraft X=1/8, d=0     -0.04607237
+Kraft X=1/8, d=0.25  -0.02303618
+starr d=0.25         0.0000000000
+Zyklus S (Sinus)     0.0058994663
+Zyklus S, Gegentakt  -0.0058994663
+Zyklus U 0.10/0.40    Weg A 0.0059322665  Weg B 0.0059322661
+Zyklus U 0.05/0.40    Weg A 0.0064530391  Weg B 0.0064530386
+Zyklus U 0.05/0.45    Weg A 0.0069738118  Weg B 0.0069738112
+Schwelle Zyklus S    0.0007166206
+Schwelle Zyklus U    0.0007002196
+Start aus Ruhe X=0.000  kraftfrei, kein Start
+Start aus Ruhe X=0.250  kraftfrei, kein Start
+Start aus Ruhe X=0.001  Schwelle nach t=42.8, v=-0.0478
+Start aus Ruhe X=0.010  Schwelle nach t=25.0, v=-0.0550
+Start aus Ruhe X=0.100  Schwelle nach t=6.4, v=-0.0564
+Raster X=0,005..0,245: 49 von 49 starten, laengste Zeit t=35.1
+Langlauf d=0.04/0.44, X=0.2, rate=4:  t=350, v=-2.29
+Vergleich ideal, Zyklus S:            t=350, v=4.130
